@@ -22,6 +22,10 @@ EVENT_CHALLENGE_COMPLETED = "challenge.completed"
 EVENT_CHALLENGE_ABORTED = "challenge.aborted"
 EVENT_CHECKIN_CREATED = "checkin.created"
 EVENT_MESSAGE_CREATED = "message.created"
+EVENT_DATE_NIGHT_PROPOSED = "datenight.proposed"
+EVENT_DATE_NIGHT_ACCEPTED = "datenight.accepted"
+EVENT_DATE_NIGHT_DECLINED = "datenight.declined"
+EVENT_DATE_NIGHT_CANCELLED = "datenight.cancelled"
 EVENT_BREAK_GLASS_ACCESS = "break_glass.access"
 
 EVENT_CHOICES = (
@@ -42,6 +46,10 @@ EVENT_CHOICES = (
     (EVENT_CHALLENGE_ABORTED, "Challenge abgebrochen"),
     (EVENT_CHECKIN_CREATED, "Check-in"),
     (EVENT_MESSAGE_CREATED, "Nachricht"),
+    (EVENT_DATE_NIGHT_PROPOSED, "DateNight vorgeschlagen"),
+    (EVENT_DATE_NIGHT_ACCEPTED, "DateNight bestätigt"),
+    (EVENT_DATE_NIGHT_DECLINED, "DateNight abgelehnt"),
+    (EVENT_DATE_NIGHT_CANCELLED, "DateNight abgesagt"),
     (EVENT_BREAK_GLASS_ACCESS, "Admin-Zugriff protokolliert"),
 )
 
@@ -239,6 +247,7 @@ class NotificationPreference(TimestampedModel):
             ("telegram", "Telegram"),
             ("whatsapp", "WhatsApp"),
             ("element", "Element"),
+            ("signal", "Signal"),
             ("gotify", "Gotify"),
             ("webpush", "Web-Push"),
         ),
@@ -262,6 +271,8 @@ def notification_allowed(user, clubroom, event_type, channel) -> bool:
     preference = NotificationPreference.objects.filter(
         user=user, clubroom=clubroom, event_type=event_type, channel=channel
     ).first()
+    if channel == "email":
+        return bool(preference and preference.enabled)
     return True if preference is None else preference.enabled
 
 

@@ -22,7 +22,12 @@
 
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="app-card-soft p-5">
-        <h2 class="text-xs uppercase tracking-widest text-stone-500">Heute</h2>
+        <div class="flex items-center gap-2">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/20 bg-stone-900 text-xs text-amber-200">
+            {% include "includes/avatar.html" with avatar_user=user %}
+          </span>
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Heute</h2>
+        </div>
         {% if today_check_in %}
           <p class="mt-2 text-sm text-stone-300">
             Stimmung {{ today_check_in.mood }}/5 · Energie {{ today_check_in.energy }}/5 · Nähe {{ today_check_in.closeness }}/5
@@ -84,10 +89,10 @@
           <div class="mt-6 space-y-3 border-t border-stone-800 pt-4">
             {% for row in barometer.per_user %}
               <div class="flex flex-wrap items-center gap-3">
-                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-stone-700 bg-stone-900 text-xs text-stone-300">{{ row.user__username|first|upper }}</div>
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-stone-700 bg-stone-900 text-xs text-stone-300">{% if row.user %}{% include "includes/avatar.html" with avatar_user=row.user %}{% else %}{{ row.user__username|first|upper }}{% endif %}</div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center justify-between gap-2 text-xs">
-                    <span class="truncate text-stone-300">{{ row.user__username }}</span>
+                    <span class="truncate text-stone-300">{% if row.user %}{{ row.user.display_label }}{% else %}{{ row.user__username }}{% endif %}</span>
                     <span class="text-stone-500">{{ row.count }} Check-in{{ row.count|pluralize:"s" }}</span>
                   </div>
                   <div class="mt-1 flex gap-3 text-xs text-stone-500">
@@ -104,6 +109,26 @@
         {% endif %}
       </div>
     </div>
+
+    {% if nav_preferences_available %}
+      <div class="app-card-soft overflow-hidden">
+        <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0">
+            <p class="app-kicker text-[0.6rem] text-amber-300">Was magst du?</p>
+            {% if preference_spotlight %}
+              <p class="mt-2 text-lg font-medium leading-snug text-stone-50">„{{ preference_spotlight.phrase }}“</p>
+              <p class="mt-1 text-xs text-stone-500">Zufällig aus den Vorlieben deines Gegenübers · {{ preference_spotlight.question.text }}</p>
+            {% else %}
+              <p class="mt-2 text-sm leading-relaxed text-stone-400">Teile eine kleine Vorliebe. Dein Gegenüber bekommt sie später zufällig hier zu sehen.</p>
+            {% endif %}
+          </div>
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
+            {% if preference_spotlight %}<a href="?vorliebe=neu" class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-stone-400 transition hover:border-amber-400/40 hover:text-amber-200">Andere zeigen</a>{% endif %}
+            <a href="{% url 'preferences:index' %}" class="btn-primary text-sm">Eigene Vorlieben</a>
+          </div>
+        </div>
+      </div>
+    {% endif %}
 
     <div class="app-card-soft p-5">
       <div class="flex flex-wrap items-center justify-between gap-3">

@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db.models import Count
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -35,7 +36,12 @@ def _owner(request):
 def index(request):
     membership = _owner(request)
     clubroom = membership.clubroom
-    albums = Album.objects.filter(clubroom=clubroom).prefetch_related("images")
+    albums = list(
+        Album.objects.filter(clubroom=clubroom)
+        .annotate(image_count=Count("images"))
+        .prefetch_related("images")
+    )
+    image_total = sum(album.image_count for album in albums)
     album_form = AlbumForm()
     upload_form = ImageUploadForm()
     if request.method == "POST":
@@ -79,6 +85,8 @@ def index(request):
         {
             "clubroom": clubroom,
             "albums": albums,
+            "album_count": len(albums),
+            "image_total": image_total,
             "album_form": album_form,
             "upload_form": upload_form,
             "allows_upload": True,

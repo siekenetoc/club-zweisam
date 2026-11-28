@@ -106,6 +106,12 @@ def initial_from_personal_channel(channel):
 
 class ProfileEditForm(StyledFormMixin, forms.ModelForm):
     remove_avatar = forms.BooleanField(label="Profilbild entfernen", required=False)
+    avatar_focal_x = forms.IntegerField(
+        label="Bildausschnitt horizontal",
+        required=False,
+        min_value=0,
+        max_value=100,
+    )
 
     class Meta:
         from apps.accounts.models import User
@@ -120,6 +126,7 @@ class ProfileEditForm(StyledFormMixin, forms.ModelForm):
             "timezone",
             "bio",
             "avatar",
+            "avatar_focal_x",
         )
         labels = {
             "username": "Benutzername",
@@ -130,8 +137,12 @@ class ProfileEditForm(StyledFormMixin, forms.ModelForm):
             "timezone": "Zeitzone",
             "bio": "Über mich",
             "avatar": "Profilbild",
+            "avatar_focal_x": "Bildausschnitt horizontal",
         }
-        widgets = {"bio": forms.Textarea(attrs={"rows": 4})}
+        widgets = {
+            "bio": forms.Textarea(attrs={"rows": 4}),
+            "avatar": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -145,3 +156,6 @@ class ProfileEditForm(StyledFormMixin, forms.ModelForm):
             if avatar.content_type not in {"image/jpeg", "image/png", "image/webp"}:
                 raise ValidationError("Erlaubt sind JPEG, PNG und WebP.")
         return avatar
+
+    def clean_avatar_focal_x(self):
+        return self.cleaned_data.get("avatar_focal_x") or 50

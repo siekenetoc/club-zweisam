@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count
 
+from apps.accounts.models import User
 from apps.clubroom.models import Membership
 from apps.feed.models import EVENT_CHECKIN_CREATED
 from apps.feed.services import deliver_queued_notifications, record_event
@@ -53,7 +54,7 @@ def barometer(clubroom, days: int = 3):
     overall = check_ins.aggregate(
         mood=Avg("mood"), energy=Avg("energy"), closeness=Avg("closeness")
     )
-    per_user = (
+    per_user_rows = list(
         check_ins.values("user_id", "user__username")
         .annotate(
             mood=Avg("mood"),
@@ -63,6 +64,14 @@ def barometer(clubroom, days: int = 3):
         )
         .order_by("user__username")
     )
+    users = User.objects.in_bulk([row["user_id"] for row in per_user_rows])
+    per_user = [
+        {
+            **row,
+            "user": users.get(row["user_id"]),
+        }
+        for row in per_user_rows
+    ]
     total = check_ins.count()
 
     def score(value):
@@ -73,7 +82,7 @@ def barometer(clubroom, days: int = 3):
         "end": today(),
         "overall": overall,
         "overall_pct": {key: score(overall[key]) for key in ("mood", "energy", "closeness")},
-        "per_user": list(per_user),
+        "per_user": per_user,
         "total": total,
     }
 

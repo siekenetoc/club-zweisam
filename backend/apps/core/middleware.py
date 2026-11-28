@@ -21,6 +21,7 @@ APP_PATH_PREFIXES = (
     "/galerie/",
     "/erkenntnisse/",
     "/momente/",
+    "/vorlieben/",
     "/api/",
 )
 

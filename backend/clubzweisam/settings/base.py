@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     "apps.gallery",
     "apps.insights",
     "apps.moments",
+    "apps.preferences",
     "rest_framework",
     "rest_framework.authtoken",
     "apps.api",

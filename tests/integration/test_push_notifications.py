@@ -1,5 +1,6 @@
 import pytest
 from django.contrib.auth.models import Group
+from django.core import mail
 from django.db import connection
 from django.test import override_settings
 from django.urls import reverse
@@ -11,6 +12,8 @@ from apps.clubroom.services import create_clubroom
 from apps.feed.delivery import send_via_channel
 from apps.feed.models import (
     EVENT_CHECKIN_CREATED,
+    EVENT_DATE_NIGHT_PROPOSED,
+    EVENT_MESSAGE_CREATED,
     PROVIDER_ELEMENT,
     PROVIDER_GOTIFY,
     PROVIDER_SIGNAL,
@@ -18,6 +21,7 @@ from apps.feed.models import (
     PROVIDER_WHATSAPP,
     Notification,
     NotificationChannel,
+    NotificationPreference,
     NotificationSubscription,
     PersonalNotificationChannel,
 )
@@ -534,3 +538,89 @@ def test_channel_requires_platform_admin(client):
     platform.groups.add(group)
     client.force_login(platform)
     assert client.get(reverse("admin:feed_notificationchannel_changelist")).status_code == 200
+
+
+def test_profile_message_stream_toggles_configured_channels(client):
+    clubroom, anna, _ = make_room()
+    channel = PersonalNotificationChannel.objects.create(
+        user=anna, provider=PROVIDER_TELEGRAM, label="Mein Telegram", is_enabled=True
+    )
+    channel.set_config({"bot_token": "bot", "default_target": "42"})
+    channel.save()
+    client.force_login(anna)
+
+    content = client.get(reverse("accounts:profile")).content.decode()
+    assert "Nachrichtenstream" in content
+    assert "Telegram" in content
+
+    response = client.post(
+        reverse("accounts:profile"),
+        {"action": "message_stream_save", "stream_channel": PROVIDER_TELEGRAM},
+    )
+    assert response.status_code == 302
+    preference = NotificationPreference.objects.get(
+        user=anna,
+        clubroom=clubroom,
+        event_type=EVENT_MESSAGE_CREATED,
+        channel=PROVIDER_TELEGRAM,
+    )
+    assert preference.enabled is True
+
+    client.post(
+        reverse("accounts:profile"),
+        {"action": "message_stream_save"},
+    )
+    preference.refresh_from_db()
+    assert preference.enabled is False
+
+
+def test_message_stream_email_push_is_contentless(django_capture_on_commit_callbacks):
+    clubroom, anna, bea = make_room()
+    NotificationPreference.objects.create(
+        user=bea,
+        clubroom=clubroom,
+        event_type=EVENT_MESSAGE_CREATED,
+        channel="email",
+        enabled=True,
+    )
+    with override_settings(PORTAL_BASE_URL="https://portal.example"):
+        with django_capture_on_commit_callbacks(execute=True):
+            record_event(
+                clubroom=clubroom,
+                event_type=EVENT_MESSAGE_CREATED,
+                actor=anna,
+                metadata={"body": "GEHEIM"},
+            )
+    assert len(mail.outbox) == 1
+    assert "https://portal.example/nachrichten/" in mail.outbox[0].body
+    assert "GEHEIM" not in mail.outbox[0].body
+    assert mail.outbox[0].to == [bea.email]
+
+
+def test_event_pushes_link_to_matching_portal_page(monkeypatch, django_capture_on_commit_callbacks):
+    clubroom, anna, bea = make_room()
+    channel = PersonalNotificationChannel.objects.create(
+        user=bea, provider=PROVIDER_TELEGRAM, label="Persönlich", is_enabled=True
+    )
+    channel.set_config({"bot_token": "bot", "default_target": "99"})
+    channel.save()
+    calls = []
+    monkeypatch.setattr(
+        "apps.feed.delivery._http_json",
+        lambda *args, **kwargs: calls.append(args),
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        record_event(
+            clubroom=clubroom,
+            event_type=EVENT_MESSAGE_CREATED,
+            actor=anna,
+        )
+        record_event(
+            clubroom=clubroom,
+            event_type=EVENT_DATE_NIGHT_PROPOSED,
+            actor=anna,
+        )
+    texts = [call[2]["text"] for call in calls]
+    assert any("/nachrichten/" in text for text in texts)
+    assert any("/datenight/" in text for text in texts)
+    assert all("Nachricht" not in text or "Neues Ereignis" in text for text in texts)

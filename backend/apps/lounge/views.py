@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.clubroom.models import Membership
+from apps.clubroom.permissions import OWNER
 from apps.feed.models import (
     PROVIDER_GOTIFY,
     NotificationChannel,
@@ -27,6 +28,7 @@ from apps.lounge.services import (
     toggle_weekly_review,
     weekly_review,
 )
+from apps.preferences.services import spotlight_answer
 
 
 def _membership_or_denied(request) -> Membership:
@@ -85,6 +87,14 @@ def index(request):
         }
         for channel in channels
     ]
+    preference_spotlight = None
+    if membership.role == OWNER:
+        preference_spotlight = spotlight_answer(
+            clubroom=clubroom,
+            user=request.user,
+            session=request.session,
+            refresh=request.GET.get("vorliebe") == "neu",
+        )
     return render(
         request,
         "lounge/index.html",
@@ -104,6 +114,7 @@ def index(request):
             "safe_mode_active": request.user.is_safe_mode_active,
             "has_feed": membership.has_module_access("feed"),
             "notification_channels": channel_entries,
+            "preference_spotlight": preference_spotlight,
         },
     )
 
@@ -129,21 +140,67 @@ def mood_dashboard(request):
     if days not in {7, 30, 90}:
         days = 30
     start = timezone.localdate() - timedelta(days=days - 1)
+    end = timezone.localdate()
     check_ins = list(
         CheckIn.objects.filter(clubroom=clubroom, date__gte=start)
         .select_related("user")
         .order_by("date", "user_id")
     )
     dates = [start + timedelta(days=index) for index in range(days)]
-    by_user = {}
+    metrics = [
+        ("mood", "Stimmung", "Wie war der Tag emotional?"),
+        ("energy", "Energie", "Wie viel Kraft war da?"),
+        ("closeness", "Nähe", "Wie nah habt ihr euch gefühlt?"),
+    ]
+    palette = ["#f5b942", "#8bd8bd", "#f08a7a", "#93c5fd"]
+    people = [
+        {
+            "user_id": owner.user_id,
+            "name": owner.user.display_label,
+            "color": palette[index % len(palette)],
+            "values": {key: {} for key, _, _ in metrics},
+        }
+        for index, owner in enumerate(
+            clubroom.active_memberships()
+            .filter(role=OWNER)
+            .select_related("user")
+            .order_by("user__username")
+        )
+    ]
+    people_by_id = {person["user_id"]: person for person in people}
     for check_in in check_ins:
-        by_user.setdefault(check_in.user.username, {})[check_in.date] = check_in.mood
-    width, height, left, top = 760, 260, 40, 20
-    chart_width = width - left * 2
-    chart_height = height - top * 2
+        person = people_by_id.get(check_in.user_id)
+        if person is None:
+            continue
+        for key, _, _ in metrics:
+            person["values"][key][check_in.date] = getattr(check_in, key)
+
+    width, height, left, right, top, bottom = 800, 240, 42, 18, 18, 30
+    chart_width = width - left - right
+    chart_height = height - top - bottom
+    ticks = []
+    for value in range(1, 6):
+        y = top + chart_height - ((value - 1) / 4) * chart_height
+        ticks.append(
+            {
+                "value": value,
+                "y": f"{y:.1f}",
+                "label_y": f"{y + 4:.1f}",
+                "label_x": left - 8,
+            }
+        )
+    x_ticks = [
+        {
+            "x": f"{left + (index / max(1, days - 1)) * chart_width:.1f}",
+            "label": dates[index].strftime("%d.%m."),
+            "anchor": "start" if index == 0 else "end" if index == days - 1 else "middle",
+        }
+        for index in {0, days // 2, days - 1}
+    ]
 
     def points(values):
         rendered = []
+        plotted = []
         for index, day in enumerate(dates):
             value = values.get(day)
             if value is None:
@@ -151,18 +208,56 @@ def mood_dashboard(request):
             x = left + (index / max(1, days - 1)) * chart_width
             y = top + chart_height - ((value - 1) / 4) * chart_height
             rendered.append(f"{x:.1f},{y:.1f}")
-        return " ".join(rendered)
+            plotted.append({"x": f"{x:.1f}", "y": f"{y:.1f}", "value": value})
+        return " ".join(rendered), plotted
 
-    palette = ["#f5b942", "#8bd8bd", "#f08a7a", "#93c5fd"]
-    series = [
-        {
-            "name": username,
-            "color": palette[index % len(palette)],
-            "points": points(values),
-            "values": values,
-        }
-        for index, (username, values) in enumerate(by_user.items())
-    ]
+    panels = []
+    for key, label, description in metrics:
+        series = []
+        for person in people:
+            values = person["values"][key]
+            rendered_points, plotted = points(values)
+            series.append(
+                {
+                    "name": person["name"],
+                    "color": person["color"],
+                    "points": rendered_points,
+                    "plotted": plotted,
+                    "has_data": bool(values),
+                }
+            )
+        all_values = [value for person in people for value in person["values"][key].values()]
+        panels.append(
+            {
+                "key": key,
+                "label": label,
+                "description": description,
+                "series": series,
+                "average": (sum(all_values) / len(all_values)) if all_values else None,
+                "has_data": bool(all_values),
+            }
+        )
+
+    for person in people:
+        person["latest"] = {}
+        person["averages"] = {}
+        for key, _, _ in metrics:
+            values = person["values"][key]
+            values_in_order = [values[day] for day in dates if day in values]
+            person["latest"][key] = values_in_order[-1] if values_in_order else None
+            person["averages"][key] = (
+                (sum(values_in_order) / len(values_in_order)) if values_in_order else None
+            )
+        person["metric_stats"] = [
+            {
+                "key": key,
+                "label": label,
+                "latest": person["latest"][key],
+                "average": person["averages"][key],
+            }
+            for key, label, _ in metrics
+        ]
+
     return render(
         request,
         "lounge/mood.html",
@@ -170,14 +265,19 @@ def mood_dashboard(request):
             "clubroom": clubroom,
             "days": days,
             "start": start,
-            "end": timezone.localdate(),
-            "series": series,
+            "end": end,
+            "people": people,
+            "panels": panels,
             "width": width,
             "height": height,
             "left": left,
             "top": top,
             "chart_width": chart_width,
             "chart_height": chart_height,
+            "ticks": ticks,
+            "x_ticks": x_ticks,
+            "x_label_y": height - 8,
+            "has_data": bool(check_ins),
         },
     )
 

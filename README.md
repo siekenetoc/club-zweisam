@@ -203,6 +203,7 @@ docker compose exec web python manage.py createsuperuser  # Verwaltung
 - Concierge: <https://club-zweisam.localhost/concierge/>
 - Playbook: <https://club-zweisam.localhost/playbook/>
 - Lounge: <https://club-zweisam.localhost/lounge/>
+- Vorlieben: <https://club-zweisam.localhost/vorlieben/>
 - Logbuch: <https://club-zweisam.localhost/logbuch/>
 - Deep Talk: <https://club-zweisam.localhost/deep-talk/>
 - Krisenmodus: <https://club-zweisam.localhost/krisenmodus/>
@@ -280,11 +281,16 @@ auf denselben Server und ein Zertifikat mit `www`-SAN.
 
 ## Neue Funktionen
 
-- Profil mit optionalem Anzeigenamen, Pronomen, Bio, Zeitzone und optimiertem Avatar.
+- Profil mit optionalem Anzeigenamen, Pronomen, Bio, Zeitzone und Avatar inklusive horizontalem Bildausschnitt; Avatar erscheint in Kopfzeile, Profil und Chat.
 - Kalender pro Clubraum mit Terminen/Aufgaben und widerrufbarem ICS-Abo-Link.
-- Stimmungsverlauf über 7/30/90 Tage als lokales SVG-Dashboard.
-- Verschlüsselte Nachrichten und Kurzsignale (Danke, Herz, Umarmung, Pause u. a.).
+- Stimmungsverlauf über 7/30/90 Tage als lokales SVG-Dashboard mit Stimmung, Energie und Nähe für beide Personen.
+- Verschlüsselte Nachrichten und Kurzsignale (Danke, Herz, Umarmung, Pause u. a.) im Telegram-Stil.
+- Nachrichtenstream im Profil: neue Chat-Nachrichten lassen sich auf eingerichtete Chat- und E-Mail-Kanäle pushen.
+- Vorlieben „Was magst du?“: Systemfragen, verschlüsselte Antworten und zufällige Partner-Vorlieben in der Lounge.
+- Avatare in Chat und Lounge, inklusive horizontalem Bildausschnitt.
+- DateNight mit globalem Schnellzugriff im App-Dock, Chat-Hinweis und Push-Benachrichtigung.
 - Benachrichtigungs-Präferenzen je Ereignis und Kanal.
+- Globaler Krisenmodus-Banner mit direktem Link zum Krisenraum und beidseitigem Schließen.
 - Geschützte Galerie mit WebP-Optimierung, EXIF-Entfernung und Thumbnails.
 - Private/geteilte Erkenntnisse mit Zustimmung/Unsicher/Widerspruch.
 - Portal-CMS für Seiten, Landing, Navigation und TinyMCE-Inhalte unter `/management/content/`.
@@ -326,7 +332,7 @@ docker compose exec web pip-audit -r requirements.txt
 docker compose exec web bandit -r apps -q
 ```
 
-- `pytest` nutzt `clubzweisam.settings.test` (SQLite in-memory); aktuell 193 Tests.
+- `pytest` nutzt `clubzweisam.settings.test` (SQLite in-memory); aktuell 202 Tests.
 - Der Playwright-Test läuft im Profil `e2e` gegen Caddy (vollständiger UI-Durchlauf,
   2 Tests, inkl. Privacy-Shield-Aktivierung unter 100 ms ohne Netzwerkanfrage).
 - Sicherheits-Selbstaudit: `docker compose exec web bandit -r apps -q` und

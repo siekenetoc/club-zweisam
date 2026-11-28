@@ -41,6 +41,8 @@ def index(request):
     Message.objects.filter(clubroom=clubroom, deleted_at__isnull=True).exclude(
         sender=request.user
     ).filter(read_at__isnull=True).update(read_at=timezone.now())
+    other_owners = list(clubroom.active_memberships().filter(role=OWNER).exclude(user=request.user))
+    partner = other_owners[0] if len(other_owners) == 1 else None
     if request.method == "POST":
         form = MessageForm(request.POST)
         if form.is_valid():
@@ -70,6 +72,7 @@ def index(request):
             "messages_list": messages_list,
             "form": form,
             "quick_messages": QUICK_MESSAGES,
+            "partner": partner,
         },
     )
 
@@ -102,7 +105,13 @@ def send_quick(request):
 @require_POST
 def delete_message(request, pk):
     membership = _membership_or_denied(request)
-    message = get_object_or_404(Message, pk=pk, clubroom=membership.clubroom, sender=request.user)
+    message = get_object_or_404(
+        Message,
+        pk=pk,
+        clubroom=membership.clubroom,
+        sender=request.user,
+        kind__in=[KIND_TEXT, KIND_QUICK],
+    )
     message.deleted_at = timezone.now()
     message.body = ""
     message.save(update_fields=["deleted_at", "body", "updated_at"])

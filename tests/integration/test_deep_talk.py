@@ -204,3 +204,20 @@ def test_crisis_mode_cannot_be_started_via_deep_talk():
     clubroom, anna, _ = make_room()
     with pytest.raises(ValidationError):
         start_session(clubroom=clubroom, user=anna, mode=MODE_CRISIS)
+
+
+def test_active_crisis_is_visible_globally_and_can_be_closed_by_both(client):
+    clubroom, anna, bea = make_room()
+    session = start_crisis_session(clubroom=clubroom, user=anna)
+    client.force_login(bea)
+    response = client.get(reverse("clubroom:home"))
+    assert response.context["nav_crisis_session"] == session
+    content = response.content.decode()
+    assert "Krisenmodus aktiv" in content
+    assert f"/krisenmodus/{session.pk}/" in content
+
+    response = client.post(reverse("crisis:end", kwargs={"pk": session.pk}))
+    assert response.status_code == 302
+    session.refresh_from_db()
+    assert session.ended_at is not None
+    assert "Krisenmodus aktiv" not in client.get(reverse("clubroom:home")).content.decode()

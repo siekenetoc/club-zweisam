@@ -7,6 +7,8 @@ from apps.calendar.models import CalendarEntry, CalendarFeedToken
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
 from apps.clubroom.services import create_clubroom
+from apps.feed.models import EVENT_DATE_NIGHT_ACCEPTED, FeedEvent, Notification
+from apps.messaging.models import KIND_SYSTEM, Message
 
 pytestmark = pytest.mark.django_db
 
@@ -84,6 +86,20 @@ def test_datenight_accept_creates_calendar_entry(client):
     night.refresh_from_db()
     assert night.status == "accepted"
     assert CalendarEntry.objects.filter(clubroom=clubroom, title__contains="Kerzen").exists()
+    assert FeedEvent.objects.filter(event_type=EVENT_DATE_NIGHT_ACCEPTED).exists()
+    assert Notification.objects.filter(user=owner, event_type=EVENT_DATE_NIGHT_ACCEPTED).exists()
+    system_message = Message.objects.get(clubroom=clubroom, kind=KIND_SYSTEM)
+    assert "DateNight bestätigt" in system_message.body
+
+
+def test_datenight_is_reachable_from_global_context(client):
+    clubroom, owner, _ = make_room()
+    client.force_login(owner)
+    response = client.get(reverse("lounge:index"))
+    assert response.context["nav_date_night_available"] is True
+    content = response.content.decode()
+    assert 'href="/datenight/"' in content
+    assert "DateNight" in content
 
 
 def test_calendar_create_and_task_toggle(client):

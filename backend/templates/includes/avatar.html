@@ -1,0 +1,5 @@
+{% if avatar_user.avatar %}
+  <img src="{{ avatar_user.avatar.url }}" alt="" class="h-full w-full object-cover" style="object-position: {{ avatar_user.avatar_focal_x }}% 50%" />
+{% else %}
+  <span>{{ avatar_user.display_label|first|upper }}</span>
+{% endif %}

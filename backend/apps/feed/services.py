@@ -19,6 +19,7 @@ def record_event(
     target_id: str | int = "",
     metadata: dict | None = None,
     notify: bool = True,
+    notify_user_ids: list[int] | None = None,
 ) -> FeedEvent:
     event = FeedEvent.objects.create(
         clubroom=clubroom,
@@ -29,23 +30,26 @@ def record_event(
         metadata=sanitize_metadata(metadata),
     )
     if notify:
-        notify_members(clubroom=clubroom, event_type=event_type, exclude_user=actor)
+        notify_members(
+            clubroom=clubroom,
+            event_type=event_type,
+            exclude_user=actor,
+            user_ids=notify_user_ids,
+        )
     return event
 
 
-def notify_members(*, clubroom, event_type: str, exclude_user=None) -> int:
+def notify_members(*, clubroom, event_type: str, exclude_user=None, user_ids=None) -> int:
     now = timezone.now()
     notifications = []
     memberships = clubroom.memberships.filter(revoked_at__isnull=True).select_related("user")
+    if user_ids is not None:
+        memberships = memberships.filter(user_id__in=user_ids)
     for membership in memberships:
         if exclude_user is not None and membership.user_id == exclude_user.id:
             continue
         if not notification_allowed(membership.user, clubroom, event_type, "inapp"):
             continue
-        if not notification_allowed(membership.user, clubroom, event_type, "email"):
-            # Externe Zustellung wird in delivery.py kanalweise geprüft;
-            # die In-App-Zeile bleibt trotzdem erhalten.
-            pass
         queued = membership.user.is_safe_mode_active
         notifications.append(
             Notification(

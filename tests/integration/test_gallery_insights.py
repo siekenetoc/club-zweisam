@@ -51,6 +51,14 @@ def test_gallery_upload_and_protected_image(client, settings, tmp_path):
     assert response.status_code == 200
     assert response["Content-Type"] == "image/webp"
 
+    response = client.get(reverse("gallery:index"))
+    content = response.content.decode()
+    assert response.status_code == 200
+    assert "Erinnerungen" in content
+    assert "1 Bild" in content
+    assert "Bild hinzufügen" in content
+    assert "WebP optimiert" in content
+
     guest = User.objects.create_user(
         username="gast", email="gast@example.com", password="sehr-geheim-1234"
     )

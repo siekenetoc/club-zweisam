@@ -23,6 +23,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "timezone",
             "avatar_url",
             "thumb_url",
+            "avatar_focal_x",
         )
 
     def get_avatar_url(self, obj):

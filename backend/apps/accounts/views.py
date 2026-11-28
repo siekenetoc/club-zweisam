@@ -16,9 +16,62 @@ from apps.clubroom.models import Membership
 from apps.feed.delivery import send_via_channel
 from apps.feed.models import (
     EVENT_CHOICES,
+    EVENT_MESSAGE_CREATED,
     NotificationPreference,
+    NotificationSubscription,
     PersonalNotificationChannel,
 )
+
+MESSAGE_STREAM_CHANNELS = (
+    ("email", "E-Mail"),
+    ("telegram", "Telegram"),
+    ("whatsapp", "WhatsApp"),
+    ("signal", "Signal"),
+    ("element", "Element"),
+    ("gotify", "Gotify"),
+)
+
+
+def _message_stream_options(user, membership):
+    configured = set()
+    if user.email:
+        configured.add("email")
+    configured.update(
+        PersonalNotificationChannel.objects.filter(user=user, is_enabled=True).values_list(
+            "provider", flat=True
+        )
+    )
+    if membership is not None:
+        configured.update(
+            NotificationSubscription.objects.filter(
+                user=user,
+                is_enabled=True,
+                channel__is_enabled=True,
+                channel__clubroom_id=membership.clubroom_id,
+            ).values_list("channel__provider", flat=True)
+        )
+    preferences = {}
+    if membership is not None:
+        preferences = dict(
+            NotificationPreference.objects.filter(
+                user=user,
+                clubroom=membership.clubroom,
+                event_type=EVENT_MESSAGE_CREATED,
+            ).values_list("channel", "enabled")
+        )
+    options = []
+    for key, label in MESSAGE_STREAM_CHANNELS:
+        if key not in configured:
+            continue
+        default_enabled = key != "email"
+        options.append(
+            {
+                "key": key,
+                "label": label,
+                "enabled": preferences.get(key, default_enabled),
+            }
+        )
+    return options
 
 
 @login_required
@@ -29,6 +82,7 @@ def profile(request):
         .first()
     )
     channels = PersonalNotificationChannel.objects.filter(user=request.user)
+    stream_options = _message_stream_options(request.user, membership)
     profile_form = ProfileEditForm(instance=request.user)
     channel = None
     channel_id = request.POST.get("channel_id") or request.GET.get("channel")
@@ -47,16 +101,15 @@ def profile(request):
         if action == "profile_save":
             profile_form = ProfileEditForm(request.POST, request.FILES, instance=request.user)
             if profile_form.is_valid():
+                old_avatar_files = [request.user.avatar.name, request.user.avatar_thumb.name]
                 user = profile_form.save(commit=False)
                 if profile_form.cleaned_data.get("remove_avatar"):
-                    remove_avatar_files(user)
+                    remove_avatar_files(user, names=old_avatar_files)
                     user.avatar = ""
                     user.avatar_thumb = ""
                 uploaded_avatar = profile_form.cleaned_data.get("avatar")
                 if uploaded_avatar and hasattr(uploaded_avatar, "read"):
-                    user.avatar = ""
-                    user.avatar_thumb = ""
-                    process_avatar(user, uploaded_avatar)
+                    process_avatar(user, uploaded_avatar, old_files=old_avatar_files)
                 user.save()
                 messages.success(request, "Profildaten gespeichert.")
                 return redirect("accounts:profile")
@@ -73,16 +126,35 @@ def profile(request):
                     "notification_preferences": NotificationPreference.objects.filter(
                         user=request.user
                     ),
+                    "stream_options": stream_options,
                     "notification_channels": [
                         ("inapp", "In-App"),
                         ("email", "E-Mail"),
                         ("telegram", "Telegram"),
                         ("whatsapp", "WhatsApp"),
+                        ("signal", "Signal"),
                         ("element", "Element"),
                         ("gotify", "Gotify"),
                     ],
                 },
             )
+        if action == "message_stream_save":
+            if membership is None:
+                messages.error(request, "Kein Clubraum für Benachrichtigungen.")
+            else:
+                options = _message_stream_options(request.user, membership)
+                allowed = {option["key"] for option in options}
+                selected = set(request.POST.getlist("stream_channel")) & allowed
+                for option in options:
+                    NotificationPreference.objects.update_or_create(
+                        user=request.user,
+                        clubroom=membership.clubroom,
+                        event_type=EVENT_MESSAGE_CREATED,
+                        channel=option["key"],
+                        defaults={"enabled": option["key"] in selected},
+                    )
+                messages.success(request, "Nachrichtenstream-Einstellungen gespeichert.")
+            return redirect("accounts:profile")
         if action == "notification_pref_save":
             event_type = request.POST.get("event_type", "")
             pref_channel = request.POST.get("channel", "inapp")
@@ -92,6 +164,7 @@ def profile(request):
                 "email",
                 "telegram",
                 "whatsapp",
+                "signal",
                 "element",
                 "gotify",
                 "webpush",
@@ -153,11 +226,13 @@ def profile(request):
             "editing": channel,
             "event_types": EVENT_CHOICES,
             "notification_preferences": NotificationPreference.objects.filter(user=request.user),
+            "stream_options": stream_options,
             "notification_channels": [
                 ("inapp", "In-App"),
                 ("email", "E-Mail"),
                 ("telegram", "Telegram"),
                 ("whatsapp", "WhatsApp"),
+                ("signal", "Signal"),
                 ("element", "Element"),
                 ("gotify", "Gotify"),
             ],

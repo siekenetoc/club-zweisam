@@ -7,8 +7,14 @@ import urllib.request
 import uuid
 
 from django.conf import settings
+from django.core.mail import send_mail
 
 from apps.feed.models import (
+    EVENT_DATE_NIGHT_ACCEPTED,
+    EVENT_DATE_NIGHT_CANCELLED,
+    EVENT_DATE_NIGHT_DECLINED,
+    EVENT_DATE_NIGHT_PROPOSED,
+    EVENT_MESSAGE_CREATED,
     PROVIDER_ELEMENT,
     PROVIDER_GOTIFY,
     PROVIDER_SIGNAL,
@@ -23,13 +29,23 @@ from apps.feed.models import (
 logger = logging.getLogger(__name__)
 
 
-def portal_url() -> str:
+EVENT_PATHS = {
+    EVENT_MESSAGE_CREATED: "/nachrichten/",
+    EVENT_DATE_NIGHT_PROPOSED: "/datenight/",
+    EVENT_DATE_NIGHT_ACCEPTED: "/datenight/",
+    EVENT_DATE_NIGHT_DECLINED: "/datenight/",
+    EVENT_DATE_NIGHT_CANCELLED: "/datenight/",
+}
+
+
+def portal_url(event_type: str | None = None) -> str:
     base = getattr(settings, "PORTAL_BASE_URL", "https://club-zweisam.localhost")
-    return f"{base.rstrip('/')}/lounge/"
+    path = EVENT_PATHS.get(event_type, "/lounge/")
+    return f"{base.rstrip('/')}{path}"
 
 
-def notification_text() -> str:
-    return f"Club Zweisam: Neues Ereignis im Portal. {portal_url()}"
+def notification_text(event_type: str | None = None) -> str:
+    return f"Club Zweisam: Neues Ereignis im Portal. {portal_url(event_type)}"
 
 
 def _http_json(method, url, payload, headers=None, insecure=False):
@@ -178,14 +194,14 @@ SENDERS = {
 }
 
 
-def send_via_channel(channel, destination: str) -> bool:
+def send_via_channel(channel, destination: str, text: str | None = None) -> bool:
     config = channel.get_config()
     sender = SENDERS.get(channel.provider)
     if sender is None:
         logger.warning("Unbekannter Benachrichtigungskanal %s", channel.pk)
         return False
     try:
-        sender(config, destination, notification_text())
+        sender(config, destination, text or notification_text())
         return True
     except urllib.error.HTTPError as exc:
         detail = ""
@@ -211,10 +227,31 @@ def send_via_channel(channel, destination: str) -> bool:
         return False
 
 
+def _send_email(notification, text: str) -> int:
+    address = (notification.user.email or "").strip()
+    if not address or not notification_allowed(
+        notification.user, notification.clubroom, notification.event_type, "email"
+    ):
+        return 0
+    try:
+        send_mail(
+            "Club Zweisam: Neues Ereignis",
+            text,
+            settings.DEFAULT_FROM_EMAIL,
+            [address],
+            fail_silently=False,
+        )
+        return 1
+    except Exception as exc:
+        logger.warning("E-Mail-Zustellung fehlgeschlagen: %s", exc.__class__.__name__)
+        return 0
+
+
 def dispatch_notification(notification) -> int:
     if notification.delivered_at is None or notification.clubroom_id is None:
         return 0
-    sent = 0
+    text = notification_text(notification.event_type)
+    sent = _send_email(notification, text)
     for channel in PersonalNotificationChannel.objects.filter(
         user_id=notification.user_id, is_enabled=True
     ):
@@ -224,7 +261,7 @@ def dispatch_notification(notification) -> int:
             continue
         target = (channel.get_config().get("default_target") or "").strip()
         if target or channel.provider == PROVIDER_GOTIFY:
-            if send_via_channel(channel, target):
+            if send_via_channel(channel, target, text):
                 sent += 1
     channels = NotificationChannel.objects.filter(
         clubroom_id=notification.clubroom_id, is_enabled=True
@@ -246,6 +283,6 @@ def dispatch_notification(notification) -> int:
             elif channel.provider == PROVIDER_GOTIFY:
                 targets.add("")
         for target in targets:
-            if send_via_channel(channel, target):
+            if send_via_channel(channel, target, text):
                 sent += 1
     return sent

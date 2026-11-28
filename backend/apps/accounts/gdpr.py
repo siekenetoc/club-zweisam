@@ -13,6 +13,7 @@ from apps.feed.models import (
 from apps.lounge.models import CheckIn, WeeklyReviewOptIn
 from apps.playbook.models import PlaybookOptIn
 from apps.points.models import Ledger, Redemption
+from apps.preferences.models import PreferenceAnswer
 from apps.roulette.models import DeckOptIn
 from apps.wishes.models import Wish, WishResponse
 
@@ -156,6 +157,16 @@ def export_user_data(user) -> dict:
             }
             for channel in personal_channels
         ],
+        "preferences": [
+            {
+                "question": answer.question.text,
+                "polarity": answer.polarity,
+                "answer": answer.answer,
+                "created_at": answer.created_at,
+                "updated_at": answer.updated_at,
+            }
+            for answer in PreferenceAnswer.objects.filter(user=user).select_related("question")
+        ],
         "break_glass_requests": [
             {
                 "target_type": request.target_type,
@@ -182,6 +193,7 @@ def delete_user_data(user) -> dict:
     Notification.objects.filter(user=user).delete()
     NotificationSubscription.objects.filter(user=user).delete()
     PersonalNotificationChannel.objects.filter(user=user).delete()
+    PreferenceAnswer.objects.filter(user=user).delete()
     Ledger.objects.filter(owner=user).delete()
     Redemption.objects.filter(requested_by=user).delete()
     DeckOptIn.objects.filter(user=user).delete()

@@ -1,9 +1,11 @@
 import base64
+from io import BytesIO
 
 import pytest
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from PIL import Image
 
 from apps.accounts.models import User
 from apps.feed.models import NotificationPreference
@@ -44,6 +46,35 @@ def test_profile_optional_fields_and_avatar(client, settings, tmp_path):
     assert user.bio == "Ein optionaler Gedanke"
     assert user.avatar.name.endswith(".webp")
     assert user.avatar_thumb.name.endswith(".webp")
+    assert user.avatar_focal_x == 50
+
+
+def test_non_square_avatar_keeps_aspect_and_focal_point(client, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    user = User.objects.create_user(
+        username="foto", email="foto@example.com", password="sehr-geheim-1234"
+    )
+    client.force_login(user)
+    image = Image.new("RGB", (300, 100), "#f5b942")
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    response = client.post(
+        reverse("accounts:profile"),
+        {
+            "action": "profile_save",
+            "username": "foto",
+            "avatar_focal_x": "20",
+            "avatar": SimpleUploadedFile(
+                "panorama.png", buffer.getvalue(), content_type="image/png"
+            ),
+        },
+    )
+    assert response.status_code == 302
+    user.refresh_from_db()
+    assert user.avatar_focal_x == 20
+    assert abs((user.avatar.width / user.avatar.height) - 3) < 0.1
+    assert user.avatar.width <= 512
+    assert not user.avatar.name.count("avatars/") > 1
 
 
 def test_notification_preference_can_be_disabled(client):

@@ -1,6 +1,7 @@
 import uuid
 
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -18,6 +19,11 @@ class User(AbstractUser):
     bio = EncryptedTextField(blank=True)
     avatar = models.ImageField(upload_to="avatars/", blank=True)
     avatar_thumb = models.ImageField(upload_to="avatars/thumbs/", blank=True)
+    avatar_focal_x = models.PositiveSmallIntegerField(
+        default=50,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text="Horizontaler Bildausschnitt in Prozent (0 = links, 50 = Mitte, 100 = rechts).",
+    )
 
     class Meta:
         verbose_name = "Nutzer"

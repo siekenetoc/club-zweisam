@@ -7,7 +7,7 @@ from apps.clubroom.models import Membership
 from apps.clubroom.permissions import GUEST, OWNER
 from apps.clubroom.services import create_clubroom
 from apps.lounge.models import CheckIn
-from apps.messaging.models import Message
+from apps.messaging.models import KIND_SYSTEM, Message
 
 pytestmark = pytest.mark.django_db
 
@@ -25,13 +25,29 @@ def make_room():
 
 
 def test_mood_dashboard_accepts_time_filters(client):
-    clubroom, anna, _ = make_room()
+    clubroom, anna, bea = make_room()
     CheckIn.objects.create(clubroom=clubroom, user=anna, mood=4, energy=3, closeness=5)
+    CheckIn.objects.create(clubroom=clubroom, user=bea, mood=2, energy=5, closeness=3)
     client.force_login(anna)
     response = client.get(reverse("mood"), {"tage": 7})
     assert response.status_code == 200
-    assert "Stimmungsverlauf" in response.content.decode()
+    content = response.content.decode()
+    assert "Stimmungsverlauf" in content
     assert response.context["days"] == 7
+    assert [panel["key"] for panel in response.context["panels"]] == [
+        "mood",
+        "energy",
+        "closeness",
+    ]
+    assert all(len(panel["series"]) == 2 for panel in response.context["panels"])
+    assert all(panel["has_data"] for panel in response.context["panels"])
+    assert "Energie" in content
+    assert "Nähe" in content
+    assert {stat["label"] for stat in response.context["people"][0]["metric_stats"]} == {
+        "Stimmung",
+        "Energie",
+        "Nähe",
+    }
 
 
 def test_messages_are_encrypted_and_only_for_owners(client):
@@ -90,3 +106,20 @@ def test_quick_message(client):
     assert message.quick_key == "herz"
     client.force_login(bea)
     assert "Herz" in client.get(reverse("messaging:index")).content.decode()
+
+
+def test_chat_shows_partner_and_system_messages_are_protected(client):
+    clubroom, anna, bea = make_room()
+    system = Message.objects.create(
+        clubroom=clubroom,
+        sender=bea,
+        kind=KIND_SYSTEM,
+        body="DateNight bestätigt.",
+    )
+    client.force_login(anna)
+    response = client.get(reverse("messaging:index"))
+    assert response.context["partner"].user == bea
+    content = response.content.decode()
+    assert "DateNight bestätigt." in content
+    assert "Kurzsignale" in content
+    assert client.post(reverse("messaging:delete", kwargs={"pk": system.pk})).status_code == 404

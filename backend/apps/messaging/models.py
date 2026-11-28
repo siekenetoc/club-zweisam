@@ -8,7 +8,12 @@ from apps.core.models import TimestampedModel
 
 KIND_TEXT = "text"
 KIND_QUICK = "quick"
-KIND_CHOICES = ((KIND_TEXT, "Text"), (KIND_QUICK, "Kurzsignal"))
+KIND_SYSTEM = "system"
+KIND_CHOICES = (
+    (KIND_TEXT, "Text"),
+    (KIND_QUICK, "Kurzsignal"),
+    (KIND_SYSTEM, "Systemhinweis"),
+)
 
 QUICK_MESSAGES = (
     ("danke", "Danke"),

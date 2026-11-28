@@ -7,7 +7,13 @@ class MessageForm(StyledFormMixin, forms.Form):
     body = forms.CharField(
         label="Nachricht",
         max_length=4000,
-        widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Etwas für euch …"}),
+        widget=forms.Textarea(
+            attrs={
+                "rows": 2,
+                "placeholder": "Schreib eine Nachricht …",
+                "style": "min-height: 3.25rem;",
+            }
+        ),
     )
 
     def __init__(self, *args, **kwargs):

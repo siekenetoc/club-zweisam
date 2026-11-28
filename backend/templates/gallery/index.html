@@ -5,40 +5,173 @@
 {% block module_title_mobile %}Galerie{% endblock %}
 {% block module_intro %}Geschützte Erinnerungen für euch. Bilder werden optimiert und nie öffentlich verlinkt.{% endblock %}
 {% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="m4 17 5-5 4 4 2-2 5 5"/></svg>{% endblock %}
+{% block module_action %}
+  <a href="#neues-album" class="btn-ghost whitespace-nowrap">
+    <svg class="mr-1.5 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+    Album anlegen
+  </a>
+{% endblock %}
 {% block module_content %}
   <div class="space-y-5">
-    <div class="app-card-soft p-5">
-      <h2 class="text-xs uppercase tracking-widest text-stone-500">Neues Album</h2>
-      <form method="post" class="mt-3 grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
-        {% csrf_token %}<input type="hidden" name="action" value="album" />
-        <div><label for="{{ album_form.title.id_for_label }}" class="form-label text-xs">{{ album_form.title.label }}</label>{{ album_form.title }}</div>
-        <div><label for="{{ album_form.description.id_for_label }}" class="form-label text-xs">{{ album_form.description.label }}</label>{{ album_form.description }}</div>
-        <button type="submit" class="btn-primary">Anlegen</button>
+    <section class="grid gap-3 sm:grid-cols-3" aria-label="Galerie-Übersicht">
+      <div class="app-card-soft flex items-center gap-4 p-4 sm:p-5">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-400/10 text-amber-300">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path stroke-linecap="round" d="M3 15l4.5-4.5 3.5 3.5 3-3L21 17"/></svg>
+        </span>
+        <div>
+          <p class="text-2xl font-semibold text-stone-50">{{ album_count }}</p>
+          <p class="text-xs uppercase tracking-[0.18em] text-stone-500">Alben</p>
+        </div>
+      </div>
+      <div class="app-card-soft flex items-center gap-4 p-4 sm:p-5">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-rose-400/20 bg-rose-400/10 text-rose-200">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </span>
+        <div>
+          <p class="text-2xl font-semibold text-stone-50">{{ image_total }}</p>
+          <p class="text-xs uppercase tracking-[0.18em] text-stone-500">Bilder</p>
+        </div>
+      </div>
+      <div class="app-card-soft flex items-center gap-4 p-4 sm:p-5">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-400/10 text-emerald-200">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        </span>
+        <div>
+          <p class="text-sm font-medium text-stone-200">Nur für euch</p>
+          <p class="text-xs text-stone-500">Geschützt ausgeliefert</p>
+        </div>
+      </div>
+    </section>
+
+    <details id="neues-album" class="group/new app-card-soft overflow-hidden" {% if not albums %}open{% endif %}>
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 transition hover:bg-white/[0.03] [&::-webkit-details-marker]:hidden">
+        <span class="flex items-center gap-3">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-amber-300">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <span>
+            <span class="block text-sm font-medium text-stone-100">Neues Album</span>
+            <span class="block text-xs text-stone-500">Ein eigener Ort für eine gemeinsame Erinnerung.</span>
+          </span>
+        </span>
+        <svg class="h-4 w-4 shrink-0 text-stone-500 transition group-open/new:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <form method="post" class="grid gap-3 border-t border-white/10 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-end">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="album" />
+        <div>
+          <label for="{{ album_form.title.id_for_label }}" class="form-label text-xs">{{ album_form.title.label }}</label>
+          {{ album_form.title }}
+          {% for error in album_form.title.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+        </div>
+        <div>
+          <label for="{{ album_form.description.id_for_label }}" class="form-label text-xs">{{ album_form.description.label }}</label>
+          {{ album_form.description }}
+          {% for error in album_form.description.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+        </div>
+        <button type="submit" class="btn-primary">Album speichern</button>
       </form>
-    </div>
+    </details>
+
     {% for album in albums %}
-      <section class="space-y-3">
-        <div class="flex flex-wrap items-end justify-between gap-2">
-          <div><h2 class="text-xl font-semibold text-stone-100">{{ album.title }}</h2>{% if album.description %}<p class="text-sm text-stone-400">{{ album.description }}</p>{% endif %}</div>
-        </div>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {% for image in album.images.all %}
-            <div class="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
-              <a href="{% url 'gallery:image' image.pk %}" target="_blank"><img src="{% url 'gallery:thumb' image.pk %}" alt="{{ image.caption }}" class="aspect-square w-full object-cover transition group-hover:scale-105" loading="lazy" /></a>
-              {% if image.caption %}<p class="px-2 py-2 text-xs text-stone-400">{{ image.caption }}</p>{% endif %}
-              <form method="post" action="{% url 'gallery:delete' image.pk %}" class="absolute right-2 top-2 opacity-0 transition group-hover:opacity-100">{% csrf_token %}<button type="submit" class="rounded-full bg-black/70 px-2 py-1 text-[0.65rem] text-stone-300">×</button></form>
+      <article class="app-card overflow-hidden">
+        <div class="relative isolate">
+          {% with cover=album.images.all|first %}
+            {% if cover %}
+              <a href="{% url 'gallery:image' cover.pk %}" target="_blank" rel="noopener" class="group/cover block aspect-[16/10] overflow-hidden bg-stone-950 sm:aspect-[21/9]" aria-label="Bild aus „{{ album.title }}“ öffnen">
+                <img src="{% url 'gallery:image' cover.pk %}" alt="{{ cover.caption|default:album.title }}" class="h-full w-full object-cover opacity-90 transition duration-700 group-hover/cover:scale-[1.03] group-hover/cover:opacity-100" loading="lazy" />
+              </a>
+              <form method="post" action="{% url 'gallery:delete' cover.pk %}" class="absolute right-3 top-3 z-20">
+                {% csrf_token %}
+                <button type="submit" onclick="return confirm('Titelbild wirklich löschen?')" aria-label="Titelbild von „{{ album.title }}“ löschen" title="Titelbild löschen" class="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-stone-950/75 text-stone-300 backdrop-blur transition hover:border-rose-400/50 hover:text-rose-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>
+                </button>
+              </form>
+            {% else %}
+              <div class="flex aspect-[16/10] flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_30%_20%,rgba(245,185,66,0.14),transparent_55%),radial-gradient(circle_at_80%_80%,rgba(240,138,122,0.1),transparent_55%)] sm:aspect-[21/9]">
+                <span class="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-stone-500">
+                  <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="m4 17 5-5 4 4 2-2 5 5"/></svg>
+                </span>
+                <p class="text-sm text-stone-500">Noch keine Bilder in diesem Album</p>
+              </div>
+            {% endif %}
+          {% endwith %}
+          <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/25 to-transparent"></div>
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 p-5 sm:p-7">
+            <div class="flex flex-wrap items-center gap-2 text-[0.7rem] uppercase tracking-[0.18em] text-stone-300">
+              <span>{{ album.image_count }} Bild{{ album.image_count|pluralize:"er" }}</span>
+              <span class="h-1 w-1 rounded-full bg-stone-500"></span>
+              <span>{{ album.created_at|date:"d.m.Y" }}</span>
             </div>
-          {% empty %}<p class="text-sm text-stone-500">Noch keine Bilder.</p>{% endfor %}
+            <h2 class="mt-2 text-2xl font-semibold text-stone-50 sm:text-3xl">{{ album.title }}</h2>
+            {% if album.description %}<p class="mt-2 max-w-2xl text-sm leading-relaxed text-stone-300">{{ album.description|linebreaksbr }}</p>{% endif %}
+            {% with cover=album.images.all|first %}
+              {% if cover.caption %}<p class="mt-2 max-w-2xl text-xs text-stone-400">{{ cover.caption }}</p>{% endif %}
+            {% endwith %}
+          </div>
         </div>
-        <form method="post" enctype="multipart/form-data" class="app-card-soft grid gap-2 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          {% csrf_token %}<input type="hidden" name="action" value="image" /><input type="hidden" name="album" value="{{ album.pk }}" />
-          <div><label for="{{ upload_form.image.id_for_label }}" class="form-label text-xs">Bild</label>{{ upload_form.image }}</div>
-          <div><label for="{{ upload_form.caption.id_for_label }}" class="form-label text-xs">Erinnerung</label>{{ upload_form.caption }}</div>
-          <button type="submit" class="btn-primary">Hochladen</button>
-        </form>
-      </section>
+
+        {% if album.image_count > 1 %}
+          <div class="border-t border-white/10 p-4 sm:p-5">
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+              {% for image in album.images.all|slice:"1:" %}
+                <figure class="group/image relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+                  <a href="{% url 'gallery:image' image.pk %}" target="_blank" rel="noopener" class="block aspect-square overflow-hidden" aria-label="Bild aus „{{ album.title }}“ öffnen">
+                    <img src="{% url 'gallery:thumb' image.pk %}" alt="{{ image.caption|default:album.title }}" class="h-full w-full object-cover transition duration-500 group-hover/image:scale-105" loading="lazy" />
+                  </a>
+                  {% if image.caption %}
+                    <figcaption class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-stone-950/90 to-transparent px-2.5 pb-2 pt-8 text-[0.7rem] leading-snug text-stone-200 opacity-0 transition group-hover/image:opacity-100">
+                      {{ image.caption }}
+                    </figcaption>
+                  {% endif %}
+                  <form method="post" action="{% url 'gallery:delete' image.pk %}" class="absolute right-1.5 top-1.5 opacity-100 transition focus-within:opacity-100 group-hover/image:opacity-100 sm:opacity-0">
+                    {% csrf_token %}
+                    <button type="submit" onclick="return confirm('Bild wirklich löschen?')" aria-label="Bild löschen" title="Bild löschen" class="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-stone-950/75 text-stone-300 backdrop-blur transition hover:border-rose-400/50 hover:text-rose-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300">
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>
+                    </button>
+                  </form>
+                </figure>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <details class="group/upload border-t border-white/10">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm text-stone-300 transition hover:bg-white/[0.03] [&::-webkit-details-marker]:hidden">
+            <span class="flex items-center gap-2">
+              <svg class="h-4 w-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L8 8m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+              Bild hinzufügen
+            </span>
+            <svg class="h-4 w-4 shrink-0 text-stone-500 transition group-open/upload:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <form method="post" enctype="multipart/form-data" class="grid gap-3 border-t border-white/10 bg-black/15 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] sm:items-end">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="image" />
+            <input type="hidden" name="album" value="{{ album.pk }}" />
+            <div>
+              <label for="{{ upload_form.image.id_for_label }}" class="form-label text-xs">Bild</label>
+              {{ upload_form.image }}
+              {% for error in upload_form.image.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div>
+              <label for="{{ upload_form.caption.id_for_label }}" class="form-label text-xs">Erinnerung</label>
+              {{ upload_form.caption }}
+              {% for error in upload_form.caption.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+            </div>
+            <button type="submit" class="btn-primary">Hochladen</button>
+            <p class="text-[0.7rem] text-stone-500 sm:col-span-3">Wird als WebP optimiert · maximal 15 MB</p>
+          </form>
+        </details>
+      </article>
     {% empty %}
-      <p class="app-card-soft p-6 text-sm text-stone-500">Noch kein Album. Lege das erste an.</p>
+      <div class="app-card px-6 py-12 text-center sm:px-10">
+        <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border border-amber-400/20 bg-gradient-to-br from-amber-400/20 via-orange-400/10 to-rose-400/10 text-amber-300">
+          <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="m4 17 5-5 4 4 2-2 5 5"/></svg>
+        </span>
+        <h2 class="mt-5 text-xl font-semibold text-stone-50">Der erste Moment wartet.</h2>
+        <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-stone-400">Lege ein Album an und sammle Bilder, die nur ihr sehen könnt. Jedes Bild wird automatisch optimiert und geschützt ausgeliefert.</p>
+        <a href="#neues-album" class="btn-primary mt-5">Erstes Album anlegen</a>
+      </div>
     {% endfor %}
   </div>
 {% endblock %}
