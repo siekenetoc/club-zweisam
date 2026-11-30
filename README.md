@@ -42,7 +42,7 @@ Umgesetzt in M1:
 - Mitglieder-Entfernung durch Hauptmitglieder (nicht für Hauptmitglieder selbst)
 
 Umgesetzt in M2:
-- Séparée mit vier Decks (A Reden, B Kuscheln, C Rollenspiel, D Sexuelle Vorlieben), 48 Karten und clubraum-eigenen Fragen
+- Séparée mit vier Decks (A Reden, B Kuscheln, C Rollenspiel, D Sexuelle Vorlieben), 48 Karten, clubraum-eigenen Fragen und Blind-Modus
 - Vorgegebene Antworten (Ja/Vielleicht/Nein), serverseitiger Match mit Voll-/Teilmatch-Regeln
 - Beidseitiger Freigabe-Schalter: Antworten erscheinen erst nach Freigabe beider Seiten
 - Grenzschutz: Grenzen erscheinen nur als „Grenze respektiert", nie als Inhalt
@@ -303,7 +303,7 @@ auf denselben Server und ein Zertifikat mit `www`-SAN.
 - Private/geteilte Erkenntnisse mit Zustimmung/Unsicher/Widerspruch.
 - Portal-CMS für Seiten, Landing, Navigation und TinyMCE-Inhalte unter `/management/content/`.
 - Tägliche Frage, Gleichklang und Erinnerungen „An diesem Tag" unter `/momente/`.
-- Zeitkapseln: verschlüsselte Briefe, Notizen und Fragen mit Öffnungsdatum, Countdown sowie Benachrichtigungen bei Versiegelung und Öffnungsreife.
+- Zeitkapseln: verschlüsselte Briefe, Notizen und Fragen mit Datum, Countdown und konditionalen Öffnungsoptionen; Benachrichtigungen bei Versiegelung und Öffnungsreife.
 - „Heute für euch“-Konduktor in der Lounge mit einer priorisierten nächsten Aktion.
 - Wochenrückblick/Museum über `/momente/rueckblick/` mit Opt-in.
 - Pitch-Kategorien, Countdown und „Aktivität pitchen“ im Kalender.
@@ -345,7 +345,7 @@ docker compose exec web pip-audit -r requirements.txt
 docker compose exec web bandit -r apps -q
 ```
 
-- `pytest` nutzt `clubzweisam.settings.test` (SQLite in-memory); aktuell 233 Tests.
+- `pytest` nutzt `clubzweisam.settings.test` (SQLite in-memory); aktuell 242 Tests.
 - Der Playwright-Test läuft im Profil `e2e` gegen Caddy (vollständiger UI-Durchlauf,
   2 Tests, inkl. Privacy-Shield-Aktivierung unter 100 ms ohne Netzwerkanfrage).
 - Sicherheits-Selbstaudit: `docker compose exec web bandit -r apps -q` und

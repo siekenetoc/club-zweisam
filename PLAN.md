@@ -141,3 +141,11 @@ Pitch-Kategorien und Countdown, Séparée-Dealmaking.
 - Pitches haben Kategorien, Countdown und einen verknüpften Kalendereintrag.
 - Deals tauschen genau zwei Antworten; Antworten sind während `proposed` und
   `revealed` gesperrt. Keine Inhalte in Feed/Push/Audit.
+
+## M11.2 – Blind-Modus und konditionale Kapseln
+**Status:** umgesetzt.
+- Séparée-Blind-Modus mit beidseitigem Opt-in, Tipps, serverseitiger Auflösung,
+  Grenzenschutz und Opt-out-Beendigung.
+- Konditionale Kapseln mit Datum/Bedingung, Empfänger-Opt-in, manuellem Override,
+  Check-in-/Konflikt-Hooks und ohne Verfasser-Leak.
+- DSGVO, Audit, Feed-/Push-Regeln und Tests erweitert.

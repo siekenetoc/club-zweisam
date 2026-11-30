@@ -6,8 +6,21 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.calendar.models import CalendarEntry
-from apps.capsules.models import TimeCapsule
-from apps.capsules.services import create_capsule, notify_due_capsules, revoke_capsule
+from apps.capsules.models import (
+    CONDITION_AFTER_CONFLICT,
+    CONDITION_CHECKIN_LOW,
+    CONDITION_MANUAL,
+    UNLOCK_CONDITION,
+    TimeCapsule,
+)
+from apps.capsules.services import (
+    create_capsule,
+    mark_condition_met,
+    notify_due_capsules,
+    open_capsule,
+    revoke_capsule,
+    toggle_capsule_condition_opt_in,
+)
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
 from apps.clubroom.services import create_clubroom
@@ -169,3 +182,100 @@ def test_lounge_shows_prominent_next_capsule_countdown(client):
     assert response.context["next_capsule"] is not None
     assert response.context["capsule_countdown"]["days"] >= 3
     assert "Zeitkapsel wartet" in response.content.decode()
+
+
+def test_manual_condition_capsule_opens_without_override():
+    clubroom, anna, bea = make_room()
+    capsule = create_capsule(
+        clubroom=clubroom,
+        author=anna,
+        recipient=bea,
+        kind="note",
+        content="Für den Moment, in dem du bereit bist.",
+        unlock_mode=UNLOCK_CONDITION,
+        condition_type=CONDITION_MANUAL,
+    )
+    assert capsule.is_openable
+    open_capsule(capsule=capsule, user=bea)
+    capsule.refresh_from_db()
+    assert capsule.opened_at is not None
+    assert capsule.open_reason == "condition"
+
+
+def test_checkin_condition_requires_opt_in_and_threshold():
+    clubroom, anna, bea = make_room()
+    capsule = create_capsule(
+        clubroom=clubroom,
+        author=anna,
+        recipient=bea,
+        kind="note",
+        content="Für einen leisen Moment.",
+        unlock_mode=UNLOCK_CONDITION,
+        condition_type=CONDITION_CHECKIN_LOW,
+        condition_threshold=2,
+    )
+    assert (
+        mark_condition_met(
+            clubroom=clubroom, user=bea, condition_type=CONDITION_CHECKIN_LOW, value=1
+        )
+        == 0
+    )
+    toggle_capsule_condition_opt_in(clubroom=clubroom, user=bea, enabled=True)
+    assert (
+        mark_condition_met(
+            clubroom=clubroom, user=bea, condition_type=CONDITION_CHECKIN_LOW, value=4
+        )
+        == 0
+    )
+    assert (
+        mark_condition_met(
+            clubroom=clubroom, user=bea, condition_type=CONDITION_CHECKIN_LOW, value=1
+        )
+        == 1
+    )
+    capsule.refresh_from_db()
+    assert capsule.condition_met_at is not None
+
+
+def test_after_conflict_condition_is_set_on_repair_end():
+    clubroom, anna, bea = make_room()
+    from apps.deep_talk.models import MODE_REPAIR
+    from apps.deep_talk.services import end_session, start_session
+
+    capsule = create_capsule(
+        clubroom=clubroom,
+        author=anna,
+        recipient=bea,
+        kind="letter",
+        content="Nach einem geklärten Konflikt.",
+        unlock_mode=UNLOCK_CONDITION,
+        condition_type=CONDITION_AFTER_CONFLICT,
+    )
+    toggle_capsule_condition_opt_in(clubroom=clubroom, user=bea, enabled=True)
+    session = start_session(clubroom=clubroom, user=anna, mode=MODE_REPAIR)
+    end_session(session=session, user=anna)
+    capsule.refresh_from_db()
+    assert capsule.condition_met_at is not None
+
+
+def test_conditional_capsule_page_allows_override_without_showing_content(client):
+    clubroom, anna, bea = make_room()
+    capsule = create_capsule(
+        clubroom=clubroom,
+        author=anna,
+        recipient=bea,
+        kind="letter",
+        content="Nur wenn du bereit bist.",
+        unlock_mode=UNLOCK_CONDITION,
+        condition_type=CONDITION_CHECKIN_LOW,
+        condition_threshold=1,
+    )
+    client.force_login(bea)
+    content = client.get(reverse("capsules:index")).content.decode()
+    assert "Nur wenn du bereit bist." not in content
+    assert "Wartet auf einen Moment" in content
+    response = client.post(reverse("capsules:open", kwargs={"pk": capsule.pk}), {"override": "1"})
+    assert response.status_code == 302
+    capsule.refresh_from_db()
+    assert capsule.opened_at is not None
+    assert capsule.open_reason == "override"

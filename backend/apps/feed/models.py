@@ -16,6 +16,11 @@ EVENT_WISH_FULFILLED = "wish.fulfilled"
 EVENT_WISH_CONFIRMED = "wish.confirmed"
 EVENT_MATCH_RELEASED = "match.released"
 EVENT_ROUND_STARTED = "roulette.round.started"
+EVENT_BLIND_ROUND_STARTED = "roulette.blind.started"
+EVENT_BLIND_ANSWER = "roulette.blind.answer"
+EVENT_BLIND_BOUNDARY = "roulette.blind.boundary"
+EVENT_BLIND_GUESS = "roulette.blind.guess"
+EVENT_BLIND_REVEALED = "roulette.blind.revealed"
 EVENT_ROUND_ENDED = "roulette.round.ended"
 EVENT_CHALLENGE_STARTED = "challenge.started"
 EVENT_CHALLENGE_COMPLETED = "challenge.completed"
@@ -53,6 +58,11 @@ EVENT_CHOICES = (
     (EVENT_WISH_CONFIRMED, "Wunsch bestätigt"),
     (EVENT_MATCH_RELEASED, "Match freigegeben"),
     (EVENT_ROUND_STARTED, "Séparée-Runde gestartet"),
+    (EVENT_BLIND_ROUND_STARTED, "Blind-Runde gestartet"),
+    (EVENT_BLIND_ANSWER, "Blind-Antwort abgegeben"),
+    (EVENT_BLIND_BOUNDARY, "Blind-Grenze gesetzt"),
+    (EVENT_BLIND_GUESS, "Blind-Tipp abgegeben"),
+    (EVENT_BLIND_REVEALED, "Blind-Runde aufgelöst"),
     (EVENT_ROUND_ENDED, "Séparée-Runde beendet"),
     (EVENT_CHALLENGE_STARTED, "Challenge gestartet"),
     (EVENT_CHALLENGE_COMPLETED, "Challenge abgeschlossen"),

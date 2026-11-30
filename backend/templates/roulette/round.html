@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}{{ round.deck.title }} – Séparée{% endblock %}
+{% block title %}{{ round.deck.title }}{% if round.mode == "blind" %} · Blind-Modus{% endif %} – Séparée{% endblock %}
 
 {% block content %}
   <section class="space-y-8">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
         <p class="text-sm uppercase tracking-[0.3em] text-amber-500">{{ clubroom.name }}</p>
-        <h1 class="mt-2 text-2xl font-semibold">Deck {{ round.deck.code }} – {{ round.deck.title }}</h1>
+        <h1 class="mt-2 text-2xl font-semibold">Deck {{ round.deck.code }} – {{ round.deck.title }}{% if round.mode == "blind" %} · Blind-Modus{% endif %}</h1>
         <p class="mt-1 text-sm text-stone-400">Gestartet von {{ round.started_by.display_label }} am {{ round.started_at|date:"d.m.Y H:i" }}.{% if not round.is_active %} Runde beendet.{% endif %}</p>
       </div>
       {% if round.is_active %}
@@ -73,7 +73,11 @@
 
     <div class="space-y-4">
       {% for state in states %}
-        {% include "roulette/_question_card.html" %}
+        {% if round.mode == "blind" %}
+          {% include "roulette/_blind_question_card.html" %}
+        {% else %}
+          {% include "roulette/_question_card.html" %}
+        {% endif %}
       {% endfor %}
     </div>
   </section>

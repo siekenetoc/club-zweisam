@@ -16,6 +16,8 @@ from apps.roulette.models import (
     ANSWER_LABELS,
     DEAL_PROPOSED,
     DEAL_REVEALED,
+    MODE_BLIND,
+    MODE_CLASSIC,
     RESULT_NONE,
     Deck,
     Match,
@@ -25,6 +27,8 @@ from apps.roulette.models import (
 from apps.roulette.services import (
     active_round_for,
     answer_is_locked,
+    blind_opted_in_user_ids,
+    both_owners_blind_opted_in,
     both_owners_opted_in,
     cancel_deal,
     deal_candidates,
@@ -39,6 +43,8 @@ from apps.roulette.services import (
     respond_deal,
     start_round,
     submit_answer,
+    submit_guess,
+    toggle_blind_opt_in,
 )
 
 
@@ -108,6 +114,8 @@ def index(request):
             "proposal_form": proposal_form,
             "proposals": proposals,
             "proposal_target": TARGET_SEPAREE,
+            "blind_opted": request.user.id in blind_opted_in_user_ids(clubroom),
+            "blind_ready": both_owners_blind_opted_in(clubroom),
         },
     )
 
@@ -118,7 +126,12 @@ def start(request, deck_id):
     membership = _membership_or_denied(request, "roulette")
     deck = get_object_or_404(Deck, pk=deck_id)
     try:
-        round_obj = start_round(clubroom=membership.clubroom, deck=deck, user=request.user)
+        round_obj = start_round(
+            clubroom=membership.clubroom,
+            deck=deck,
+            user=request.user,
+            mode=request.POST.get("mode", MODE_CLASSIC),
+        )
     except ValidationError as exc:
         for message in exc.messages:
             messages.error(request, message)
@@ -141,9 +154,77 @@ def opt_in_deck(request, deck_id):
     return redirect("roulette:index")
 
 
+@login_required
+@require_POST
+def blind_opt_in(request):
+    membership = _membership_or_denied(request, "roulette")
+    enabled = request.POST.get("enabled") == "1"
+    try:
+        ready = toggle_blind_opt_in(
+            clubroom=membership.clubroom, user=request.user, enabled=enabled
+        )
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        if enabled:
+            messages.success(
+                request,
+                (
+                    "Blind-Modus erlaubt."
+                    if not ready
+                    else "Beide haben zugestimmt. Blind-Runden sind möglich."
+                ),
+            )
+        else:
+            messages.success(request, "Blind-Modus-Opt-in widerrufen.")
+    return redirect("roulette:index")
+
+
+@login_required
+@require_POST
+def guess(request, round_pk, question_id):
+    membership = _membership_or_denied(request, "roulette")
+    round_obj = _round_for_membership(round_pk, membership)
+    question = get_object_or_404(round_obj.deck.questions.all(), pk=question_id)
+    try:
+        submit_guess(
+            round_obj=round_obj,
+            question=question,
+            user=request.user,
+            guess=request.POST.get("guess", ""),
+        )
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "Tipp gespeichert.")
+    return redirect(f"{reverse('roulette:round', kwargs={'pk': round_obj.pk})}#frage-{question.pk}")
+
+
 def _build_states(round_obj, user):
     questions = list(round_obj.deck.questions.all())
     own_answers = {answer.question_id: answer for answer in round_obj.answers.filter(user=user)}
+    is_blind = round_obj.mode == MODE_BLIND
+    blind_guesses = (
+        {(guess.question_id, guess.guesser_id): guess for guess in round_obj.guesses.all()}
+        if is_blind
+        else {}
+    )
+    blind_reveals = (
+        {reveal.question_id: reveal for reveal in round_obj.blind_reveals.all()} if is_blind else {}
+    )
+    blind_answers = {}
+    if is_blind:
+        for answer in round_obj.answers.select_related("user"):
+            blind_answers.setdefault(answer.question_id, {})[answer.user_id] = answer
+    blind_partner = (
+        round_obj.clubroom.active_memberships()
+        .filter(role=OWNER)
+        .exclude(user=user)
+        .select_related("user")
+        .first()
+    )
     matches = {
         match.question_id: match
         for match in round_obj.matches.select_related("user_a", "user_b", "question")
@@ -183,7 +264,51 @@ def _build_states(round_obj, user):
                 and not match.is_released
                 and not match.released_by(user)
             ),
+            "is_blind": is_blind,
+            "blind_guess": blind_guesses.get((question.id, user.id)),
+            "blind_reveal": blind_reveals.get(question.id),
+            "blind_can_guess": bool(is_blind and round_obj.is_active and own),
+            "blind_waiting": False,
+            "blind_correct": None,
+            "blind_result": None,
+            "blind_partner_label": None,
+            "blind_own_label": None,
+            "blind_partner_name": blind_partner.user.display_label if blind_partner else "",
         }
+        if is_blind:
+            guess = blind_guesses.get((question.id, user.id))
+            reveal = blind_reveals.get(question.id)
+            state["blind_can_guess"] = bool(
+                round_obj.is_active
+                and own
+                and not own.is_boundary
+                and guess is None
+                and reveal is None
+            )
+            state["blind_guess_label"] = ANSWER_LABELS.get(guess.guess) if guess else None
+            state["blind_waiting"] = bool(own and guess and not reveal)
+            if reveal is not None:
+                answers = blind_answers.get(question.id, {})
+                own_answer = answers.get(user.id)
+                partner_answer = next(
+                    (answer for answer in answers.values() if answer.user_id != user.id),
+                    None,
+                )
+                state["blind_own_label"] = (
+                    ANSWER_LABELS.get(own_answer.answer) if own_answer else None
+                )
+                state["blind_partner_label"] = (
+                    ANSWER_LABELS.get(partner_answer.answer) if partner_answer else None
+                )
+                state["blind_result"] = reveal.get_result_display()
+                state["blind_correct"] = bool(
+                    guess and partner_answer and guess.guess == partner_answer.answer
+                )
+                state["blind_waiting"] = False
+                state["can_release"] = False
+                state["is_released"] = False
+            if own and own.is_boundary:
+                state["blind_can_guess"] = False
         if match is not None:
             partner = match.user_b if match.user_a_id == user.id else match.user_a
             state["partner_name"] = partner.display_label
@@ -213,21 +338,27 @@ def round_detail(request, pk):
     round_obj = _round_for_membership(pk, membership)
     resolve_expired_deals(round_obj)
     states = _build_states(round_obj, request.user)
-    deal = (
-        SecretDeal.objects.filter(round=round_obj, status__in=[DEAL_PROPOSED, DEAL_REVEALED])
-        .select_related(
-            "proposed_by",
-            "offered_answer__question",
-            "offered_answer__user",
-            "requested_answer__question",
-            "requested_answer__user",
+    deal = None
+    candidates = None
+    deal_reveal = None
+    if round_obj.mode != MODE_BLIND:
+        deal = (
+            SecretDeal.objects.filter(round=round_obj, status__in=[DEAL_PROPOSED, DEAL_REVEALED])
+            .select_related(
+                "proposed_by",
+                "offered_answer__question",
+                "offered_answer__user",
+                "requested_answer__question",
+                "requested_answer__user",
+            )
+            .first()
         )
-        .first()
-    )
-    candidates = deal_candidates(round_obj, request.user) if deal is None else None
-    deal_reveal = deal_reveal_for(deal, request.user) if deal else None
-    pending_release_count = sum(
-        1 for state in states if state["match"] and not state["is_released"]
+        candidates = deal_candidates(round_obj, request.user) if deal is None else None
+        deal_reveal = deal_reveal_for(deal, request.user) if deal else None
+    pending_release_count = (
+        0
+        if round_obj.mode == MODE_BLIND
+        else sum(1 for state in states if state["match"] and not state["is_released"])
     )
     return render(
         request,
@@ -262,7 +393,11 @@ def answer(request, round_pk, question_id):
             )
             return render(
                 request,
-                "roulette/_question_card.html",
+                (
+                    "roulette/_blind_question_card.html"
+                    if round_obj.mode == MODE_BLIND
+                    else "roulette/_question_card.html"
+                ),
                 {
                     "round": round_obj,
                     "state": state,
@@ -290,7 +425,11 @@ def answer(request, round_pk, question_id):
             )
             return render(
                 request,
-                "roulette/_question_card.html",
+                (
+                    "roulette/_blind_question_card.html"
+                    if round_obj.mode == MODE_BLIND
+                    else "roulette/_question_card.html"
+                ),
                 {
                     "round": round_obj,
                     "state": state,
@@ -310,7 +449,11 @@ def answer(request, round_pk, question_id):
         )
         return render(
             request,
-            "roulette/_question_card.html",
+            (
+                "roulette/_blind_question_card.html"
+                if round_obj.mode == MODE_BLIND
+                else "roulette/_question_card.html"
+            ),
             {"round": round_obj, "state": state, "answer_saved": True},
         )
     messages.success(request, "Antwort gespeichert.")

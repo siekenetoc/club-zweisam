@@ -43,6 +43,15 @@ def create_check_in(*, clubroom, user, mood: int, energy: int, closeness: int) -
                 target_type="lounge.checkin",
                 target_id=check_in.pk,
             )
+            from apps.capsules.models import CONDITION_CHECKIN_LOW
+            from apps.capsules.services import mark_condition_met
+
+            mark_condition_met(
+                clubroom=clubroom,
+                user=user,
+                condition_type=CONDITION_CHECKIN_LOW,
+                value=mood,
+            )
             return check_in
     except IntegrityError as exc:
         raise ValidationError("Für heute liegt bereits ein Check-in vor.") from exc

@@ -18,11 +18,27 @@
       <a href="{% url 'roulette:round' active_round.pk %}" class="block rounded-lg border border-amber-800 bg-amber-950/30 p-5 hover:border-amber-600">
         <p class="text-xs uppercase tracking-widest text-amber-500">Laufende Runde</p>
         <p class="mt-1 text-lg font-medium">{{ active_round.deck.title }}</p>
-        <p class="text-sm text-stone-400">Gestartet von {{ active_round.started_by.username }} am {{ active_round.started_at|date:"d.m.Y H:i" }}</p>
+        <p class="text-sm text-stone-400">Gestartet von {{ active_round.started_by.username }} am {{ active_round.started_at|date:"d.m.Y H:i" }}{% if active_round.mode == "blind" %} · Blind-Modus{% endif %}</p>
       </a>
     {% endif %}
 
     {% include "includes/proposals.html" %}
+
+    <section class="app-card-soft border-amber-400/20 p-4 sm:p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Blind-Modus</h2>
+          <p class="mt-1 max-w-2xl text-sm text-stone-400">Beide antworten und tippen, was die andere Person antwortet. Die Auflösung zeigt beide Antworten, den eigenen Tipp und das Ergebnis – auch ohne Match. Grenzen bleiben verborgen.</p>
+        </div>
+        <span class="chip {% if blind_ready %}border-emerald-400/25 text-emerald-200{% endif %}">{% if blind_ready %}beidseitig erlaubt{% elif blind_opted %}deine Zustimmung liegt vor{% else %}nicht aktiviert{% endif %}</span>
+      </div>
+      <form method="post" action="{% url 'roulette:blind_opt_in' %}" class="mt-3">
+        {% csrf_token %}
+        <input type="hidden" name="enabled" value="{% if blind_opted %}0{% else %}1{% endif %}" />
+        <button type="submit" class="rounded-md border px-3 py-1.5 text-xs {% if blind_opted %}border-rose-400/30 text-rose-200 hover:bg-rose-400/10{% else %}border-amber-400/30 text-amber-200 hover:bg-amber-400/10{% endif %}">{% if blind_opted %}Blind-Modus nicht mehr erlauben{% else %}Blind-Modus erlauben{% endif %}</button>
+      </form>
+      <p class="mt-2 text-[0.65rem] text-stone-500">Widerruf beendet eine laufende Blind-Runde sofort.</p>
+    </section>
 
     <div class="space-y-4">
       <h2 class="text-xs uppercase tracking-widest text-stone-500">Decks</h2>
@@ -57,12 +73,17 @@
             {% endif %}
 
             {% if not active_round %}
-              <form method="post" action="{% url 'roulette:start' item.deck.pk %}">
-                {% csrf_token %}
-                <button type="submit" {% if not item.can_start %}disabled{% endif %} class="w-full rounded-md px-3 py-2 text-sm font-medium {% if item.can_start %}bg-amber-500 text-stone-950 hover:bg-amber-400{% else %}cursor-not-allowed bg-stone-800 text-stone-500{% endif %}">
-                  Runde starten
-                </button>
-              </form>
+              <div class="grid gap-2 sm:grid-cols-2">
+                <form method="post" action="{% url 'roulette:start' item.deck.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" {% if not item.can_start %}disabled{% endif %} class="w-full rounded-md px-3 py-2 text-sm font-medium {% if item.can_start %}bg-amber-500 text-stone-950 hover:bg-amber-400{% else %}cursor-not-allowed bg-stone-800 text-stone-500{% endif %}">Klassisch starten</button>
+                </form>
+                <form method="post" action="{% url 'roulette:start' item.deck.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="mode" value="blind" />
+                  <button type="submit" {% if not item.can_start or not blind_ready %}disabled{% endif %} class="w-full rounded-md border px-3 py-2 text-sm font-medium {% if item.can_start and blind_ready %}border-amber-400/40 text-amber-200 hover:bg-amber-400/10{% else %}cursor-not-allowed border-stone-800 text-stone-600{% endif %}">Blind-Modus starten</button>
+                </form>
+              </div>
             {% endif %}
           </div>
         {% endfor %}

@@ -27,6 +27,27 @@
       </section>
     {% endif %}
 
+    <section class="app-card-soft p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 class="text-xs uppercase tracking-widest text-stone-500">Bedingte Kapseln</h2><p class="mt-1 text-xs text-stone-500">Automatische Hinweise sind freiwillig. Du kannst eine Kapsel immer selbst öffnen.</p></div>
+        <form method="post" action="{% url 'capsules:condition_opt_in' %}">{% csrf_token %}<input type="hidden" name="enabled" value="{% if condition_opted_in %}0{% else %}1{% endif %}" /><button type="submit" class="rounded-md border border-white/15 px-3 py-1.5 text-xs text-stone-300">{% if condition_opted_in %}Automatische Hinweise ausschalten{% else %}Automatische Hinweise erlauben{% endif %}</button></form>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xs uppercase tracking-widest text-stone-500">Wartet auf einen Moment</h2>
+      {% for capsule in waiting %}
+        <article class="app-card-soft p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><p class="text-sm font-medium text-stone-200">Von {{ capsule.author.display_label }}</p><p class="mt-1 text-xs text-stone-500">{{ capsule.get_condition_type_display }}{% if capsule.condition_threshold %} · Schwelle {{ capsule.condition_threshold }}/5{% endif %}</p>{% if capsule.reason %}<p class="mt-1 text-xs text-stone-400">„{{ capsule.reason }}“</p>{% endif %}</div>
+            <form method="post" action="{% url 'capsules:open' capsule.pk %}">{% csrf_token %}<input type="hidden" name="override" value="1" /><button type="submit" class="rounded-md border border-amber-400/30 px-3 py-1.5 text-xs text-amber-200 hover:bg-amber-400/10">Jetzt öffnen</button></form>
+          </div>
+        </article>
+      {% empty %}
+        <p class="rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-stone-500">Keine Kapsel wartet auf einen Moment.</p>
+      {% endfor %}
+    </section>
+
     <section class="space-y-3">
       <h2 class="text-xs uppercase tracking-widest text-stone-500">Versiegelt</h2>
       {% for capsule in sealed %}
@@ -65,7 +86,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p class="text-sm text-stone-200">Für {{ capsule.recipient.display_label }} · {{ capsule.get_kind_display }}</p>
-              <p class="mt-1 text-xs text-stone-500">Öffnet am {{ capsule.unlock_at|date:"d.m.Y H:i" }}{% if capsule.opened_at %} · geöffnet{% endif %}</p>
+              <p class="mt-1 text-xs text-stone-500">{% if capsule.unlock_mode == 'condition' %}Bedingte Kapsel · unterwegs{% else %}Öffnet am {{ capsule.unlock_at|date:"d.m.Y H:i" }}{% if capsule.opened_at %} · geöffnet{% endif %}{% endif %}</p>
             </div>
             {% if not capsule.opened_at %}<form method="post" action="{% url 'capsules:revoke' capsule.pk %}">{% csrf_token %}<button type="submit" class="text-xs text-stone-500 hover:text-rose-300">Widerrufen</button></form>{% endif %}
           </div>

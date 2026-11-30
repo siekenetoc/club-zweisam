@@ -10,6 +10,11 @@ from apps.clubroom.models import Clubroom, Membership
 from apps.clubroom.permissions import OWNER
 from apps.core.audit import AuditEntry
 from apps.feed.models import (
+    EVENT_BLIND_ANSWER,
+    EVENT_BLIND_BOUNDARY,
+    EVENT_BLIND_GUESS,
+    EVENT_BLIND_REVEALED,
+    EVENT_BLIND_ROUND_STARTED,
     EVENT_DEAL_CANCELLED,
     EVENT_DEAL_DECLINED,
     EVENT_DEAL_PROPOSED,
@@ -19,6 +24,7 @@ from apps.feed.models import (
     EVENT_ROUND_STARTED,
 )
 from apps.feed.services import record_event
+from apps.messaging.services import post_system_message
 from apps.roulette.models import (
     ANSWER_LABELS,
     DEAL_CANCELLED,
@@ -26,9 +32,15 @@ from apps.roulette.models import (
     DEAL_EXPIRED,
     DEAL_PROPOSED,
     DEAL_REVEALED,
+    MODE_BLIND,
+    MODE_CLASSIC,
     RESULT_FULL,
     RESULT_NONE,
     RESULT_PARTIAL,
+    ROUND_MODE_CHOICES,
+    AnswerGuess,
+    BlindModeOptIn,
+    BlindReveal,
     Deck,
     DeckOptIn,
     Match,
@@ -104,17 +116,40 @@ def opt_in(*, clubroom: Clubroom, deck: Deck, user) -> DeckOptIn:
     return opt_in_obj
 
 
-def start_round(*, clubroom: Clubroom, deck: Deck, user) -> Round:
+def _blind_notify(round_obj: Round, user, event_type: str, chat_text: str, notify_ids):
+    if not notify_ids:
+        return
+    record_event(
+        clubroom=round_obj.clubroom,
+        event_type=event_type,
+        actor=user,
+        target_type="roulette.round",
+        target_id=round_obj.pk,
+        metadata={"round_id": round_obj.pk, "mode": "blind"},
+        notify_user_ids=list(notify_ids),
+    )
+    post_system_message(
+        clubroom=round_obj.clubroom,
+        sender=user,
+        body=chat_text,
+    )
+
+
+def start_round(*, clubroom: Clubroom, deck: Deck, user, mode: str = MODE_CLASSIC) -> Round:
     _require_owner(clubroom, user)
+    if mode not in dict(ROUND_MODE_CHOICES):
+        raise ValidationError("Unbekannter Rundenmodus.")
     if deck.clubroom_id is not None and deck.clubroom_id != clubroom.pk:
         raise ValidationError("Dieses Deck gehört nicht zu eurem Clubraum.")
+    if mode == MODE_BLIND and not both_owners_blind_opted_in(clubroom):
+        raise ValidationError("Für den Blind-Modus müssen beide Hauptmitglieder zustimmen.")
     if deck.requires_opt_in and not both_owners_opted_in(clubroom, deck):
         raise ValidationError("Dieses Deck erfordert das Opt-in beider Hauptmitglieder.")
     with transaction.atomic():
         clubroom = Clubroom.objects.select_for_update().get(pk=clubroom.pk)
         if active_round_for(clubroom) is not None:
             raise ValidationError("Es läuft bereits eine Runde.")
-        round_obj = Round.objects.create(clubroom=clubroom, deck=deck, started_by=user)
+        round_obj = Round.objects.create(clubroom=clubroom, deck=deck, started_by=user, mode=mode)
         _audit(
             "roulette.round.start",
             actor=user,
@@ -130,6 +165,14 @@ def start_round(*, clubroom: Clubroom, deck: Deck, user) -> Round:
             target_id=round_obj.pk,
             metadata={"deck": deck.code},
         )
+        if mode == MODE_BLIND:
+            _blind_notify(
+                round_obj,
+                user,
+                EVENT_BLIND_ROUND_STARTED,
+                "Eine Blind-Runde wurde gestartet. Antworten bleiben verborgen, bis beide geantwortet und getippt haben.",
+                _active_owner_ids(clubroom) - {user.id},
+            )
         return round_obj
 
 
@@ -237,6 +280,7 @@ def submit_answer(
         answer_obj = SecretAnswer.objects.filter(
             round=round_obj, question=question, user=user
         ).first()
+        previous_boundary = bool(answer_obj and answer_obj.is_boundary)
         if answer_obj is not None and answer_is_locked(answer_obj):
             raise ValidationError("Diese Antwort ist gerade für einen Deal reserviert.")
         created = answer_obj is None
@@ -267,11 +311,40 @@ def submit_answer(
             _refresh_match_after_answer(match, question, user)
         else:
             _resolve_match(round_obj, question, user)
+        if round_obj.mode == MODE_BLIND:
+            partner_ids = _active_owner_ids(round_obj.clubroom) - {user.id}
+            if is_boundary and not previous_boundary:
+                _blind_notify(
+                    round_obj,
+                    user,
+                    EVENT_BLIND_BOUNDARY,
+                    "Eine Grenze wurde gesetzt. Diese Frage wird nicht aufgelöst.",
+                    partner_ids,
+                )
+            elif created and not is_boundary:
+                _blind_notify(
+                    round_obj,
+                    user,
+                    EVENT_BLIND_ANSWER,
+                    "In der Blind-Runde wurde eine Antwort abgegeben.",
+                    partner_ids,
+                )
+            reveal = _resolve_blind(round_obj, question, user)
+            if reveal is not None:
+                _blind_notify(
+                    round_obj,
+                    user,
+                    EVENT_BLIND_REVEALED,
+                    "Die Blind-Runde ist aufgelöst. Öffnet Séparée für das Ergebnis.",
+                    _active_owner_ids(round_obj.clubroom),
+                )
         return answer_obj
 
 
 def release_match(*, match: Match, user) -> Match:
     _require_owner(match.round.clubroom, user)
+    if match.round.mode == MODE_BLIND:
+        raise ValidationError("Im Blind-Modus gibt es keine klassische Freigabe.")
     with transaction.atomic():
         match = (
             Match.objects.select_for_update()
@@ -336,6 +409,8 @@ def end_round(*, round_obj: Round, user) -> Round:
         SecretDeal.objects.filter(round=round_obj, status=DEAL_PROPOSED).update(
             status=DEAL_CANCELLED, responded_at=timezone.now()
         )
+        round_obj.guesses.all().delete()
+        round_obj.blind_reveals.all().delete()
         round_obj.answers.filter(deleted_at__isnull=True).update(
             answer="", deleted_at=timezone.now(), updated_at=timezone.now()
         )
@@ -369,7 +444,9 @@ def purge_expired_answers() -> dict[str, int]:
     ).filter(
         Q(offered_answer__deleted_at__isnull=False) | Q(requested_answer__deleted_at__isnull=False)
     ).update(status=DEAL_CANCELLED, responded_at=timezone.now())
-    if cleared or deleted_matches:
+    stale_guesses = AnswerGuess.objects.filter(created_at__lt=cutoff).delete()[0]
+    stale_reveals = BlindReveal.objects.filter(created_at__lt=cutoff).delete()[0]
+    if cleared or deleted_matches or stale_guesses or stale_reveals:
         _audit(
             "roulette.purge",
             actor=None,
@@ -377,12 +454,19 @@ def purge_expired_answers() -> dict[str, int]:
             target_id="purge",
             cleared_answers=cleared,
             deleted_non_matches=deleted_matches,
+            cleared_guesses=stale_guesses,
+            cleared_reveals=stale_reveals,
         )
-    return {"cleared_answers": cleared, "deleted_non_matches": deleted_matches}
+    return {
+        "cleared_answers": cleared,
+        "deleted_non_matches": deleted_matches,
+        "cleared_guesses": stale_guesses,
+        "cleared_reveals": stale_reveals,
+    }
 
 
 def deal_candidates(round_obj: Round, user):
-    if not round_obj.is_active:
+    if not round_obj.is_active or round_obj.mode == MODE_BLIND:
         return {"own": [], "requested": [], "open_deal": None}
     open_deal = SecretDeal.objects.filter(round=round_obj, status=DEAL_PROPOSED).first()
     if open_deal is not None:
@@ -420,6 +504,10 @@ def deal_candidates(round_obj: Round, user):
 
 
 def answer_is_locked(answer: SecretAnswer) -> bool:
+    if BlindReveal.objects.filter(
+        round_id=answer.round_id, question_id=answer.question_id
+    ).exists():
+        return True
     return (
         SecretDeal.objects.filter(status__in=[DEAL_PROPOSED, DEAL_REVEALED])
         .filter(Q(offered_answer=answer) | Q(requested_answer=answer))
@@ -435,6 +523,8 @@ def _deal_participant(deal, user):
 
 def propose_deal(*, round_obj: Round, user, offered_answer_id, requested_answer_id):
     _require_owner(round_obj.clubroom, user)
+    if round_obj.mode == MODE_BLIND:
+        raise ValidationError("Im Blind-Modus gibt es keine Deals.")
     if not round_obj.is_active:
         raise ValidationError("Diese Runde ist bereits beendet.")
     if SecretDeal.objects.filter(round=round_obj, status=DEAL_PROPOSED).exists():
@@ -590,3 +680,92 @@ def deal_reveal_for(deal: SecretDeal, user):
         "answer": ANSWER_LABELS.get(answer.answer, answer.answer),
         "other": other,
     }
+
+
+def blind_opted_in_user_ids(clubroom: Clubroom) -> set[int]:
+    return set(BlindModeOptIn.objects.filter(clubroom=clubroom).values_list("user_id", flat=True))
+
+
+def both_owners_blind_opted_in(clubroom: Clubroom) -> bool:
+    owners = _active_owner_ids(clubroom)
+    return bool(owners) and owners.issubset(blind_opted_in_user_ids(clubroom))
+
+
+def toggle_blind_opt_in(*, clubroom: Clubroom, user, enabled: bool):
+    _require_owner(clubroom, user)
+    active = active_round_for(clubroom)
+    if enabled:
+        BlindModeOptIn.objects.get_or_create(clubroom=clubroom, user=user)
+    else:
+        BlindModeOptIn.objects.filter(clubroom=clubroom, user=user).delete()
+        if active is not None and active.mode == MODE_BLIND:
+            end_round(round_obj=active, user=user)
+    return both_owners_blind_opted_in(clubroom)
+
+
+def _resolve_blind(round_obj: Round, question, actor):
+    if round_obj.mode != MODE_BLIND or not round_obj.is_active:
+        return None
+    if BlindReveal.objects.filter(round=round_obj, question=question).exists():
+        return BlindReveal.objects.get(round=round_obj, question=question)
+    answers = list(round_obj.answers.filter(question=question).select_related("user"))
+    guesses = list(round_obj.guesses.filter(question=question))
+    if len(answers) != 2 or len(guesses) != 2:
+        return None
+    if any(answer.is_boundary for answer in answers):
+        return None
+    answer_a, answer_b = sorted(answers, key=lambda item: item.user_id)
+    result = _compute_result(question, answer_a.answer, answer_b.answer)
+    reveal = BlindReveal.objects.create(round=round_obj, question=question, result=result)
+    _audit(
+        "roulette.blind.reveal",
+        actor=actor,
+        target_type="roulette.blindreveal",
+        target_id=reveal.pk,
+        round_id=round_obj.pk,
+        question_id=question.pk,
+        result=result,
+    )
+    return reveal
+
+
+def submit_guess(*, round_obj: Round, question, user, guess: str):
+    _require_owner(round_obj.clubroom, user)
+    if round_obj.mode != MODE_BLIND:
+        raise ValidationError("Tipps gibt es nur im Blind-Modus.")
+    if guess not in ANSWER_LABELS:
+        raise ValidationError("Unbekannter Tipp.")
+    own = SecretAnswer.objects.filter(
+        round=round_obj, question=question, user=user, deleted_at__isnull=True
+    ).first()
+    if own is None:
+        raise ValidationError("Beantworte die Frage zuerst.")
+    if own.is_boundary:
+        raise ValidationError("Zu einer Grenze gibt es keinen Tipp.")
+    if BlindReveal.objects.filter(round=round_obj, question=question).exists():
+        raise ValidationError("Diese Frage ist bereits aufgelöst.")
+    guess_obj, created = AnswerGuess.objects.update_or_create(
+        round=round_obj,
+        question=question,
+        guesser=user,
+        defaults={"guess": guess},
+    )
+    partner_ids = _active_owner_ids(round_obj.clubroom) - {user.id}
+    if created:
+        _blind_notify(
+            round_obj,
+            user,
+            EVENT_BLIND_GUESS,
+            "In der Blind-Runde wurde ein Tipp abgegeben.",
+            partner_ids,
+        )
+    reveal = _resolve_blind(round_obj, question, user)
+    if reveal is not None:
+        _blind_notify(
+            round_obj,
+            user,
+            EVENT_BLIND_REVEALED,
+            "Die Blind-Runde ist aufgelöst. Öffnet Séparée für das Ergebnis.",
+            _active_owner_ids(round_obj.clubroom),
+        )
+    return guess_obj

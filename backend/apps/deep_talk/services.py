@@ -3,6 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.clubroom.models import Membership
+from apps.clubroom.permissions import OWNER
 from apps.deep_talk.models import (
     MODE_REPAIR,
     MODE_TALK,
@@ -91,6 +92,18 @@ def end_session(*, session: TalkSession, user) -> TalkSession:
         return session
     session.ended_at = timezone.now()
     session.save(update_fields=["ended_at", "updated_at"])
+    if session.mode == MODE_REPAIR and not session.is_paused:
+        from apps.capsules.models import CONDITION_AFTER_CONFLICT
+        from apps.capsules.services import mark_condition_met
+
+        for owner in session.clubroom.memberships.filter(
+            revoked_at__isnull=True, role=OWNER
+        ).select_related("user"):
+            mark_condition_met(
+                clubroom=session.clubroom,
+                user=owner.user,
+                condition_type=CONDITION_AFTER_CONFLICT,
+            )
     return session
 
 

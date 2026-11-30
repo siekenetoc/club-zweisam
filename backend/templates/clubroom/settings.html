@@ -1,10 +1,13 @@
-{% extends "base_form.html" %}
+{% extends "base.html" %}
 {% block title %}Clubraum-Einstellungen – Club Zweisam{% endblock %}
-{% block form_kicker %}{{ clubroom.name }}{% endblock %}
-{% block form_title %}Den Raum stimmig halten.{% endblock %}
-{% block form_title_mobile %}Clubraum-Einstellungen{% endblock %}
-{% block form_intro %}Name, Hausregeln und Safeword kannst du jederzeit korrigieren oder aktualisieren.{% endblock %}
-{% block form_content %}
+{% block content %}
+  <div class="mx-auto max-w-4xl space-y-6">
+    <div>
+      <p class="app-kicker">{{ clubroom.name }}</p>
+      <h1 class="mt-2 text-2xl font-semibold tracking-tight text-stone-50 sm:text-3xl">Clubraum-Einstellungen</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-stone-400">Name, Hausregeln, Safeword, Rollen und Modulzugriffe an einem Ort.</p>
+    </div>
+    <div class="form-card p-5 sm:p-6">
   <div class="mb-6">
     <h2 class="text-xl font-semibold text-stone-50">Einstellungen</h2>
     <p class="mt-1 text-sm text-stone-400">Das Safeword ist für Hauptmitglieder sichtbar und wird verschlüsselt gespeichert.</p>
@@ -66,4 +69,6 @@
   </section>
 
   <a href="{% url 'clubroom:home' %}" class="mt-6 inline-block text-sm text-stone-400 underline decoration-white/20 underline-offset-4 hover:text-amber-300">Zurück</a>
+    </div>
+  </div>
 {% endblock %}

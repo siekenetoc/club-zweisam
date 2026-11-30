@@ -10,6 +10,11 @@ from django.conf import settings
 from django.core.mail import send_mail
 
 from apps.feed.models import (
+    EVENT_BLIND_ANSWER,
+    EVENT_BLIND_BOUNDARY,
+    EVENT_BLIND_GUESS,
+    EVENT_BLIND_REVEALED,
+    EVENT_BLIND_ROUND_STARTED,
     EVENT_CAPSULE_OPENED,
     EVENT_CAPSULE_READY,
     EVENT_CAPSULE_REVOKED,
@@ -43,6 +48,11 @@ logger = logging.getLogger(__name__)
 
 
 EVENT_PATHS = {
+    EVENT_BLIND_ROUND_STARTED: "/separee/",
+    EVENT_BLIND_ANSWER: "/separee/",
+    EVENT_BLIND_BOUNDARY: "/separee/",
+    EVENT_BLIND_GUESS: "/separee/",
+    EVENT_BLIND_REVEALED: "/separee/",
     EVENT_DEAL_PROPOSED: "/separee/",
     EVENT_DEAL_REVEALED: "/separee/",
     EVENT_DEAL_DECLINED: "/separee/",

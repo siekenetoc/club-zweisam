@@ -446,3 +446,5 @@ def test_safeword_is_visible_to_owner_in_settings_and_detail(client):
     assert "Anker" in settings.content.decode()
     detail = client.get(reverse("clubroom:home"))
     assert "Anker" in detail.content.decode()
+    alias = client.get(reverse("clubroom:detail"))
+    assert alias.status_code == 200

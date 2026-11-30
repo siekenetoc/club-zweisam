@@ -30,6 +30,13 @@ RESULT_CHOICES = (
 
 RESULT_LABELS = dict(RESULT_CHOICES)
 
+MODE_CLASSIC = "classic"
+MODE_BLIND = "blind"
+ROUND_MODE_CHOICES = (
+    (MODE_CLASSIC, "Klassisch"),
+    (MODE_BLIND, "Blind-Modus"),
+)
+
 DEFAULT_MATCH_RULE = {
     "full": [[YES, YES]],
     "partial": [
@@ -115,6 +122,7 @@ class Round(TimestampedModel):
     )
     started_at = models.DateTimeField(default=timezone.now)
     ended_at = models.DateTimeField(null=True, blank=True)
+    mode = models.CharField(max_length=12, choices=ROUND_MODE_CHOICES, default=MODE_CLASSIC)
 
     class Meta:
         verbose_name = "Runde"
@@ -304,3 +312,60 @@ class SecretDeal(TimestampedModel):
 
     def __str__(self) -> str:
         return f"Deal {self.pk} ({self.get_status_display()})"
+
+
+class BlindModeOptIn(TimestampedModel):
+    clubroom = models.ForeignKey(
+        Clubroom, on_delete=models.CASCADE, related_name="blind_mode_opt_ins"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blind_mode_opt_ins"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["clubroom", "user"], name="unique_blind_mode_opt_in")
+        ]
+        verbose_name = "Blind-Modus-Opt-in"
+        verbose_name_plural = "Blind-Modus-Opt-ins"
+
+    def __str__(self) -> str:
+        return f"{self.clubroom} – {self.user}"
+
+
+class AnswerGuess(TimestampedModel):
+    round = models.ForeignKey(Round, on_delete=models.CASCADE, related_name="guesses")
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name="guesses")
+    guesser = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="roulette_guesses"
+    )
+    guess = EncryptedTextField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["round", "question", "guesser"], name="unique_round_question_guess"
+            )
+        ]
+        verbose_name = "Blind-Tipp"
+        verbose_name_plural = "Blind-Tipps"
+
+    def __str__(self) -> str:
+        return f"Tipp {self.round_id}/{self.question_id}/{self.guesser_id}"
+
+
+class BlindReveal(TimestampedModel):
+    round = models.ForeignKey(Round, on_delete=models.CASCADE, related_name="blind_reveals")
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name="blind_reveals")
+    revealed_at = models.DateTimeField(default=timezone.now)
+    result = models.CharField(max_length=16, choices=RESULT_CHOICES)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["round", "question"], name="unique_blind_reveal")
+        ]
+        verbose_name = "Blind-Auflösung"
+        verbose_name_plural = "Blind-Auflösungen"
+
+    def __str__(self) -> str:
+        return f"Blind-Auflösung {self.round_id}/{self.question_id}"

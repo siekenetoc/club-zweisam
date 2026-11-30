@@ -1001,8 +1001,75 @@ alle Türchen zu öffnen.
 
 - **Phase 1:** umgesetzt (Zeitkapseln, Gleichklang, Konduktor, Museum,
   Countdown/Pitch).
-- **Phase 2:** Dealmaking, Flüsterpost und Adventskalender umgesetzt; Blind-Modus,
-  konditionale Kapseln mit automatischer Bedingungsprüfung und täglicher Digest
-  bleiben als nächste Ausbaustufe offen.
+- **Phase 2:** Dealmaking, Flüsterpost, Adventskalender, Blind-Modus und
+  konditionale Kapseln umgesetzt; ein täglicher Digest bleibt optional im Backlog.
 - **Phase 3:** Live-Spielabend, Saisons/Story und kuratierte UGC-Saisons sind
   konzeptionelle Skizzen und noch nicht implementiert.
+
+
+## 24. Blind-Modus in Séparée
+
+### 24.1 Consent
+
+Beide Hauptmitglieder müssen den Blind-Modus vorab erlauben. Erst dann kann eine
+Blind-Runde gestartet werden. Der Widerruf beendet eine laufende Blind-Runde
+sofort und löscht Antworten, Tipps und Auflösungen.
+
+### 24.2 Ablauf
+
+1. Beide aktivieren im Séparée-Bereich „Blind-Modus erlauben“.
+2. Eine Person startet eine Blind-Runde.
+3. Beide antworten wie gewohnt.
+4. Nach der eigenen Antwort erscheint der Tipp: „Was antwortet <Name>?“
+5. Sobald beide geantwortet und getippt haben, zeigt die Auflösung:
+   eigene Antwort, Antwort der anderen Person, eigenen Tipp und „Richtig“ oder
+   „Daneben“.
+6. Grenzen werden nicht aufgelöst. Bei einer Grenze erscheint nur „Grenze
+   gesetzt“.
+7. Nach der Auflösung sind die Antworten bis zum Rundenende gesperrt.
+
+### 24.3 Grenzen
+
+- Keine Gemeinsamkeiten, keine Punkte, kein Leaderboard.
+- Keine Deals im Blind-Modus.
+- Der Partnertipp und die Partnerantwort stehen vor der Auflösung nicht im HTML.
+- Rundenende und Opt-out löschen Tipps und Auflösungen.
+- Der klassische Modus bleibt unverändert.
+
+---
+
+## 25. Konditionale Kapseln
+
+### 25.1 Prinzip
+
+Eine Kapsel kann an einen Moment statt an ein Datum gebunden werden:
+
+- **Wenn ich bereit bin** – immer manuell offen.
+- **Wenn mein Check-in niedrig ist** – optional automatischer Hinweis nach einem
+  eigenen Check-in unter der gewählten Schwelle.
+- **Nach einem geklärten Konflikt** – optional nach einer regulär beendeten
+  „Konflikt klären“-Sitzung.
+
+Die Empfängerperson kann die Kapsel **immer selbst öffnen**. Die Bedingung ist ein
+Hinweis, kein Schloss.
+
+### 25.2 Opt-in und Datenschutz
+
+Automatische Hinweise sind standardmäßig aus und müssen von der Empfängerperson
+in der Kapselansicht aktiviert werden. Die Verfasserperson erfährt nicht, wann
+oder warum geöffnet wurde. Es gibt keine Feed-/Push-Benachrichtigung für
+Bedingungserfüllung oder Öffnung; Audit speichert nur die Tatsache, keine
+Stimmung und keinen Konfliktgrund.
+
+### 25.3 Öffnen
+
+- Manuelle Bedingung: „Öffnen“ ist sofort möglich.
+- Bedingung noch nicht erfüllt: „Jetzt öffnen“ als bewusster Override.
+- Bedingung erfüllt: normaler „Bereit“-Zustand.
+- Datumsmodus bleibt unverändert und nutzt weiterhin `capsule.ready`.
+
+### 25.4 Anlegen
+
+Im Formular „Öffnungsmodus“ wählen: Datum oder Bedingung. Bei „Check-in niedrig“
+eine Schwelle von 1–5 angeben. Der Freitext „Öffne, wenn …“ bleibt als
+menschlicher Hinweis erhalten.

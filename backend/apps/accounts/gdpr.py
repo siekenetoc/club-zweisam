@@ -4,7 +4,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.admin_panel.models import BreakGlassRequest
-from apps.capsules.models import TimeCapsule
+from apps.capsules.models import CapsuleConditionOptIn, TimeCapsule
 from apps.clubroom.models import Membership
 from apps.core.audit import AuditEntry
 from apps.deep_talk.models import TalkNote
@@ -18,7 +18,7 @@ from apps.moments.models import DailyChoice
 from apps.playbook.models import PlaybookOptIn, SecretMission
 from apps.points.models import Ledger, Redemption
 from apps.preferences.models import PreferenceAnswer
-from apps.roulette.models import DeckOptIn, SecretDeal
+from apps.roulette.models import AnswerGuess, BlindModeOptIn, BlindReveal, DeckOptIn, SecretDeal
 from apps.wishes.models import Wish, WishResponse
 
 
@@ -189,6 +189,11 @@ def export_user_data(user) -> dict:
                 "unlock_at": capsule.unlock_at,
                 "opened_at": capsule.opened_at,
                 "revoked_at": capsule.revoked_at,
+                "unlock_mode": capsule.unlock_mode,
+                "condition_type": capsule.condition_type,
+                "condition_threshold": capsule.condition_threshold,
+                "condition_met_at": capsule.condition_met_at,
+                "open_reason": capsule.open_reason,
             }
             for capsule in TimeCapsule.objects.filter(
                 Q(author=user) | Q(recipient=user)
@@ -201,6 +206,28 @@ def export_user_data(user) -> dict:
                 "choice": choice.choice,
             }
             for choice in DailyChoice.objects.filter(user=user).select_related("prompt")
+        ],
+        "blind_mode_opt_ins": [
+            {"clubroom": opt_in.clubroom_id, "created_at": opt_in.created_at}
+            for opt_in in BlindModeOptIn.objects.filter(user=user)
+        ],
+        "blind_guesses": [
+            {
+                "round": guess.round_id,
+                "question": guess.question_id,
+                "guess": guess.guess,
+                "created_at": guess.created_at,
+            }
+            for guess in AnswerGuess.objects.filter(guesser=user)
+        ],
+        "blind_reveals": [
+            {
+                "round": reveal.round_id,
+                "question": reveal.question_id,
+                "result": reveal.result,
+                "revealed_at": reveal.revealed_at,
+            }
+            for reveal in BlindReveal.objects.filter(round__answers__user=user).distinct()
         ],
         "secret_missions": [
             {
@@ -252,8 +279,11 @@ def delete_user_data(user) -> dict:
     PreferenceAnswer.objects.filter(user=user).delete()
     TalkNote.objects.filter(author=user).delete()
     TimeCapsule.objects.filter(Q(author=user) | Q(recipient=user)).delete()
+    CapsuleConditionOptIn.objects.filter(user=user).delete()
     DailyChoice.objects.filter(user=user).delete()
     SecretMission.objects.filter(Q(created_by=user) | Q(assigned_to=user)).delete()
+    BlindModeOptIn.objects.filter(user=user).delete()
+    AnswerGuess.objects.filter(guesser=user).delete()
     SecretDeal.objects.filter(proposed_by=user).delete()
     Ledger.objects.filter(owner=user).delete()
     Redemption.objects.filter(requested_by=user).delete()

@@ -11,9 +11,12 @@ from apps.clubroom.models import Membership
 from apps.clubroom.permissions import GUEST, OWNER
 from apps.clubroom.services import create_clubroom
 from apps.roulette.models import (
+    MODE_BLIND,
     RESULT_FULL,
     RESULT_NONE,
     RESULT_PARTIAL,
+    AnswerGuess,
+    BlindReveal,
     Deck,
     Match,
     SecretAnswer,
@@ -30,6 +33,8 @@ from apps.roulette.services import (
     respond_deal,
     start_round,
     submit_answer,
+    submit_guess,
+    toggle_blind_opt_in,
 )
 from apps.vitrine.models import Commonality
 
@@ -278,7 +283,8 @@ def test_purge_removes_old_answers_and_non_matches():
     Match.objects.update(created_at=old)
 
     result = purge_expired_answers()
-    assert result == {"cleared_answers": 4, "deleted_non_matches": 1}
+    assert result["cleared_answers"] == 4
+    assert result["deleted_non_matches"] == 1
     assert not Match.objects.filter(pk=none_match.pk).exists()
     assert Match.objects.filter(pk=full_match.pk).exists()
     assert all(
@@ -404,3 +410,107 @@ def test_unreleased_match_hint_links_to_the_round(client):
     assert round_obj.deck.questions.get(order=1).text in content
     assert "Zur Runde und freigeben" in content
     assert f"/separee/runde/{round_obj.pk}/#frage-" in content
+
+
+def test_blind_mode_requires_opt_in_and_reveals_after_both_guesses():
+    clubroom, anna, bea = make_two_owners()
+    deck = Deck.objects.get(code="A")
+    with pytest.raises(ValidationError):
+        start_round(clubroom=clubroom, deck=deck, user=anna, mode=MODE_BLIND)
+    toggle_blind_opt_in(clubroom=clubroom, user=anna, enabled=True)
+    toggle_blind_opt_in(clubroom=clubroom, user=bea, enabled=True)
+    round_obj = start_round(clubroom=clubroom, deck=deck, user=anna, mode=MODE_BLIND)
+    question = round_obj.deck.questions.get(order=1)
+    answer(round_obj, anna, value="ja")
+    answer(round_obj, bea, value="nein")
+    assert not BlindReveal.objects.filter(round=round_obj, question=question).exists()
+    submit_guess(round_obj=round_obj, question=question, user=anna, guess="nein")
+    assert not BlindReveal.objects.filter(round=round_obj, question=question).exists()
+    submit_guess(round_obj=round_obj, question=question, user=bea, guess="ja")
+    reveal = BlindReveal.objects.get(round=round_obj, question=question)
+    assert reveal.result == "none"
+    assert AnswerGuess.objects.filter(round=round_obj, question=question).count() == 2
+    assert Commonality.objects.count() == 0
+
+    with pytest.raises(ValidationError):
+        answer(round_obj, anna, value="ja")
+
+
+def test_blind_opt_out_ends_round_and_clears_guesses():
+    clubroom, anna, bea = make_two_owners()
+    deck = Deck.objects.get(code="A")
+    toggle_blind_opt_in(clubroom=clubroom, user=anna, enabled=True)
+    toggle_blind_opt_in(clubroom=clubroom, user=bea, enabled=True)
+    round_obj = start_round(clubroom=clubroom, deck=deck, user=anna, mode=MODE_BLIND)
+    question = round_obj.deck.questions.get(order=1)
+    answer(round_obj, anna, value="ja")
+    answer(round_obj, bea, value="ja")
+    submit_guess(round_obj=round_obj, question=question, user=anna, guess="ja")
+    submit_guess(round_obj=round_obj, question=question, user=bea, guess="ja")
+    assert BlindReveal.objects.filter(round=round_obj).exists()
+    toggle_blind_opt_in(clubroom=clubroom, user=anna, enabled=False)
+    round_obj.refresh_from_db()
+    assert round_obj.ended_at is not None
+    assert not AnswerGuess.objects.filter(round=round_obj).exists()
+    assert not BlindReveal.objects.filter(round=round_obj).exists()
+
+
+def test_blind_mode_blocks_deals():
+    from apps.roulette.services import deal_candidates, propose_deal
+
+    clubroom, anna, bea = make_two_owners()
+    deck = Deck.objects.get(code="A")
+    toggle_blind_opt_in(clubroom=clubroom, user=anna, enabled=True)
+    toggle_blind_opt_in(clubroom=clubroom, user=bea, enabled=True)
+    round_obj = start_round(clubroom=clubroom, deck=deck, user=anna, mode=MODE_BLIND)
+    answer(round_obj, anna, value="ja")
+    answer(round_obj, bea, value="ja")
+    assert deal_candidates(round_obj, anna)["own"] == []
+    with pytest.raises(ValidationError):
+        propose_deal(
+            round_obj=round_obj,
+            user=anna,
+            offered_answer_id=round_obj.answers.get(user=anna).pk,
+            requested_answer_id=round_obj.answers.get(user=bea).pk,
+        )
+
+
+def test_blind_round_page_does_not_leak_before_reveal(client):
+    clubroom, anna, bea = make_two_owners()
+    deck = Deck.objects.get(code="A")
+    toggle_blind_opt_in(clubroom=clubroom, user=anna, enabled=True)
+    toggle_blind_opt_in(clubroom=clubroom, user=bea, enabled=True)
+    round_obj = start_round(clubroom=clubroom, deck=deck, user=anna, mode=MODE_BLIND)
+    question = round_obj.deck.questions.get(order=1)
+    answer(round_obj, anna, value="ja")
+    answer(round_obj, bea, value="nein")
+    client.force_login(anna)
+    content = client.get(reverse("roulette:round", kwargs={"pk": round_obj.pk})).content.decode()
+    assert "Blind" in content
+    assert "Antwort von" not in content
+    assert "Dein Tipp" not in content
+    submit_guess(round_obj=round_obj, question=question, user=anna, guess="nein")
+    submit_guess(round_obj=round_obj, question=question, user=bea, guess="ja")
+    content = client.get(reverse("roulette:round", kwargs={"pk": round_obj.pk})).content.decode()
+    assert "Antwort von" in content
+    assert "Richtig getippt" in content
+
+
+def test_blind_htmx_answer_returns_guess_controls(client):
+    clubroom, anna, bea = make_two_owners()
+    deck = Deck.objects.get(code="A")
+    toggle_blind_opt_in(clubroom=clubroom, user=anna, enabled=True)
+    toggle_blind_opt_in(clubroom=clubroom, user=bea, enabled=True)
+    round_obj = start_round(clubroom=clubroom, deck=deck, user=anna, mode=MODE_BLIND)
+    question = round_obj.deck.questions.get(order=1)
+    client.force_login(anna)
+    response = client.post(
+        reverse("roulette:answer", kwargs={"round_pk": round_obj.pk, "question_id": question.pk}),
+        {"answer": "ja"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert "Was antwortet" in content
+    assert "Blind" in content
+    assert "Antwort von" not in content

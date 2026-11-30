@@ -53,6 +53,10 @@
   - `released_at` – erst nach beidseitiger Freigabe sichtbar
 - `DeckOptIn`
   - `clubroom`, `deck`, `user` (nur für `requires_opt_in`-Decks, z. B. Deck D)
+- `Round.mode` (classic/blind)
+- `BlindModeOptIn` (beidseitiges Opt-in pro Clubraum/Nutzer)
+- `AnswerGuess` (verschlüsselter Tipp pro Runde/Frage/Person)
+- `BlindReveal` (Ergebnis und Zeitpunkt, keine Antwortinhalte)
 - `SecretDeal`
   - `round`, `proposed_by`, `offered_answer`, `requested_answer`
   - `status` (proposed/revealed/declined/expired/cancelled)
@@ -71,7 +75,11 @@
 - `TimeCapsule`
   - `clubroom`, `author`, `recipient`, `kind` (letter/note/question)
   - `content: EncryptedTextField`, `reason: EncryptedTextField`
-  - `unlock_at`, `opened_at`, `revoked_at`
+  - `unlock_mode` (date/condition), `unlock_at` (nur Datum)
+  - `condition_type` (manual/checkin_low/after_conflict), `condition_threshold`,
+    `condition_met_at`, `open_reason`
+  - `opened_at`, `revoked_at`
+- `CapsuleConditionOptIn` (Empfänger-Opt-in pro Clubraum)
   - Sichtbarkeit: Empfänger sieht nur versiegelte Metadaten bis zum Datum;
     Inhalt erst nach dem Öffnen.
 
