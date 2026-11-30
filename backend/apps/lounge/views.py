@@ -49,6 +49,7 @@ def _membership_or_denied(request) -> Membership:
     return membership
 
 
+@login_required
 def index(request):
     membership = _membership_or_denied(request)
     clubroom = membership.clubroom
@@ -140,6 +141,7 @@ def index(request):
     )
 
 
+@login_required
 def mood_dashboard(request):
     membership = (
         Membership.objects.filter(
