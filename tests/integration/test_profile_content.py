@@ -1,4 +1,5 @@
 import base64
+import json
 from io import BytesIO
 
 import pytest
@@ -64,6 +65,8 @@ def test_non_square_avatar_keeps_aspect_and_focal_point(client, settings, tmp_pa
             "action": "profile_save",
             "username": "foto",
             "avatar_focal_x": "20",
+            "avatar_focal_y": "30",
+            "avatar_zoom": "150",
             "avatar": SimpleUploadedFile(
                 "panorama.png", buffer.getvalue(), content_type="image/png"
             ),
@@ -72,9 +75,14 @@ def test_non_square_avatar_keeps_aspect_and_focal_point(client, settings, tmp_pa
     assert response.status_code == 302
     user.refresh_from_db()
     assert user.avatar_focal_x == 20
+    assert user.avatar_focal_y == 30
+    assert user.avatar_zoom == 150
     assert abs((user.avatar.width / user.avatar.height) - 3) < 0.1
     assert user.avatar.width <= 512
     assert not user.avatar.name.count("avatars/") > 1
+    content = client.get(reverse("accounts:profile")).content.decode()
+    assert "object-position: 20% 30%" in content
+    assert "scale(1.5)" in content
 
 
 def test_notification_preference_can_be_disabled(client):
@@ -130,3 +138,25 @@ def test_portal_admin_can_edit_static_page(client):
     assert response.status_code == 302
     page.refresh_from_db()
     assert page.content_html == "<p>Neuer Inhalt</p>"
+
+
+def test_avatar_parameters_are_saved_immediately(client):
+    user = User.objects.create_user(
+        username="fokus", email="fokus@example.com", password="sehr-geheim-1234"
+    )
+    client.force_login(user)
+    response = client.post(
+        reverse("accounts:avatar_parameters"),
+        data=json.dumps({"x": 10, "y": 80, "zoom": 140}),
+        content_type="application/json",
+    )
+    assert response.status_code == 200
+    user.refresh_from_db()
+    assert (user.avatar_focal_x, user.avatar_focal_y, user.avatar_zoom) == (10, 80, 140)
+
+    response = client.post(
+        reverse("accounts:avatar_parameters"),
+        data=json.dumps({"x": 101, "y": 80, "zoom": 140}),
+        content_type="application/json",
+    )
+    assert response.status_code == 400

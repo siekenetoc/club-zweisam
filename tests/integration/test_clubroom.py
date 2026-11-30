@@ -45,7 +45,7 @@ def test_create_clubroom_makes_owner(client):
         follow=True,
     )
     assert response.status_code == 200
-    assert "Anker" not in response.content.decode()
+    assert "Anker" in response.content.decode()
 
     clubroom = Clubroom.objects.get()
     assert clubroom.created_by == user
@@ -381,3 +381,68 @@ def test_security_lifecycle_is_audited(client):
     ok, broken_pk, reason = AuditEntry.verify_chain()
     assert ok is True
     assert broken_pk is None
+
+
+def test_owner_can_configure_role_permissions(client):
+    from apps.clubroom.models import ClubroomRolePermission
+
+    owner = make_user("anna", "anna@example.com")
+    moderator = make_user("moder", "moder@example.com")
+    guest = make_user("gast", "gast@example.com")
+    clubroom = make_clubroom(owner)
+    moderator_membership = Membership.objects.create(
+        clubroom=clubroom, user=moderator, role=MODERATOR
+    )
+    guest_membership = Membership.objects.create(clubroom=clubroom, user=guest, role=GUEST)
+    assert moderator_membership.has_module_access("lounge")
+    assert not moderator_membership.has_module_access("wishes")
+
+    client.force_login(owner)
+    response = client.get(reverse("clubroom:settings"))
+    assert "Rollen &amp; Module" in response.content.decode()
+    assert response.status_code == 200
+
+    response = client.post(
+        reverse("clubroom:settings"),
+        {
+            "action": "roles",
+            "perm_moderator_lounge": "on",
+            "perm_moderator_feed": "on",
+            "perm_moderator_wishes": "on",
+            "perm_guest_roulette": "on",
+        },
+    )
+    assert response.status_code == 302
+    moderator_membership.refresh_from_db()
+    guest_membership.refresh_from_db()
+    assert moderator_membership.has_module_access("wishes")
+    assert guest_membership.has_module_access("roulette")
+    assert guest_membership.can_write_module("roulette") is False
+    assert Membership.objects.get(clubroom=clubroom, user=owner).has_module_access("preferences")
+    assert ClubroomRolePermission.objects.filter(
+        clubroom=clubroom, role=GUEST, module="roulette", allowed=True
+    ).exists()
+
+
+def test_owner_cannot_lock_themselves_out(client):
+    owner = make_user("anna", "anna@example.com")
+    clubroom = make_clubroom(owner)
+    client.force_login(owner)
+    response = client.post(
+        reverse("clubroom:settings"),
+        {"action": "roles"},
+    )
+    assert response.status_code == 302
+    membership = Membership.objects.get(clubroom=clubroom, user=owner)
+    assert all(membership.has_module_access(module) for module in MODULES)
+
+
+def test_safeword_is_visible_to_owner_in_settings_and_detail(client):
+    owner = make_user("anna", "anna@example.com")
+    make_clubroom(owner)
+    client.force_login(owner)
+    settings = client.get(reverse("clubroom:settings"))
+    assert settings.status_code == 200
+    assert "Anker" in settings.content.decode()
+    detail = client.get(reverse("clubroom:home"))
+    assert "Anker" in detail.content.decode()

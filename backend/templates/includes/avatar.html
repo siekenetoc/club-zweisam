@@ -1,5 +1,6 @@
+{% load l10n %}
 {% if avatar_user.avatar %}
-  <img src="{{ avatar_user.avatar.url }}" alt="" class="h-full w-full object-cover" style="object-position: {{ avatar_user.avatar_focal_x }}% 50%" />
+  <img src="{{ avatar_user.avatar.url }}" alt="" class="h-full w-full object-cover" style="object-position: {{ avatar_user.avatar_focal_x }}% {{ avatar_user.avatar_focal_y }}%; transform: scale({{ avatar_user.avatar_zoom_scale|unlocalize }}); transform-origin: center;" />
 {% else %}
   <span>{{ avatar_user.display_label|first|upper }}</span>
 {% endif %}

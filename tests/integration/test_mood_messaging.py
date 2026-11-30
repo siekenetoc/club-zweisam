@@ -105,7 +105,9 @@ def test_quick_message(client):
     assert message.kind == "quick"
     assert message.quick_key == "herz"
     client.force_login(bea)
-    assert "Herz" in client.get(reverse("messaging:index")).content.decode()
+    content = client.get(reverse("messaging:index")).content.decode()
+    assert 'aria-label="Herz"' in content
+    assert "messaging/_quick_icon" not in content
 
 
 def test_chat_shows_partner_and_system_messages_are_protected(client):

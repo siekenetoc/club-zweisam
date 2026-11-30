@@ -1,0 +1,17 @@
+<div class="relative mt-5 grid gap-3 border-t border-white/10 pt-5 sm:grid-cols-2">
+  <div>
+    <p class="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-stone-500">So funktioniert’s</p>
+    <ol class="mt-2 space-y-1.5 text-xs leading-relaxed text-stone-400">
+      {% if step1 %}<li class="flex gap-2"><span class="text-amber-300">1.</span><span>{{ step1 }}</span></li>{% endif %}
+      {% if step2 %}<li class="flex gap-2"><span class="text-amber-300">2.</span><span>{{ step2 }}</span></li>{% endif %}
+      {% if step3 %}<li class="flex gap-2"><span class="text-amber-300">3.</span><span>{{ step3 }}</span></li>{% endif %}
+      {% if step4 %}<li class="flex gap-2"><span class="text-amber-300">4.</span><span>{{ step4 }}</span></li>{% endif %}
+    </ol>
+  </div>
+  {% if example %}
+    <div class="rounded-2xl border border-amber-400/15 bg-amber-400/[0.06] p-3.5">
+      <p class="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-amber-300">Beispiel</p>
+      <p class="mt-1.5 text-xs leading-relaxed text-stone-300">{{ example }}</p>
+    </div>
+  {% endif %}
+</div>

@@ -1,19 +1,37 @@
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path, re_path
+from django.views.generic import RedirectView
 from django.views.static import serve
 
 from apps.core.views import HealthView
 from apps.lounge.views import mood_dashboard
+from apps.pages.sitemaps import LandingSitemap, PublicPageSitemap
+from apps.pages.views import robots_txt
+
+sitemaps = {"landing": LandingSitemap, "pages": PublicPageSitemap}
 
 urlpatterns = [
     path("", include("apps.clubroom.urls")),
     path("", include("apps.accounts.urls")),
     path("accounts/", include("allauth.urls")),
     path("separee/", include("apps.roulette.urls")),
-    path("vitrine/", include("apps.vitrine.urls")),
-    path("concierge/", include("apps.wishes.urls")),
-    path("playbook/", include("apps.playbook.urls")),
+    path("gemeinsamkeiten/", include("apps.vitrine.urls")),
+    path("wuensche/", include("apps.wishes.urls")),
+    path("spielraum/", include("apps.playbook.urls")),
+    path(
+        "vitrine/",
+        RedirectView.as_view(pattern_name="vitrine:index", permanent=True),
+    ),
+    path(
+        "concierge/",
+        RedirectView.as_view(pattern_name="wishes:index", permanent=True),
+    ),
+    path(
+        "playbook/",
+        RedirectView.as_view(pattern_name="playbook:index", permanent=True),
+    ),
     path("lounge/", include("apps.lounge.urls")),
     path("stimmung/", mood_dashboard, name="mood"),
     path("logbuch/", include("apps.feed.urls")),
@@ -27,10 +45,14 @@ urlpatterns = [
     path("erkenntnisse/", include("apps.insights.urls")),
     path("momente/", include("apps.moments.urls")),
     path("vorlieben/", include("apps.preferences.urls")),
+    path("vorschlaege/", include("apps.proposals.urls")),
+    path("zeitkapseln/", include("apps.capsules.urls")),
     path("datenight/", include("apps.calendar.datenight_urls")),
     path("management/", include("apps.admin_panel.urls")),
     path("seite/", include("apps.pages.urls")),
     path("healthz", HealthView.as_view(), name="healthz"),
+    path("robots.txt", robots_txt, name="robots_txt"),
+    path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="sitemap"),
     path("admin/", admin.site.urls),
     re_path(
         r"^media/(?P<path>.*)$",

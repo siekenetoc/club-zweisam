@@ -202,7 +202,16 @@ class ContentStaticPageForm(forms.ModelForm):
     class Meta:
 
         model = StaticPage
-        fields = ("title", "slug", "content_html", "is_published")
+        fields = (
+            "title",
+            "slug",
+            "content_html",
+            "is_published",
+            "seo_title",
+            "seo_description",
+            "og_image",
+            "is_seo_indexable",
+        )
         widgets = {"content_html": TinyMCETextarea()}
 
     def __init__(self, *args, **kwargs):
@@ -227,6 +236,9 @@ class ContentLandingSettingsForm(forms.ModelForm):
             "primary_cta_url",
             "secondary_cta_label",
             "secondary_cta_url",
+            "seo_title",
+            "seo_description",
+            "og_image",
         )
 
 

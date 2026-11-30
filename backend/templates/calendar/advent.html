@@ -1,0 +1,43 @@
+{% extends "base_module.html" %}
+{% block title %}Adventskalender – Club Zweisam{% endblock %}
+{% block module_kicker %}Kalender{% endblock %}
+{% block module_title %}Ein Türchen pro Tag.{% endblock %}
+{% block module_title_mobile %}Adventskalender{% endblock %}
+{% block module_intro %}Ein kleiner gemeinsamer Impuls für jeden Tag – freiwillig, leise und ohne Punktedruck.{% endblock %}
+{% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path stroke-linecap="round" d="M12 4v16M12 12h9"/></svg>{% endblock %}
+{% block module_action %}<a href="{% url 'calendar:index' %}" class="btn-ghost">Kalender</a>{% endblock %}
+{% block module_help %}{% include "includes/module_help.html" with step1="Kalender anlegen und Startdatum wählen." step2="Jeden Tag öffnet sich genau ein Türchen." step3="Inhalt bleibt bis zum jeweiligen Tag verborgen." example="24 Türchen für die Zeit vor einem gemeinsamen Fest – jeden Tag ein kleiner Impuls." %}{% endblock %}
+{% block module_content %}
+  <div class="space-y-6">
+    <form method="post" class="app-card-soft grid gap-3 p-5 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
+      {% csrf_token %}
+      {% for field in form %}<div><label for="{{ field.id_for_label }}" class="form-label text-xs">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="form-error">{{ error }}</p>{% endfor %}</div>{% endfor %}
+      <button type="submit" class="btn-primary">Kalender anlegen</button>
+    </form>
+
+    {% for calendar in calendars %}
+      <section class="app-card-soft p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div><h2 class="text-lg font-semibold text-stone-100">{{ calendar.title }}</h2><p class="text-xs text-stone-500">Start {{ calendar.start_date|date:"d.m.Y" }} · {{ calendar.length }} Türchen</p></div>
+        </div>
+        <div class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+          {% for door in calendar.doors.all %}
+            <article class="rounded-xl border border-white/10 bg-black/20 p-2 text-center">
+              <p class="text-[0.6rem] uppercase tracking-wider text-stone-500">Tür {{ door.day }}</p>
+              {% if door.opened_at %}
+                <p class="mt-1 text-xs font-medium text-stone-200">{{ door.title }}</p>
+                <p class="mt-1 text-[0.68rem] leading-relaxed text-stone-400">{{ door.content }}</p>
+              {% elif door.is_available %}
+                <form method="post" action="{% url 'calendar:advent_open' door.pk %}" class="mt-2">{% csrf_token %}<button type="submit" class="rounded-md bg-amber-500 px-2 py-1 text-[0.65rem] font-medium text-stone-950">Öffnen</button></form>
+              {% else %}
+                <p class="mt-2 text-[0.65rem] text-stone-600">wartet</p>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% empty %}
+      <p class="text-sm text-stone-500">Noch kein Adventskalender angelegt.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

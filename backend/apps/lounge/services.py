@@ -135,3 +135,86 @@ def queued_count(user) -> int:
     from apps.feed.services import queued_notification_count
 
     return queued_notification_count(user)
+
+
+def next_action(*, clubroom, user, now=None):
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from apps.capsules.services import openable_for
+    from apps.moments.models import DailyAnswer, DailyChoice
+
+    now = now or timezone.now()
+    day = timezone.localdate(now)
+    capsule = openable_for(clubroom=clubroom, user=user).first()
+    if capsule:
+        return {
+            "key": "capsule",
+            "title": "Eine Kapsel wartet",
+            "text": f"Von {capsule.author.display_label}, bereit seit {capsule.unlock_at:%d.%m.%Y}.",
+            "url": reverse("capsules:index"),
+            "icon": "capsule",
+        }
+    if not DailyAnswer.objects.filter(clubroom=clubroom, user=user, date=day).exists():
+        return {
+            "key": "daily_question",
+            "title": "Heute wartet eine Frage",
+            "text": "Eine kleine Antwort für euren Tag.",
+            "url": reverse("moments:index"),
+            "icon": "question",
+        }
+    if not DailyChoice.objects.filter(clubroom=clubroom, user=user, date=day).exists():
+        return {
+            "key": "sync",
+            "title": "Gleichklang für heute",
+            "text": "Zwei Taps – und ihr seht, ob ihr gleich liegt.",
+            "url": f"{reverse('moments:index')}#gleichklang",
+            "icon": "sync",
+        }
+    if CheckIn.objects.filter(clubroom=clubroom, user=user, date=day).exists() is False:
+        return {
+            "key": "checkin",
+            "title": "Wie geht es dir heute?",
+            "text": "Ein Check-in für Stimmung, Energie und Nähe.",
+            "url": f"{reverse('lounge:index')}#checkin",
+            "icon": "checkin",
+        }
+    from apps.calendar.services import next_pitch
+
+    pitch = next_pitch(clubroom, now=now)
+    if pitch is not None and pitch.start_at > now + timedelta(hours=48):
+        pitch = None
+    if pitch:
+        from apps.calendar.services import countdown_for
+
+        countdown = countdown_for(pitch.start_at, now=now)
+        return {
+            "key": "pitch",
+            "title": "Bald ist euer Pitch",
+            "text": (
+                f"{pitch.title} · {pitch.start_at:%d.%m. %H:%M} · "
+                f"noch {countdown['days']} Tage {countdown['hours']} Stunden"
+            ),
+            "url": reverse("calendar:index"),
+            "icon": "calendar",
+        }
+    if has_weekly_review(clubroom, user):
+        return {
+            "key": "review",
+            "title": "Euer Wochenrückblick",
+            "text": "Schaut zurück auf das, was in den letzten Tagen entstanden ist.",
+            "url": reverse("moments:review"),
+            "icon": "review",
+        }
+    from apps.gallery.models import GalleryImage
+
+    memory = GalleryImage.objects.filter(album__clubroom=clubroom).select_related("album").first()
+    if memory:
+        return {
+            "key": "memory",
+            "title": "Eine Erinnerung aus eurem Museum",
+            "text": "Ein Bild wartet darauf, wieder gesehen zu werden.",
+            "url": reverse("gallery:index"),
+            "icon": "image",
+        }
+    return None

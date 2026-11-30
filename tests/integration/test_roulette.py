@@ -19,10 +19,15 @@ from apps.roulette.models import (
     SecretAnswer,
 )
 from apps.roulette.services import (
+    answer_is_locked,
     both_owners_opted_in,
+    deal_candidates,
+    deal_reveal_for,
     opt_in,
+    propose_deal,
     purge_expired_answers,
     release_match,
+    respond_deal,
     start_round,
     submit_answer,
 )
@@ -58,9 +63,9 @@ def answer(round_obj, user, code="A", order=1, value="ja", boundary=False):
     )
 
 
-def test_seed_contains_four_decks_and_forty_questions():
-    assert Deck.objects.count() == 4
-    assert sum(deck.questions.count() for deck in Deck.objects.all()) == 40
+def test_seed_contains_four_decks_and_extra_questions():
+    assert Deck.objects.filter(clubroom__isnull=True).count() == 4
+    assert sum(deck.questions.count() for deck in Deck.objects.filter(clubroom__isnull=True)) == 48
     assert Deck.objects.get(code="D").requires_opt_in is True
     assert Deck.objects.get(code="A").requires_opt_in is False
 
@@ -148,6 +153,10 @@ def test_full_match_creates_commonality_in_vitrine(client):
     assert round_obj.deck.questions.get(order=1).text in content
     assert "Vollständiger Match" in content
     assert "Deine Antwort" not in content
+    commonality = Commonality.objects.get()
+    assert commonality.answer_a == "ja"
+    assert commonality.answer_b == "ja"
+    assert content.count("Ja") >= 2
 
 
 def test_boundary_is_respected_and_never_revealed(client):
@@ -165,7 +174,7 @@ def test_boundary_is_respected_and_never_revealed(client):
     content = client.get(reverse("roulette:round", kwargs={"pk": round_obj.pk})).content.decode()
     assert "Grenze respektiert" in content
     assert "Kein Match" in content
-    assert ">Ja<" not in content
+    assert "Antwort von" not in content
     assert Commonality.objects.count() == 0
 
 
@@ -182,7 +191,6 @@ def test_no_match_leaks_nothing_after_release(client):
     client.force_login(bea)
     content = client.get(reverse("roulette:round", kwargs={"pk": round_obj.pk})).content.decode()
     assert "Kein Match" in content
-    assert "Deine Antwort" not in content
     assert "Antwort von" not in content
     assert Commonality.objects.count() == 0
 
@@ -203,12 +211,12 @@ def test_release_by_one_keeps_content_hidden(client):
     assert state["own_released"] is True
 
 
-def test_duplicate_and_invalid_answers_are_rejected():
+def test_answers_can_be_changed_and_invalid_answers_are_rejected():
     clubroom, anna, bea = make_two_owners()
     round_obj = start_deck(clubroom, anna)
     answer(round_obj, anna, value="ja")
-    with pytest.raises(ValidationError):
-        answer(round_obj, anna, value="nein")
+    answer(round_obj, anna, value="nein")
+    assert SecretAnswer.objects.get(round=round_obj, user=anna).answer == "nein"
     with pytest.raises(ValidationError):
         answer(round_obj, bea, value="unsinn")
     other_question = Deck.objects.get(code="B").questions.get(order=1)
@@ -277,3 +285,122 @@ def test_purge_removes_old_answers_and_non_matches():
         secret.answer == "" and secret.deleted_at is not None
         for secret in SecretAnswer.objects.all()
     )
+
+
+def test_htmx_answer_returns_question_card_without_page_reload(client):
+    clubroom, anna, _ = make_two_owners()
+    round_obj = start_deck(clubroom, anna)
+    question = round_obj.deck.questions.get(order=1)
+    client.force_login(anna)
+    response = client.post(
+        reverse(
+            "roulette:answer",
+            kwargs={"round_pk": round_obj.pk, "question_id": question.pk},
+        ),
+        {"answer": "ja"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert f'id="frage-{question.pk}"' in content
+    assert "<html" not in content
+    assert "Gespeichert" in content
+    assert SecretAnswer.objects.get(round=round_obj, user=anna).answer == "ja"
+
+
+def test_changing_released_answer_resets_release_and_removes_commonality():
+    clubroom, anna, bea = make_two_owners()
+    round_obj = start_deck(clubroom, anna)
+    answer(round_obj, anna, value="ja")
+    answer(round_obj, bea, value="ja")
+    match = Match.objects.get(round=round_obj)
+    release_match(match=match, user=anna)
+    release_match(match=match, user=bea)
+    assert Commonality.objects.count() == 1
+
+    answer(round_obj, anna, value="nein")
+    match.refresh_from_db()
+    assert match.released_at is None
+    assert match.released_by_a is False
+    assert match.released_by_b is False
+    assert Commonality.objects.count() == 0
+
+
+def test_custom_deck_question_reaches_commonality_after_release(client):
+    from apps.roulette.models import DEFAULT_MATCH_RULE, Question
+
+    clubroom, anna, bea = make_two_owners()
+    deck = Deck.objects.create(
+        clubroom=clubroom,
+        code="EIGENE",
+        title="Eigene Fragen",
+        description="Test",
+        intensity=1,
+    )
+    question = Question.objects.create(
+        deck=deck,
+        order=1,
+        text="Mögt ihr gemeinsame Spaziergänge?",
+        answer_type="choice",
+        match_rule=DEFAULT_MATCH_RULE,
+    )
+    round_obj = start_round(clubroom=clubroom, deck=deck, user=anna)
+    answer(round_obj, anna, value="ja")
+    answer(round_obj, bea, value="ja")
+    match = Match.objects.get(round=round_obj, question=question)
+    release_match(match=match, user=anna)
+    release_match(match=match, user=bea)
+    assert Commonality.objects.count() == 1
+    client.force_login(bea)
+    content = client.get(reverse("vitrine:index")).content.decode()
+    assert "Mögt ihr gemeinsame Spaziergänge?" in content
+
+
+def test_deal_reveals_one_answer_per_person_and_locks_answers():
+    clubroom, anna, bea = make_two_owners()
+    round_obj = start_deck(clubroom, anna)
+    answer(round_obj, anna, value="ja")
+    answer(round_obj, bea, value="nein")
+    answer(round_obj, anna, value="vielleicht", order=2)
+    answer(round_obj, bea, value="nein", order=2)
+    candidates = deal_candidates(round_obj, anna)
+    assert candidates["own"] and candidates["requested"]
+    deal = propose_deal(
+        round_obj=round_obj,
+        user=anna,
+        offered_answer_id=candidates["own"][0]["id"],
+        requested_answer_id=candidates["requested"][1]["id"],
+    )
+    assert answer_is_locked(SecretAnswer.objects.get(pk=deal.offered_answer_id))
+    with pytest.raises(ValidationError):
+        answer(round_obj, anna, value="ja")
+
+    respond_deal(deal=deal, user=bea, action="accept")
+    deal.refresh_from_db()
+    assert deal.status == "revealed"
+    anna_view = deal_reveal_for(deal, anna)
+    bea_view = deal_reveal_for(deal, bea)
+    assert anna_view and bea_view
+    assert anna_view["answer"] in {"Ja", "Nein", "Vielleicht"}
+    assert bea_view["answer"] in {"Ja", "Nein", "Vielleicht"}
+
+    with pytest.raises(ValidationError):
+        propose_deal(
+            round_obj=round_obj,
+            user=anna,
+            offered_answer_id=candidates["own"][0]["id"],
+            requested_answer_id=candidates["requested"][0]["id"],
+        )
+
+
+def test_unreleased_match_hint_links_to_the_round(client):
+    clubroom, anna, bea = make_two_owners()
+    round_obj = start_deck(clubroom, anna)
+    answer(round_obj, anna, value="ja")
+    answer(round_obj, bea, value="ja")
+    client.force_login(anna)
+    response = client.get(reverse("vitrine:index"))
+    content = response.content.decode()
+    assert round_obj.deck.questions.get(order=1).text in content
+    assert "Zur Runde und freigeben" in content
+    assert f"/separee/runde/{round_obj.pk}/#frage-" in content

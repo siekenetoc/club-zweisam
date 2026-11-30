@@ -3,6 +3,7 @@ from django.db import models
 from django.utils import timezone
 
 from apps.clubroom.models import Clubroom
+from apps.core.crypto import EncryptedTextField
 from apps.core.models import TimestampedModel
 
 MODE_TALK = "talk"
@@ -11,7 +12,7 @@ MODE_CRISIS = "crisis"
 
 MODE_CHOICES = (
     (MODE_TALK, "Gespräch"),
-    (MODE_REPAIR, "Reparatur"),
+    (MODE_REPAIR, "Konflikt klären"),
     (MODE_CRISIS, "Krisenmodus"),
 )
 
@@ -83,6 +84,25 @@ class TalkSession(TimestampedModel):
     @property
     def is_paused(self) -> bool:
         return self.timeout_at is not None
+
+
+class TalkNote(TimestampedModel):
+    session = models.ForeignKey(TalkSession, on_delete=models.CASCADE, related_name="notes")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="talk_notes",
+    )
+    text = EncryptedTextField()
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Deep-Talk-Notiz"
+        verbose_name_plural = "Deep-Talk-Notizen"
+        ordering = ["created_at"]
+
+    def __str__(self) -> str:
+        return self.text[:60]
 
 
 class TalkPrompt(models.Model):

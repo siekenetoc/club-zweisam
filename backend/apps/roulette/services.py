@@ -3,12 +3,17 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.clubroom.models import Clubroom, Membership
 from apps.clubroom.permissions import OWNER
 from apps.core.audit import AuditEntry
 from apps.feed.models import (
+    EVENT_DEAL_CANCELLED,
+    EVENT_DEAL_DECLINED,
+    EVENT_DEAL_PROPOSED,
+    EVENT_DEAL_REVEALED,
     EVENT_MATCH_RELEASED,
     EVENT_ROUND_ENDED,
     EVENT_ROUND_STARTED,
@@ -16,6 +21,11 @@ from apps.feed.models import (
 from apps.feed.services import record_event
 from apps.roulette.models import (
     ANSWER_LABELS,
+    DEAL_CANCELLED,
+    DEAL_DECLINED,
+    DEAL_EXPIRED,
+    DEAL_PROPOSED,
+    DEAL_REVEALED,
     RESULT_FULL,
     RESULT_NONE,
     RESULT_PARTIAL,
@@ -24,7 +34,9 @@ from apps.roulette.models import (
     Match,
     Round,
     SecretAnswer,
+    SecretDeal,
 )
+from apps.vitrine.models import SOURCE_MATCH, Commonality
 from apps.vitrine.services import record_match_commonality
 
 
@@ -94,6 +106,8 @@ def opt_in(*, clubroom: Clubroom, deck: Deck, user) -> DeckOptIn:
 
 def start_round(*, clubroom: Clubroom, deck: Deck, user) -> Round:
     _require_owner(clubroom, user)
+    if deck.clubroom_id is not None and deck.clubroom_id != clubroom.pk:
+        raise ValidationError("Dieses Deck gehört nicht zu eurem Clubraum.")
     if deck.requires_opt_in and not both_owners_opted_in(clubroom, deck):
         raise ValidationError("Dieses Deck erfordert das Opt-in beider Hauptmitglieder.")
     with transaction.atomic():
@@ -170,6 +184,43 @@ def _resolve_match(round_obj: Round, question, actor):
     return match
 
 
+def _refresh_match_after_answer(match: Match, question, actor) -> Match:
+    answers = list(
+        match.round.answers.filter(question=question).select_related("user").order_by("user_id")
+    )
+    if len(answers) != 2 or answers[0].user_id == answers[1].user_id:
+        return match
+    result = RESULT_NONE
+    if not (answers[0].is_boundary or answers[1].is_boundary):
+        result = _compute_result(question, answers[0].answer, answers[1].answer)
+
+    released = match.released_at is not None
+    if released:
+        Commonality.objects.filter(source_type=SOURCE_MATCH, source_id=match.pk).delete()
+        match.released_by_a = False
+        match.released_by_b = False
+        match.released_at = None
+    match.result = result
+    match.save(
+        update_fields=[
+            "result",
+            "released_by_a",
+            "released_by_b",
+            "released_at",
+            "updated_at",
+        ]
+    )
+    _audit(
+        "roulette.match.update",
+        actor=actor,
+        target_type="roulette.match",
+        target_id=match.pk,
+        result=result,
+        release_reset=released,
+    )
+    return match
+
+
 def submit_answer(
     *, round_obj: Round, question, user, answer: str, is_boundary: bool
 ) -> SecretAnswer:
@@ -183,18 +234,27 @@ def submit_answer(
         round_obj = Round.objects.select_for_update().get(pk=round_obj.pk)
         if not round_obj.is_active:
             raise ValidationError("Diese Runde ist bereits beendet.")
-        if SecretAnswer.objects.filter(round=round_obj, question=question, user=user).exists():
-            raise ValidationError("Für diese Frage wurde bereits geantwortet.")
+        answer_obj = SecretAnswer.objects.filter(
+            round=round_obj, question=question, user=user
+        ).first()
+        if answer_obj is not None and answer_is_locked(answer_obj):
+            raise ValidationError("Diese Antwort ist gerade für einen Deal reserviert.")
+        created = answer_obj is None
+        if answer_obj is None:
+            answer_obj = SecretAnswer.objects.create(
+                round=round_obj,
+                question=question,
+                user=user,
+                answer=answer,
+                is_boundary=is_boundary,
+            )
+        else:
+            answer_obj.answer = answer
+            answer_obj.is_boundary = is_boundary
+            answer_obj.save(update_fields=["answer", "is_boundary", "updated_at"])
 
-        answer_obj = SecretAnswer.objects.create(
-            round=round_obj,
-            question=question,
-            user=user,
-            answer=answer,
-            is_boundary=is_boundary,
-        )
         _audit(
-            "roulette.answer",
+            "roulette.answer.create" if created else "roulette.answer.update",
             actor=user,
             target_type="roulette.secretanswer",
             target_id=answer_obj.pk,
@@ -202,7 +262,11 @@ def submit_answer(
             question_id=question.pk,
             boundary=is_boundary,
         )
-        _resolve_match(round_obj, question, user)
+        match = Match.objects.filter(round=round_obj, question=question).first()
+        if match is not None:
+            _refresh_match_after_answer(match, question, user)
+        else:
+            _resolve_match(round_obj, question, user)
         return answer_obj
 
 
@@ -269,6 +333,9 @@ def end_round(*, round_obj: Round, user) -> Round:
             return round_obj
         round_obj.ended_at = timezone.now()
         round_obj.save(update_fields=["ended_at", "updated_at"])
+        SecretDeal.objects.filter(round=round_obj, status=DEAL_PROPOSED).update(
+            status=DEAL_CANCELLED, responded_at=timezone.now()
+        )
         round_obj.answers.filter(deleted_at__isnull=True).update(
             answer="", deleted_at=timezone.now(), updated_at=timezone.now()
         )
@@ -297,6 +364,11 @@ def purge_expired_answers() -> dict[str, int]:
     stale_matches = Match.objects.filter(result=RESULT_NONE, created_at__lt=cutoff)
     deleted_matches = stale_matches.count()
     stale_matches.delete()
+    SecretDeal.objects.filter(
+        status__in=[DEAL_PROPOSED, DEAL_REVEALED],
+    ).filter(
+        Q(offered_answer__deleted_at__isnull=False) | Q(requested_answer__deleted_at__isnull=False)
+    ).update(status=DEAL_CANCELLED, responded_at=timezone.now())
     if cleared or deleted_matches:
         _audit(
             "roulette.purge",
@@ -307,3 +379,214 @@ def purge_expired_answers() -> dict[str, int]:
             deleted_non_matches=deleted_matches,
         )
     return {"cleared_answers": cleared, "deleted_non_matches": deleted_matches}
+
+
+def deal_candidates(round_obj: Round, user):
+    if not round_obj.is_active:
+        return {"own": [], "requested": [], "open_deal": None}
+    open_deal = SecretDeal.objects.filter(round=round_obj, status=DEAL_PROPOSED).first()
+    if open_deal is not None:
+        return {"own": [], "requested": [], "open_deal": open_deal}
+    used = set(
+        SecretDeal.objects.filter(
+            round=round_obj, status__in=[DEAL_PROPOSED, DEAL_REVEALED]
+        ).values_list("offered_answer_id", "requested_answer_id")
+    )
+    used_ids = {answer_id for pair in used for answer_id in pair}
+    matches = {
+        match.question_id: match
+        for match in Match.objects.filter(round=round_obj, released_at__isnull=True).select_related(
+            "question"
+        )
+    }
+    own = []
+    requested = []
+    for answer in SecretAnswer.objects.filter(
+        round=round_obj, deleted_at__isnull=True, is_boundary=False
+    ).select_related("question", "user"):
+        match = matches.get(answer.question_id)
+        if match is None or match.has_boundary or answer.pk in used_ids:
+            continue
+        item = {
+            "id": answer.pk,
+            "question_id": answer.question_id,
+            "question": answer.question.text,
+        }
+        if answer.user_id == user.id:
+            own.append(item)
+        else:
+            requested.append(item)
+    return {"own": own, "requested": requested, "open_deal": open_deal}
+
+
+def answer_is_locked(answer: SecretAnswer) -> bool:
+    return (
+        SecretDeal.objects.filter(status__in=[DEAL_PROPOSED, DEAL_REVEALED])
+        .filter(Q(offered_answer=answer) | Q(requested_answer=answer))
+        .exists()
+    )
+
+
+def _deal_participant(deal, user):
+    if deal.proposed_by_id == user.id:
+        return True
+    return deal.requested_answer.user_id == user.id
+
+
+def propose_deal(*, round_obj: Round, user, offered_answer_id, requested_answer_id):
+    _require_owner(round_obj.clubroom, user)
+    if not round_obj.is_active:
+        raise ValidationError("Diese Runde ist bereits beendet.")
+    if SecretDeal.objects.filter(round=round_obj, status=DEAL_PROPOSED).exists():
+        raise ValidationError("Es gibt bereits einen offenen Deal in dieser Runde.")
+    offered = SecretAnswer.objects.filter(
+        pk=offered_answer_id, round=round_obj, user=user, deleted_at__isnull=True
+    ).first()
+    requested = (
+        SecretAnswer.objects.filter(
+            pk=requested_answer_id, round=round_obj, deleted_at__isnull=True
+        )
+        .exclude(user=user)
+        .first()
+    )
+    if offered is None or requested is None:
+        raise ValidationError("Für diese Frage ist gerade kein Deal möglich.")
+    if offered.question_id == requested.question_id:
+        raise ValidationError("Für diesen Deal braucht es zwei unterschiedliche Fragen.")
+    if offered.is_boundary or requested.is_boundary:
+        raise ValidationError("Grenzen sind nicht verhandelbar.")
+    offered_match = Match.objects.filter(
+        round=round_obj, question=offered.question, released_at__isnull=True
+    ).first()
+    requested_match = Match.objects.filter(
+        round=round_obj, question=requested.question, released_at__isnull=True
+    ).first()
+    if (
+        offered_match is None
+        or requested_match is None
+        or offered_match.has_boundary
+        or requested_match.has_boundary
+    ):
+        raise ValidationError("Für diese Frage ist gerade kein Deal möglich.")
+    if answer_is_locked(offered) or answer_is_locked(requested):
+        raise ValidationError("Eine der Antworten ist bereits in einem Deal gebunden.")
+    deal = SecretDeal.objects.create(
+        round=round_obj,
+        proposed_by=user,
+        offered_answer=offered,
+        requested_answer=requested,
+        expires_at=timezone.now() + timedelta(hours=48),
+    )
+    _audit(
+        "roulette.deal.propose",
+        actor=user,
+        target_type="roulette.secretdeal",
+        target_id=deal.pk,
+        round_id=round_obj.pk,
+    )
+    record_event(
+        clubroom=round_obj.clubroom,
+        event_type=EVENT_DEAL_PROPOSED,
+        actor=user,
+        target_type="roulette.secretdeal",
+        target_id=deal.pk,
+        metadata={"deal_id": deal.pk, "round_id": round_obj.pk, "status": deal.status},
+        notify_user_ids=[requested.user_id],
+    )
+    return deal
+
+
+def resolve_expired_deals(round_obj: Round) -> int:
+    updated = SecretDeal.objects.filter(
+        round=round_obj, status=DEAL_PROPOSED, expires_at__lte=timezone.now()
+    ).update(status=DEAL_EXPIRED, responded_at=timezone.now())
+    if updated:
+        _audit(
+            "roulette.deal.expire",
+            actor=None,
+            target_type="roulette.round",
+            target_id=round_obj.pk,
+            count=updated,
+        )
+    return updated
+
+
+def respond_deal(*, deal: SecretDeal, user, action: str):
+    _require_owner(deal.round.clubroom, user)
+    if not _deal_participant(deal, user) or deal.proposed_by_id == user.id:
+        raise ValidationError("Diese Anfrage ist nicht für dich bestimmt.")
+    if deal.status != DEAL_PROPOSED:
+        raise ValidationError("Dieser Deal ist nicht mehr offen.")
+    if deal.expires_at <= timezone.now():
+        deal.status = DEAL_EXPIRED
+        deal.responded_at = timezone.now()
+        deal.save(update_fields=["status", "responded_at", "updated_at"])
+        raise ValidationError("Dieser Deal ist abgelaufen.")
+    if action == "accept":
+        deal.status = DEAL_REVEALED
+        deal.revealed_at = timezone.now()
+        event = EVENT_DEAL_REVEALED
+    elif action == "decline":
+        deal.status = DEAL_DECLINED
+        event = EVENT_DEAL_DECLINED
+    else:
+        raise ValidationError("Unbekannte Deal-Antwort.")
+    deal.responded_by = user
+    deal.responded_at = timezone.now()
+    deal.save(update_fields=["status", "responded_by", "responded_at", "revealed_at", "updated_at"])
+    _audit(
+        f"roulette.deal.{action}",
+        actor=user,
+        target_type="roulette.secretdeal",
+        target_id=deal.pk,
+        round_id=deal.round_id,
+        status=deal.status,
+    )
+    record_event(
+        clubroom=deal.round.clubroom,
+        event_type=event,
+        actor=user,
+        target_type="roulette.secretdeal",
+        target_id=deal.pk,
+        metadata={"deal_id": deal.pk, "round_id": deal.round_id, "status": deal.status},
+        notify_user_ids=[deal.proposed_by_id],
+    )
+    return deal
+
+
+def cancel_deal(*, deal: SecretDeal, user):
+    _require_owner(deal.round.clubroom, user)
+    if deal.proposed_by_id != user.id or deal.status != DEAL_PROPOSED:
+        raise ValidationError("Dieser Deal kann nicht abgesagt werden.")
+    deal.status = DEAL_CANCELLED
+    deal.responded_by = user
+    deal.responded_at = timezone.now()
+    deal.save(update_fields=["status", "responded_by", "responded_at", "updated_at"])
+    record_event(
+        clubroom=deal.round.clubroom,
+        event_type=EVENT_DEAL_CANCELLED,
+        actor=user,
+        target_type="roulette.secretdeal",
+        target_id=deal.pk,
+        metadata={"deal_id": deal.pk, "round_id": deal.round_id, "status": deal.status},
+        notify_user_ids=[deal.requested_answer.user_id],
+    )
+    return deal
+
+
+def deal_reveal_for(deal: SecretDeal, user):
+    if deal.status != DEAL_REVEALED or not _deal_participant(deal, user):
+        return None
+    if deal.proposed_by_id == user.id:
+        answer = deal.requested_answer
+        other = "partner"
+    else:
+        answer = deal.offered_answer
+        other = "proposer"
+    if answer.deleted_at is not None or not answer.answer:
+        return None
+    return {
+        "question": answer.question.text,
+        "answer": ANSWER_LABELS.get(answer.answer, answer.answer),
+        "other": other,
+    }

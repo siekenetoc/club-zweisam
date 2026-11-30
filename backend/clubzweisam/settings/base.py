@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.sites",
+    "django.contrib.sitemaps",
     "allauth",
     "allauth.account",
     "apps.core",
@@ -80,6 +81,8 @@ INSTALLED_APPS = [
     "apps.insights",
     "apps.moments",
     "apps.preferences",
+    "apps.proposals",
+    "apps.capsules",
     "rest_framework",
     "rest_framework.authtoken",
     "apps.api",
@@ -95,6 +98,7 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "apps.core.middleware.AdminAppAccessMiddleware",
+    "apps.core.middleware.RobotsHeaderMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -178,6 +182,8 @@ INVITATION_TTL_DAYS = int(env("INVITATION_TTL_DAYS", "7"))
 ROULETTE_ANSWER_RETENTION_DAYS = int(env("ROULETTE_ANSWER_RETENTION_DAYS", "30"))
 PLAYBOOK_DAILY_LIMIT = int(env("PLAYBOOK_DAILY_LIMIT", "3"))
 PORTAL_BASE_URL = env("PORTAL_BASE_URL", "https://club-zweisam.localhost")
+GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION", "")
+BING_SITE_VERIFICATION = env("BING_SITE_VERIFICATION", "")
 POINTS_DAILY_CAP = int(env("POINTS_DAILY_CAP", "10"))
 POINTS_CHALLENGE_DAILY_CAP = int(env("POINTS_CHALLENGE_DAILY_CAP", "3"))
 WISH_RETENTION_DAYS = int(env("WISH_RETENTION_DAYS", "90"))

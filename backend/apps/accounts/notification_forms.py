@@ -107,10 +107,22 @@ def initial_from_personal_channel(channel):
 class ProfileEditForm(StyledFormMixin, forms.ModelForm):
     remove_avatar = forms.BooleanField(label="Profilbild entfernen", required=False)
     avatar_focal_x = forms.IntegerField(
-        label="Bildausschnitt horizontal",
+        label="Bildausschnitt links/rechts",
         required=False,
         min_value=0,
         max_value=100,
+    )
+    avatar_focal_y = forms.IntegerField(
+        label="Bildausschnitt oben/unten",
+        required=False,
+        min_value=0,
+        max_value=100,
+    )
+    avatar_zoom = forms.IntegerField(
+        label="Zoom",
+        required=False,
+        min_value=100,
+        max_value=200,
     )
 
     class Meta:
@@ -127,6 +139,8 @@ class ProfileEditForm(StyledFormMixin, forms.ModelForm):
             "bio",
             "avatar",
             "avatar_focal_x",
+            "avatar_focal_y",
+            "avatar_zoom",
         )
         labels = {
             "username": "Benutzername",
@@ -137,7 +151,9 @@ class ProfileEditForm(StyledFormMixin, forms.ModelForm):
             "timezone": "Zeitzone",
             "bio": "Über mich",
             "avatar": "Profilbild",
-            "avatar_focal_x": "Bildausschnitt horizontal",
+            "avatar_focal_x": "Bildausschnitt links/rechts",
+            "avatar_focal_y": "Bildausschnitt oben/unten",
+            "avatar_zoom": "Zoom",
         }
         widgets = {
             "bio": forms.Textarea(attrs={"rows": 4}),
@@ -159,3 +175,9 @@ class ProfileEditForm(StyledFormMixin, forms.ModelForm):
 
     def clean_avatar_focal_x(self):
         return self.cleaned_data.get("avatar_focal_x") or 50
+
+    def clean_avatar_focal_y(self):
+        return self.cleaned_data.get("avatar_focal_y") or 50
+
+    def clean_avatar_zoom(self):
+        return self.cleaned_data.get("avatar_zoom") or 100

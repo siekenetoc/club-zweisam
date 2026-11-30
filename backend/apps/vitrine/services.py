@@ -11,9 +11,18 @@ def record_commonality(*, clubroom, source_type, source_id, category):
 
 
 def record_match_commonality(*, match):
-    return record_commonality(
+    answers = {
+        answer.user_id: answer.answer
+        for answer in match.round.answers.filter(question=match.question)
+    }
+    commonality, _ = Commonality.objects.update_or_create(
         clubroom=match.round.clubroom,
         source_type=SOURCE_MATCH,
         source_id=match.pk,
-        category=match.question.deck.title,
+        defaults={
+            "category": match.question.deck.title,
+            "answer_a": answers.get(match.user_a_id, ""),
+            "answer_b": answers.get(match.user_b_id, ""),
+        },
     )
+    return commonality

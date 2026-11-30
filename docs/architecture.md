@@ -93,6 +93,17 @@ text
 - Nur Metadaten + geteilte Einträge. Geheiminhalte bleiben für Admin
   unzugänglich (Permission-Ebene).
 
+### 5a. Zeitkapseln und Séparée-Deals
+- `TimeCapsule.content` und `reason` sind feldverschlüsselt. Die Übersicht
+  enthält nur Metadaten, solange die Kapsel versiegelt ist.
+- Ein `SecretDeal` offenbart genau eine angefragte bzw. angebotene Antwort.
+  Die Auswahl vor Annahme enthält nur Fragetexte; Antwortwerte und Match-Ergebnis
+  bleiben serverseitig.
+- Antworten mit Status `proposed` oder `revealed` sind gesperrt. Grenzen sind
+  ausgeschlossen; Deals enden nach 48 Stunden oder mit dem Rundenende.
+- Feed-, Push- und Audit-Metadaten enthalten nur Deal-/Runden-IDs und Status,
+  niemals Inhalt, Frage oder Antwortwert.
+
 ### 6. Datenminimierung
 - Matches: Antworten bleiben bis zum Rundenende sichtbar, spätestens 30 Tage;
   danach werden nur Match-Ergebnis und Freigabe-Flags behalten.

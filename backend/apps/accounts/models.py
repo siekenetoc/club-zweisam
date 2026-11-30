@@ -24,6 +24,16 @@ class User(AbstractUser):
         validators=[MinValueValidator(0), MaxValueValidator(100)],
         help_text="Horizontaler Bildausschnitt in Prozent (0 = links, 50 = Mitte, 100 = rechts).",
     )
+    avatar_focal_y = models.PositiveSmallIntegerField(
+        default=50,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text="Vertikaler Bildausschnitt in Prozent (0 = oben, 50 = Mitte, 100 = unten).",
+    )
+    avatar_zoom = models.PositiveSmallIntegerField(
+        default=100,
+        validators=[MinValueValidator(100), MaxValueValidator(200)],
+        help_text="Zoom in Prozent (100 = normal, 200 = doppelt).",
+    )
 
     class Meta:
         verbose_name = "Nutzer"
@@ -42,3 +52,7 @@ class User(AbstractUser):
     @property
     def display_label(self) -> str:
         return self.display_name or self.get_full_name() or self.username
+
+    @property
+    def avatar_zoom_scale(self) -> float:
+        return self.avatar_zoom / 100

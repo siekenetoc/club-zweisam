@@ -5,7 +5,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.clubroom.models import Membership
-from apps.clubroom.permissions import OWNER
+from apps.clubroom.permissions import GUEST, OWNER
 from apps.preferences.forms import PreferenceAnswerForm
 from apps.preferences.models import PreferenceAnswer, PreferenceQuestion
 from apps.preferences.services import (
@@ -14,9 +14,12 @@ from apps.preferences.services import (
     progress_for,
     question_for_key,
 )
+from apps.proposals.forms import QuestionProposalForm
+from apps.proposals.models import TARGET_PREFERENCES
+from apps.proposals.services import can_propose, pending_proposals, visible_proposals
 
 
-def _owner(request) -> Membership:
+def _member(request) -> Membership:
     membership = (
         Membership.objects.filter(
             user=request.user,
@@ -26,7 +29,11 @@ def _owner(request) -> Membership:
         .select_related("clubroom")
         .first()
     )
-    if membership is None or membership.role != OWNER or not membership.has_module_access("lounge"):
+    if (
+        membership is None
+        or membership.role == GUEST
+        or not membership.has_module_access("preferences")
+    ):
         raise PermissionDenied("Kein Zugriff auf Vorlieben.")
     return membership
 
@@ -49,7 +56,7 @@ def _render(
 ):
     clubroom = membership.clubroom
     if question is None and requested_key:
-        question = question_for_key(requested_key)
+        question = question_for_key(requested_key, clubroom)
         if question is None:
             question = next_unanswered_question(clubroom=clubroom, user=request.user)
     if question is None:
@@ -71,6 +78,22 @@ def _render(
             clubroom=clubroom, user=request.user, question=question
         ).exists()
     )
+    is_owner = membership.role == OWNER
+    proposal_form = (
+        QuestionProposalForm(target=TARGET_PREFERENCES)
+        if can_propose(membership, TARGET_PREFERENCES)
+        else None
+    )
+    proposals = (
+        pending_proposals(clubroom=clubroom, target=TARGET_PREFERENCES)
+        if is_owner
+        else visible_proposals(
+            clubroom=clubroom,
+            user=request.user,
+            target=TARGET_PREFERENCES,
+            is_owner=False,
+        )
+    )
     return render(
         request,
         "preferences/index.html",
@@ -82,13 +105,17 @@ def _render(
             "editing": editing,
             "progress": progress_for(clubroom=clubroom, user=request.user),
             "partner_answer_count": partner_answers(clubroom=clubroom, user=request.user).count(),
+            "is_owner": is_owner,
+            "proposal_form": proposal_form,
+            "proposals": proposals,
+            "proposal_target": TARGET_PREFERENCES,
         },
     )
 
 
 @login_required
 def index(request):
-    membership = _owner(request)
+    membership = _member(request)
     requested_key = request.GET.get("frage")
     return _render(request, membership, requested_key=requested_key)
 
@@ -96,7 +123,7 @@ def index(request):
 @login_required
 @require_POST
 def answer(request):
-    membership = _owner(request)
+    membership = _member(request)
     form = PreferenceAnswerForm(request.POST)
     if form.is_valid():
         question = form.cleaned_data["question_id"]

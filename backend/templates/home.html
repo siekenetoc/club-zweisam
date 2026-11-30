@@ -1,14 +1,72 @@
 {% extends "base.html" %}
-
-{% block title %}{{ landing.hero_title }} – Club Zweisam{% endblock %}
+{% load static %}
 
 {% block content %}
-  <section class="space-y-10">
-    <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+  <section class="space-y-14">
+    <div
+      class="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12"
+      x-data="{
+        active: 0,
+        previous: null,
+        direction: 'right',
+        timer: null,
+        directions: ['left', 'right', 'up', 'down'],
+        pickDirection() {
+          const options = this.directions.filter((item) => item !== this.direction);
+          return options[Math.floor(Math.random() * options.length)];
+        },
+        enterOffset() {
+          if (this.direction === 'left') return '-translate-x-10';
+          if (this.direction === 'right') return 'translate-x-10';
+          if (this.direction === 'up') return '-translate-y-6';
+          if (this.direction === 'down') return 'translate-y-6';
+          return '';
+        },
+        exitOffset() {
+          if (this.direction === 'left') return 'translate-x-10';
+          if (this.direction === 'right') return '-translate-x-10';
+          if (this.direction === 'up') return 'translate-y-6';
+          if (this.direction === 'down') return '-translate-y-6';
+          return '';
+        },
+        slideClass(index) {
+          if (this.active === index) return 'opacity-100 translate-x-0 translate-y-0';
+          if (this.previous === index) return 'opacity-0 ' + this.exitOffset();
+          return 'opacity-0 ' + this.enterOffset();
+        },
+        next() {
+          this.previous = this.active;
+          this.direction = this.pickDirection();
+          this.active = (this.active + 1) % 3;
+        },
+        go(index) {
+          if (index === this.active) return;
+          this.previous = this.active;
+          this.direction = this.pickDirection();
+          this.active = index;
+        },
+        start() {
+          this.stop();
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          this.timer = setInterval(() => { this.next() }, 6500);
+        },
+        stop() {
+          if (this.timer) {
+            clearInterval(this.timer);
+            this.timer = null;
+          }
+        }
+      }"
+      x-init="start()"
+      @mouseenter="stop()"
+      @mouseleave="start()"
+      @focusin="stop()"
+      @focusout="start()"
+    >
       <div class="space-y-6">
         <span class="chip border-amber-400/20 bg-amber-400/[0.07] text-amber-200">
           <span class="mr-2 h-1.5 w-1.5 rounded-full bg-amber-400"></span>
-          Privater Raum für zwei
+          Für euch zwei. Und die, die euch begleiten.
         </span>
         <div>
           <p class="app-kicker">{{ landing.hero_kicker }}</p>
@@ -18,62 +76,133 @@
           <p class="mt-5 max-w-xl text-base leading-relaxed text-stone-400 sm:text-lg">{{ landing.hero_text }}</p>
         </div>
         <div class="flex flex-wrap gap-3">
-          {% if landing.primary_cta_label %}
-            <a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label }}</a>
-          {% endif %}
-          {% if landing.secondary_cta_label %}
-            <a href="{{ landing.secondary_cta_url }}" class="btn-ghost">{{ landing.secondary_cta_label }}</a>
-          {% endif %}
+          {% if landing.primary_cta_label %}<a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label }}</a>{% endif %}
+          {% if landing.secondary_cta_label %}<a href="{{ landing.secondary_cta_url }}" class="btn-ghost">{{ landing.secondary_cta_label }}</a>{% endif %}
         </div>
         <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs text-stone-500">
           <span class="inline-flex items-center gap-2"><svg class="h-4 w-4 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/></svg>Verschlüsselt gespeichert</span>
           <span class="inline-flex items-center gap-2"><svg class="h-4 w-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3.5 19 6v5.4c0 4.3-2.8 7.5-7 9.1-4.2-1.6-7-4.8-7-9.1V6l7-2.5Z"/></svg>Consent zuerst</span>
-          <span class="inline-flex items-center gap-2"><svg class="h-4 w-4 text-rose-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/></svg>Nur ihr zwei</span>
+          <span class="inline-flex items-center gap-2"><svg class="h-4 w-4 text-rose-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/></svg>Ihr entscheidet, wer dabei ist</span>
+        </div>
+
+        <div class="relative w-full max-w-xl rounded-2xl border border-amber-400/15 bg-stone-950/75 p-4 shadow-xl backdrop-blur-xl sm:p-5">
+          <div class="relative h-[5.75rem] overflow-hidden" aria-live="polite">
+            {% for slide in hero_slides %}
+              <div class="absolute inset-0 transition-all duration-700 ease-in-out will-change-transform" :class="slideClass({{ forloop.counter0 }})" :aria-hidden="active !== {{ forloop.counter0 }}">
+                <p class="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-amber-300">{{ slide.label }}</p>
+                <p class="mt-1.5 text-sm leading-relaxed text-stone-200">{{ slide.claim }}</p>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="mt-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5" aria-label="Hero-Folien">
+              {% for slide in hero_slides %}
+                <button type="button" @click="go({{ forloop.counter0 }}); start()" aria-label="Folie {{ forloop.counter }} zeigen" :aria-current="active === {{ forloop.counter0 }}" class="h-1.5 rounded-full transition-all duration-300" :class="active === {{ forloop.counter0 }} ? 'w-6 bg-amber-300' : 'w-1.5 bg-stone-600 hover:bg-stone-400'"></button>
+              {% endfor %}
+            </div>
+            <span class="text-[0.6rem] uppercase tracking-[0.16em] text-stone-500">Live im Portal</span>
+          </div>
         </div>
       </div>
 
-      <div class="surface-glow relative mx-auto w-full max-w-md lg:max-w-none">
-        <div class="form-aside relative overflow-hidden rounded-[2rem] border border-white/10 p-6 sm:p-8">
-          <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full border border-amber-400/20"></div>
-          <div class="pointer-events-none absolute -bottom-20 -left-10 h-48 w-48 rounded-full border border-rose-400/10"></div>
-          <svg viewBox="0 0 420 300" class="relative h-auto w-full" role="img" aria-label="Zwei verbundene Kreise als Symbol für den Clubraum">
-            <defs>
-              <linearGradient id="hero-a" x1="60" y1="40" x2="360" y2="280" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#FFE7A8"/><stop offset=".5" stop-color="#F5B942"/><stop offset="1" stop-color="#F08A7A"/>
-              </linearGradient>
-              <linearGradient id="hero-b" x1="80" y1="270" x2="360" y2="20" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#8BD8BD"/><stop offset="1" stop-color="#F5B942" stop-opacity=".15"/>
-              </linearGradient>
-            </defs>
-            <circle cx="165" cy="150" r="78" fill="none" stroke="url(#hero-a)" stroke-width="2.2" opacity=".9"/>
-            <circle cx="255" cy="150" r="78" fill="none" stroke="url(#hero-b)" stroke-width="2.2" opacity=".9"/>
-            <path d="M210 78c12 20 18 42 18 72s-6 52-18 72c-12-20-18-42-18-72s6-52 18-72Z" fill="url(#hero-a)" opacity=".18"/>
-            <circle cx="210" cy="150" r="4" fill="#FFE7A8"/>
-            <path d="M70 230c55-18 90-18 140 0s85 18 140 0" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
-            <path d="M70 70c55 18 90 18 140 0s85-18 140 0" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
-          </svg>
-          <div class="relative mt-4 grid grid-cols-3 gap-2 text-center">
-            <div class="rounded-2xl border border-white/10 bg-black/20 p-3"><p class="text-lg font-semibold text-stone-100">2</p><p class="text-[0.65rem] uppercase tracking-widest text-stone-500">Hauptmitglieder</p></div>
-            <div class="rounded-2xl border border-white/10 bg-black/20 p-3"><p class="text-lg font-semibold text-stone-100">8</p><p class="text-[0.65rem] uppercase tracking-widest text-stone-500">Module</p></div>
-            <div class="rounded-2xl border border-white/10 bg-black/20 p-3"><p class="text-lg font-semibold text-stone-100">1</p><p class="text-[0.65rem] uppercase tracking-widest text-stone-500">Safeword</p></div>
+      <div class="relative mx-auto hidden w-full max-w-md lg:block">
+        <p class="mb-3 text-center text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-stone-500">Ein Blick in den Clubraum</p>
+        <div class="relative mx-auto w-[19rem]">
+          <div class="pointer-events-none absolute -inset-8 rounded-[3rem] bg-amber-400/[0.08] blur-3xl"></div>
+          <div class="relative rounded-[2.8rem] border border-white/15 bg-stone-950 p-2 shadow-[0_30px_90px_-25px_rgba(245,185,66,0.45)]">
+            <div class="relative overflow-hidden rounded-[2.2rem] bg-stone-900">
+              <div class="relative aspect-[780/1688]">
+                {% for slide in hero_slides %}
+                  <img
+                    src="{% static slide.image %}"
+                    alt="{{ slide.alt }}"
+                    width="780"
+                    height="1688"
+                    class="absolute inset-0 h-full w-full object-cover object-top {% if not forloop.first %}x-cloak{% endif %}"
+                    x-show="active === {{ forloop.counter0 }}"
+                    x-transition:enter="transition ease-out duration-500"
+                    x-transition:enter-start="opacity-0 scale-[1.015]"
+                    x-transition:enter-end="opacity-100 scale-100"
+                    x-transition:leave="transition ease-in duration-300"
+                    x-transition:leave-start="opacity-100 scale-100"
+                    x-transition:leave-end="opacity-0 scale-[0.99]"
+                    {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}
+                  />
+                {% endfor %}
+              </div>
+              <span class="pointer-events-none absolute left-1/2 top-2 z-10 h-1.5 w-16 -translate-x-1/2 rounded-full bg-stone-950/90"></span>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2">
+    <section class="grid gap-4 sm:grid-cols-2">
       {% for section in landing_sections %}
         <article class="surface-glow group relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] p-6 transition hover:-translate-y-0.5 hover:bg-white/[0.05]">
           <div class="mb-5 h-px w-12 bg-gradient-to-r from-amber-300 to-rose-300/20"></div>
           <h2 class="text-lg font-semibold text-stone-100">{{ section.title }}</h2>
-          {% if section.body_html %}
-            <div class="rich-text mt-2 text-sm text-stone-400">{{ section.body_html|safe }}</div>
-          {% endif %}
-          {% if section.link_label and section.link_url %}
-            <a href="{{ section.link_url }}" class="mt-4 inline-flex items-center gap-2 text-sm text-amber-300 transition group-hover:gap-3">{{ section.link_label }} <span aria-hidden="true">→</span></a>
-          {% endif %}
+          {% if section.body_html %}<div class="rich-text mt-2 text-sm text-stone-400">{{ section.body_html|safe }}</div>{% endif %}
+          {% if section.link_label and section.link_url %}<a href="{{ section.link_url }}" class="mt-4 inline-flex items-center gap-2 text-sm text-amber-300 transition group-hover:gap-3">{{ section.link_label }} <span aria-hidden="true">→</span></a>{% endif %}
         </article>
       {% endfor %}
-    </div>
+    </section>
+
+    <section class="grid gap-6 rounded-3xl border border-white/10 bg-white/[0.02] p-6 sm:p-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <div>
+        <p class="app-kicker">Für wen ist Club Zweisam?</p>
+        <h2 class="mt-3 text-2xl font-semibold text-stone-50">Für Paare, die bewusst miteinander leben.</h2>
+      </div>
+      <div class="space-y-4 text-sm leading-relaxed text-stone-400">
+        <p>Für den Alltag, die Nähe und die Gespräche, die man sonst aufschiebt. Für Momente, in denen ihr euch neu begegnen wollt – und für Zeiten, in denen es schwierig wird.</p>
+        <p>Ihr könnt Club Zweisam zu zweit nutzen. Wenn ihr Unterstützung möchtet, könnt ihr vertraute Menschen oder professionelle Begleitung einbeziehen. Ihr entscheidet, wer dabei ist und was geteilt wird.</p>
+      </div>
+    </section>
+
+    <section class="space-y-5">
+      <div>
+        <p class="app-kicker">So funktioniert’s</p>
+        <h2 class="mt-3 text-2xl font-semibold text-stone-50">In drei Schritten zu eurem Raum.</h2>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="app-card-soft p-5"><p class="text-2xl font-semibold text-amber-300">01</p><h3 class="mt-2 font-medium text-stone-100">Registrieren</h3><p class="mt-1 text-sm text-stone-400">Ein Konto für dich, danach lädt ihr euch gegenseitig ein.</p></div>
+        <div class="app-card-soft p-5"><p class="text-2xl font-semibold text-amber-300">02</p><h3 class="mt-2 font-medium text-stone-100">Clubraum gründen</h3><p class="mt-1 text-sm text-stone-400">Eure Regeln, euer Safeword, eure Module – ihr richtet ihn gemeinsam ein.</p></div>
+        <div class="app-card-soft p-5"><p class="text-2xl font-semibold text-amber-300">03</p><h3 class="mt-2 font-medium text-stone-100">Vertraute Menschen einladen</h3><p class="mt-1 text-sm text-stone-400">Auf Wunsch mit Beratung, Mediation oder einem vertrauten Dritten.</p></div>
+      </div>
+    </section>
+
+    <section class="space-y-5">
+      <div>
+        <p class="app-kicker">Häufige Fragen</p>
+        <h2 class="mt-3 text-2xl font-semibold text-stone-50">Was ihr vor dem Start wissen solltet.</h2>
+      </div>
+      <div class="space-y-2">
+        <details class="app-card-soft group p-4">
+          <summary class="cursor-pointer list-none font-medium text-stone-100 [&::-webkit-details-marker]:hidden">Ist Club Zweisam eine Paartherapie?</summary>
+          <p class="mt-2 text-sm leading-relaxed text-stone-400">Nein. Club Zweisam ist ein geschützter Beziehungsraum und ersetzt keine Therapie.</p>
+        </details>
+        <details class="app-card-soft group p-4">
+          <summary class="cursor-pointer list-none font-medium text-stone-100 [&::-webkit-details-marker]:hidden">Wer kann teilnehmen?</summary>
+          <p class="mt-2 text-sm leading-relaxed text-stone-400">Zwei Hauptmitglieder und auf Wunsch vertraute Menschen, denen ihr Zugang gebt.</p>
+        </details>
+        <details class="app-card-soft group p-4">
+          <summary class="cursor-pointer list-none font-medium text-stone-100 [&::-webkit-details-marker]:hidden">Bleiben unsere Inhalte privat?</summary>
+          <p class="mt-2 text-sm leading-relaxed text-stone-400">Eure Inhalte werden verschlüsselt gespeichert, nicht für Werbung genutzt und nicht weitergegeben.</p>
+        </details>
+        <details class="app-card-soft group p-4">
+          <summary class="cursor-pointer list-none font-medium text-stone-100 [&::-webkit-details-marker]:hidden">Wie starten wir?</summary>
+          <p class="mt-2 text-sm leading-relaxed text-stone-400">Registrieren, Clubraum gründen und anschließend vertraute Menschen einladen.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="rounded-3xl border border-amber-400/20 bg-gradient-to-br from-amber-400/[0.12] via-orange-400/[0.05] to-rose-400/[0.08] p-6 text-center sm:p-10">
+      <h2 class="text-2xl font-semibold text-stone-50 sm:text-3xl">Bereit für euren eigenen Raum?</h2>
+      <p class="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-stone-400">Startet mit einem Konto. Danach gründet ihr euren Clubraum und entscheidet gemeinsam, wie ihr ihn gestaltet.</p>
+      <div class="mt-5 flex flex-wrap justify-center gap-3">
+        {% if landing.primary_cta_label %}<a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label }}</a>{% endif %}
+        {% if landing.secondary_cta_label %}<a href="{{ landing.secondary_cta_url }}" class="btn-ghost">{{ landing.secondary_cta_label }}</a>{% endif %}
+      </div>
+    </section>
   </section>
 {% endblock %}

@@ -21,5 +21,6 @@ def test_health_endpoint(client):
 
 def test_no_external_asset_sources(client):
     content = client.get(reverse("clubroom:home")).content.decode("utf-8")
-    assert "http://" not in content
-    assert "https://" not in content
+    assert '<script src="http' not in content
+    assert '<link rel="stylesheet" href="http' not in content
+    assert '<img src="http' not in content

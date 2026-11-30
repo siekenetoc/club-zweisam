@@ -29,6 +29,17 @@
       </div>
     {% endif %}
 
+    {% if is_owner %}
+      <div class="app-card-soft p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Safeword</h2>
+          <a href="{% url 'clubroom:settings' %}" class="text-xs text-amber-300 hover:text-amber-200">Ändern</a>
+        </div>
+        <p class="mt-2 text-xl font-semibold tracking-wide text-stone-100">{{ clubroom.safe_word }}</p>
+        <p class="mt-1 text-xs text-stone-500">Nur Hauptmitglieder sehen dieses Wort.</p>
+      </div>
+    {% endif %}
+
     <div class="space-y-3">
       <h2 class="text-xs uppercase tracking-widest text-stone-500">Mitglieder</h2>
       <div class="divide-y divide-stone-800 app-card-soft">

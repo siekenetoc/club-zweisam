@@ -10,6 +10,7 @@ urlpatterns = [
     path("anmelden/", LoginView.as_view(), name="login"),
     path("abmelden/", LogoutView.as_view(), name="logout"),
     path("konto/", views.profile, name="profile"),
+    path("konto/avatar-parameter/", views.avatar_parameters, name="avatar_parameters"),
     path("konto/export/", views.data_export, name="export"),
     path("konto/loeschen/", views.delete_account, name="delete"),
 ]

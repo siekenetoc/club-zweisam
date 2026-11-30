@@ -128,3 +128,16 @@ Doku vollständig.
 - Safe-Mode-Flag im `User`-Modell
 - Permissions-Design: keine Modellrechte für Geheiminhalte an Admin-Gruppen
 - Benachrichtigungen: Queue-fähig, inhaltslos
+## M11 – Erlebnis / Neugier (Phase 1)
+**Inhalt:** Zeitkapseln, Gleichklang, Lounge-Konduktor, Wochenrückblick/Museum,
+Pitch-Kategorien und Countdown, Séparée-Dealmaking.
+**Akzeptanz:**
+- Zeitkapseln sind verschlüsselt, vor dem Öffnungsdatum nicht im HTML und für
+  Owner zugänglich.
+- Gleichklang zeigt erst nach beiden Wahlen das Reveal.
+- Der Konduktor zeigt genau eine priorisierte Aktion und ist für den Tag
+  ausblendbar.
+- Der Wochenrückblick ist opt-in und enthält keine Geheiminhalte.
+- Pitches haben Kategorien, Countdown und einen verknüpften Kalendereintrag.
+- Deals tauschen genau zwei Antworten; Antworten sind während `proposed` und
+  `revealed` gesperrt. Keine Inhalte in Feed/Push/Audit.

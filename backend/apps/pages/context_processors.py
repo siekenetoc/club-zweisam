@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from apps.pages.models import LandingSection, LandingSettings, NavigationItem
 
 
@@ -21,4 +23,6 @@ def site_content(request):
         "landing_sections": LandingSection.objects.filter(is_active=True),
         "nav_header_items": header_items,
         "nav_footer_items": footer_items,
+        "google_site_verification": getattr(settings, "GOOGLE_SITE_VERIFICATION", ""),
+        "bing_site_verification": getattr(settings, "BING_SITE_VERIFICATION", ""),
     }

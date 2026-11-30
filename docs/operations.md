@@ -168,3 +168,16 @@ bewusst nicht unterstützt.
 - Strukturierte JSON-Logs mit Sensitive-Filter (Crypto-/Secret-Felder maskiert).
 - Keine Geheiminhalte in Logs; Einladungs-Token kann in Access-Logs der URL stehen.
 - Audit-Log über Admin oder `manage.py audit_verify` prüfen.
+
+
+### Zeitkapsel-Benachrichtigungen
+
+Der Befehl erzeugt fällige, inhaltslose Benachrichtigungen für versiegelte
+Zeitkapseln, deren Öffnungsdatum erreicht ist:
+
+```bash
+docker compose exec -T web python manage.py notify_capsules
+```
+
+Empfohlen ist ein Cron-/Scheduler-Lauf alle fünf Minuten. Der Befehl ist
+idempotent; jede Kapsel wird über `ready_notified_at` nur einmal gemeldet.

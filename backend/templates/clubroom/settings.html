@@ -7,7 +7,7 @@
 {% block form_content %}
   <div class="mb-6">
     <h2 class="text-xl font-semibold text-stone-50">Einstellungen</h2>
-    <p class="mt-1 text-sm text-stone-400">Das Safeword wird nie im Klartext angezeigt.</p>
+    <p class="mt-1 text-sm text-stone-400">Das Safeword ist für Hauptmitglieder sichtbar und wird verschlüsselt gespeichert.</p>
   </div>
   <form method="post" class="space-y-5">
     {% csrf_token %}
@@ -22,5 +22,48 @@
     {% endfor %}
     <button type="submit" class="btn-primary w-full">Einstellungen speichern</button>
   </form>
+
+  <section class="mt-8 space-y-4 border-t border-white/10 pt-6">
+    <div>
+      <h2 class="text-sm font-medium text-stone-100">Rollen &amp; Module</h2>
+      <p class="mt-1 text-xs leading-relaxed text-stone-500">Lege fest, welche Rolle welche Module sehen darf. Hauptmitglieder behalten immer alle Module. Gäste bleiben unabhängig von der Freigabe nur lesend.</p>
+    </div>
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="roles" />
+      <div class="overflow-x-auto rounded-2xl border border-white/10">
+        <table class="min-w-[54rem] w-full border-collapse text-left text-xs">
+          <thead class="bg-stone-950/50 text-stone-400">
+            <tr>
+              <th class="sticky left-0 z-10 bg-stone-950 px-3 py-3 font-medium">Rolle</th>
+              {% for cell in role_rows.0.cells %}
+                <th class="px-2 py-3 text-center font-medium">{{ cell.label }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/5">
+            {% for row in role_rows %}
+              <tr class="{% if row.is_owner %}bg-amber-400/[0.04]{% endif %}">
+                <th class="sticky left-0 z-10 bg-stone-950 px-3 py-3 font-normal">
+                  <span class="block text-stone-200">{{ row.label }}</span>
+                  {% if row.is_owner %}<span class="text-[0.62rem] text-amber-300">immer alle</span>{% elif row.is_guest %}<span class="text-[0.62rem] text-stone-500">nur lesend</span>{% endif %}
+                </th>
+                {% for cell in row.cells %}
+                  <td class="px-2 py-3 text-center">
+                    <input type="checkbox" name="perm_{{ row.role }}_{{ cell.module }}" {% if row.is_owner or cell.allowed %}checked{% endif %} {% if row.is_owner %}disabled{% endif %} class="h-4 w-4 rounded border-white/20 bg-stone-900 text-amber-500 focus:ring-amber-400/40 disabled:opacity-60" aria-label="{{ row.label }}: {{ cell.label }}" />
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-stone-500">Änderungen gelten sofort für Navigation und Modulzugriff.</p>
+        <button type="submit" class="btn-primary">Rollen speichern</button>
+      </div>
+    </form>
+  </section>
+
   <a href="{% url 'clubroom:home' %}" class="mt-6 inline-block text-sm text-stone-400 underline decoration-white/20 underline-offset-4 hover:text-amber-300">Zurück</a>
 {% endblock %}

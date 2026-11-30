@@ -3,7 +3,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.calendar.models import CalendarEntry, CalendarFeedToken
+from apps.calendar.models import AdventCalendar, AdventDoor, CalendarEntry, CalendarFeedToken
+from apps.calendar.services import countdown_for, next_pitch
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
 from apps.clubroom.services import create_clubroom
@@ -85,7 +86,9 @@ def test_datenight_accept_creates_calendar_entry(client):
     assert response.status_code == 302
     night.refresh_from_db()
     assert night.status == "accepted"
-    assert CalendarEntry.objects.filter(clubroom=clubroom, title__contains="Kerzen").exists()
+    entry = CalendarEntry.objects.get(clubroom=clubroom, title__contains="Kerzen")
+    assert night.calendar_entry_id == entry.pk
+    assert entry.category == "date"
     assert FeedEvent.objects.filter(event_type=EVENT_DATE_NIGHT_ACCEPTED).exists()
     assert Notification.objects.filter(user=owner, event_type=EVENT_DATE_NIGHT_ACCEPTED).exists()
     system_message = Message.objects.get(clubroom=clubroom, kind=KIND_SYSTEM)
@@ -122,3 +125,50 @@ def test_calendar_create_and_task_toggle(client):
     client.post(reverse("calendar:toggle_task", kwargs={"pk": entry.pk}))
     entry.refresh_from_db()
     assert entry.is_done is True
+
+
+def test_next_pitch_and_countdown_ignore_tasks_and_past_entries():
+    clubroom, owner, _ = make_room()
+    CalendarEntry.objects.create(
+        clubroom=clubroom,
+        created_by=owner,
+        kind="task",
+        title="Aufgabe",
+        start_at=timezone.now() + timezone.timedelta(days=1),
+    )
+    future = CalendarEntry.objects.create(
+        clubroom=clubroom,
+        created_by=owner,
+        kind="event",
+        category="ritual",
+        title="Sonntagsritual",
+        start_at=timezone.now() + timezone.timedelta(days=2, hours=3),
+    )
+    assert next_pitch(clubroom) == future
+    countdown = countdown_for(future.start_at)
+    assert countdown["days"] == 2
+    assert countdown["is_past"] is False
+
+
+def test_advent_calendar_opens_only_on_its_day(client):
+    clubroom, owner, _ = make_room()
+    calendar = AdventCalendar.objects.create(
+        clubroom=clubroom,
+        title="Unser Advent",
+        start_date=timezone.localdate(),
+        length=7,
+        created_by=owner,
+    )
+    first = AdventDoor.objects.create(
+        calendar=calendar, day=1, title="Heute", content="Ein kleiner Impuls"
+    )
+    second = AdventDoor.objects.create(
+        calendar=calendar, day=2, title="Morgen", content="Noch verborgen"
+    )
+    assert first.is_available()
+    assert not second.is_available()
+    client.force_login(owner)
+    response = client.post(reverse("calendar:advent_open", kwargs={"pk": first.pk}))
+    assert response.status_code == 302
+    first.refresh_from_db()
+    assert first.opened_at is not None

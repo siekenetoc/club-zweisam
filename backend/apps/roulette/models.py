@@ -41,16 +41,35 @@ DEFAULT_MATCH_RULE = {
 
 
 class Deck(TimestampedModel):
-    code = models.CharField(max_length=1, unique=True)
+    code = models.CharField(max_length=32)
     title = models.CharField(max_length=120)
     description = models.TextField(blank=True)
     intensity = models.PositiveSmallIntegerField(default=1)
     requires_opt_in = models.BooleanField(default=False)
+    clubroom = models.ForeignKey(
+        Clubroom,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="roulette_decks",
+    )
 
     class Meta:
         verbose_name = "Deck"
         verbose_name_plural = "Decks"
         ordering = ["code"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["code"],
+                condition=models.Q(clubroom__isnull=True),
+                name="unique_global_deck_code",
+            ),
+            models.UniqueConstraint(
+                fields=["clubroom", "code"],
+                condition=models.Q(clubroom__isnull=False),
+                name="unique_clubroom_deck_code",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"Deck {self.code} – {self.title}"
@@ -230,3 +249,58 @@ class DeckOptIn(TimestampedModel):
 
     def __str__(self) -> str:
         return f"{self.user} – {self.deck}"
+
+
+DEAL_PROPOSED = "proposed"
+DEAL_REVEALED = "revealed"
+DEAL_DECLINED = "declined"
+DEAL_EXPIRED = "expired"
+DEAL_CANCELLED = "cancelled"
+DEAL_STATUS_CHOICES = (
+    (DEAL_PROPOSED, "Offen"),
+    (DEAL_REVEALED, "Offenbart"),
+    (DEAL_DECLINED, "Abgelehnt"),
+    (DEAL_EXPIRED, "Abgelaufen"),
+    (DEAL_CANCELLED, "Abgesagt"),
+)
+
+
+class SecretDeal(TimestampedModel):
+    round = models.ForeignKey(Round, on_delete=models.CASCADE, related_name="deals")
+    proposed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="proposed_secret_deals",
+    )
+    offered_answer = models.ForeignKey(
+        SecretAnswer, on_delete=models.CASCADE, related_name="offered_in_deals"
+    )
+    requested_answer = models.ForeignKey(
+        SecretAnswer, on_delete=models.CASCADE, related_name="requested_in_deals"
+    )
+    status = models.CharField(max_length=12, choices=DEAL_STATUS_CHOICES, default=DEAL_PROPOSED)
+    responded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="responded_secret_deals",
+    )
+    responded_at = models.DateTimeField(null=True, blank=True)
+    revealed_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["round"],
+                condition=models.Q(status="proposed"),
+                name="unique_open_secret_deal_per_round",
+            )
+        ]
+        verbose_name = "Séparée-Deal"
+        verbose_name_plural = "Séparée-Deals"
+
+    def __str__(self) -> str:
+        return f"Deal {self.pk} ({self.get_status_display()})"

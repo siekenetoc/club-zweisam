@@ -8,12 +8,20 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.clubroom.models import (
     Clubroom,
+    ClubroomRolePermission,
     Invitation,
     Membership,
     default_invitation_expiry,
     hash_token,
 )
-from apps.clubroom.permissions import INVITABLE_ROLES, OWNER, ROLE_LABELS
+from apps.clubroom.permissions import (
+    INVITABLE_ROLES,
+    MODULES,
+    OWNER,
+    ROLE_CHOICES,
+    ROLE_LABELS,
+    default_permissions_for,
+)
 from apps.core.audit import AuditEntry
 from apps.feed.models import EVENT_CLUBROOM_CREATED, EVENT_MEMBER_JOINED, EVENT_MEMBER_REMOVED
 from apps.feed.services import record_event
@@ -51,6 +59,26 @@ def pending_invitations_for_email(email: str):
     ).select_related("clubroom", "invited_by")
 
 
+def ensure_role_permissions(clubroom: Clubroom) -> None:
+    existing = set(clubroom.role_permissions.values_list("role", "module"))
+    rows = []
+    for role, _ in ROLE_CHOICES:
+        permissions = default_permissions_for(role)
+        for module in MODULES:
+            if (role, module) in existing:
+                continue
+            rows.append(
+                ClubroomRolePermission(
+                    clubroom=clubroom,
+                    role=role,
+                    module=module,
+                    allowed=bool(permissions.get(module, False)),
+                )
+            )
+    if rows:
+        ClubroomRolePermission.objects.bulk_create(rows, ignore_conflicts=True)
+
+
 def create_clubroom(*, user, name: str, safe_word: str, rules: str = "") -> Clubroom:
     if active_membership_for(user) is not None:
         raise ValidationError("Du bist bereits Mitglied eines Clubraums.")
@@ -61,6 +89,7 @@ def create_clubroom(*, user, name: str, safe_word: str, rules: str = "") -> Club
             safe_word=safe_word,
             rules=rules,
         )
+        ensure_role_permissions(clubroom)
         Membership.objects.create(
             clubroom=clubroom,
             user=user,

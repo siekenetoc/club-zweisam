@@ -3,14 +3,35 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="robots" content="noindex, nofollow" />
+    <meta name="robots" content="{% if seo %}{{ seo.robots }}{% else %}noindex, nofollow, noarchive{% endif %}" />
+    {% if seo %}
+      {% if seo.description %}<meta name="description" content="{{ seo.description }}" />{% endif %}
+      {% if seo.canonical %}<link rel="canonical" href="{{ seo.canonical }}" />{% endif %}
+      <meta property="og:site_name" content="Club Zweisam" />
+      <meta property="og:locale" content="de_DE" />
+      <meta property="og:type" content="{{ seo.og_type|default:'website' }}" />
+      <meta property="og:title" content="{{ seo.og_title|default:seo.title }}" />
+      <meta property="og:description" content="{{ seo.og_description|default:seo.description }}" />
+      <meta property="og:url" content="{{ seo.canonical }}" />
+      <meta property="og:image" content="{{ seo.og_image }}" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content="Club Zweisam – Für euch zwei. Und die, die euch begleiten." />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content="{{ seo.og_title|default:seo.title }}" />
+      <meta name="twitter:description" content="{{ seo.og_description|default:seo.description }}" />
+      <meta name="twitter:image" content="{{ seo.og_image }}" />
+      {% if seo.json_ld %}<script type="application/ld+json">{{ seo.json_ld|safe }}</script>{% endif %}
+    {% endif %}
+    {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}" />{% endif %}
+    {% if bing_site_verification %}<meta name="msvalidate.01" content="{{ bing_site_verification }}" />{% endif %}
     <meta name="csrf-token" content="{{ csrf_token }}" />
     <meta name="theme-color" content="#090807" />
     <meta name="application-name" content="Club Zweisam" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Zweisam" />
-    <title>{% block title %}Club Zweisam{% endblock %}</title>
+    {% if seo %}<title>{{ seo.title }}</title>{% else %}<title>{% block title %}Club Zweisam{% endblock %}</title>{% endif %}
     <link rel="icon" href="{% static 'brand/logo.svg' %}" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="{% static 'brand/icon-192.png' %}" />
     <link rel="manifest" href="{% static 'manifest.webmanifest' %}" />
@@ -50,12 +71,21 @@
             {% endif %}
           </div>
 
+          {% if not user.is_authenticated %}
+            <div class="ml-auto flex items-center gap-1.5">
+              <a href="{% url 'accounts:login' %}" class="inline-flex items-center rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[0.68rem] text-stone-300 transition hover:border-amber-400/40 hover:text-amber-200 sm:px-3">Anmelden</a>
+              <a href="{% url 'accounts:register' %}" class="inline-flex items-center rounded-full bg-amber-400 px-2.5 py-2 text-[0.68rem] font-medium text-stone-950 transition hover:bg-amber-300 sm:px-3">Registrieren</a>
+            </div>
+          {% endif %}
+
+          {% if user.is_authenticated or nav_header_items %}
           <button type="button" @click="open = !open" :aria-expanded="open" aria-controls="mobile-menu" aria-label="Menü öffnen" class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-stone-200 transition hover:border-amber-400/50 hover:text-amber-200 lg:hidden">
             <span class="sr-only">Menü</span>
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
+          {% endif %}
         </div>
 
         <nav class="app-shell relative mt-3 hidden items-center gap-1 border-t border-white/10 pt-3 lg:flex" aria-label="Hauptnavigation">
@@ -63,8 +93,8 @@
             {% if nav_modules.lounge %}<a href="{% url 'lounge:index' %}" class="nav-pill whitespace-nowrap">Lounge</a>{% endif %}
             {% if nav_modules.calendar %}<a href="{% url 'calendar:index' %}" class="nav-pill whitespace-nowrap">Kalender</a>{% endif %}
             {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="nav-pill whitespace-nowrap">Nachrichten{% if nav_unread_messages %}<span class="ml-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white">{{ nav_unread_messages }}</span>{% endif %}</a>{% endif %}
-            {% if nav_modules.wishes %}<a href="{% url 'wishes:index' %}" class="nav-pill whitespace-nowrap">Concierge</a>{% endif %}
-            {% if nav_modules.playbook %}<a href="{% url 'playbook:index' %}" class="nav-pill whitespace-nowrap">Playbook</a>{% endif %}
+            {% if nav_modules.wishes %}<a href="{% url 'wishes:index' %}" class="nav-pill whitespace-nowrap">Wünsche</a>{% endif %}
+            {% if nav_modules.playbook %}<a href="{% url 'playbook:index' %}" class="nav-pill whitespace-nowrap">Spielraum</a>{% endif %}
             <div class="relative">
               <button type="button" @click="more = !more" :aria-expanded="more" class="nav-pill whitespace-nowrap">Mehr <svg class="ml-1 h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></button>
               <div x-show="more" x-cloak @click.away="more = false" class="absolute left-0 top-full z-50 mt-2 w-[min(42rem,calc(100vw-3rem))] rounded-2xl border border-white/10 bg-stone-950/95 p-4 shadow-2xl backdrop-blur-xl">
@@ -73,7 +103,8 @@
                     <p class="app-kicker text-[0.6rem] text-stone-500">Nähe</p>
                     <div class="mt-2 space-y-1">
                       {% if nav_modules.roulette %}<a href="{% url 'roulette:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Séparée</a>{% endif %}
-                      {% if nav_modules.vitrine %}<a href="{% url 'vitrine:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Vitrine</a>{% endif %}
+                      {% if nav_modules.capsules %}<a href="{% url 'capsules:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Zeitkapseln</a>{% endif %}
+                      {% if nav_modules.vitrine %}<a href="{% url 'vitrine:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Gemeinsamkeiten</a>{% endif %}
                       {% if nav_modules.deep_talk %}<a href="{% url 'deep_talk:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Deep Talk</a>{% endif %}
                       {% if nav_membership %}<a href="{% url 'crisis:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Krisenmodus</a>{% endif %}
                       {% if nav_preferences_available %}<a href="{% url 'preferences:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Vorlieben</a>{% endif %}
@@ -104,8 +135,6 @@
             </div>
           {% else %}
             {% for item in nav_header_items %}<a href="{{ item.url }}" class="nav-pill whitespace-nowrap">{{ item.label }}</a>{% endfor %}
-            <a href="{% url 'accounts:login' %}" class="nav-pill whitespace-nowrap">Anmelden</a>
-            <a href="{% url 'accounts:register' %}" class="btn-ghost whitespace-nowrap">Registrieren</a>
           {% endif %}
         </nav>
 
@@ -118,8 +147,8 @@
                   {% if nav_modules.lounge %}<a href="{% url 'lounge:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Lounge</a>{% endif %}
                   {% if nav_modules.calendar %}<a href="{% url 'calendar:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Kalender</a>{% endif %}
                   {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="flex items-center justify-between rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200"><span>Chat</span>{% if nav_unread_messages %}<span class="rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white">{{ nav_unread_messages }}</span>{% endif %}</a>{% endif %}
-                  {% if nav_modules.wishes %}<a href="{% url 'wishes:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Concierge</a>{% endif %}
-                  {% if nav_modules.playbook %}<a href="{% url 'playbook:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Playbook</a>{% endif %}
+                  {% if nav_modules.wishes %}<a href="{% url 'wishes:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Wünsche</a>{% endif %}
+                  {% if nav_modules.playbook %}<a href="{% url 'playbook:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Spielraum</a>{% endif %}
                 </div>
               </div>
               <div>
@@ -129,7 +158,8 @@
                   {% if nav_modules.deep_talk %}<a href="{% url 'deep_talk:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Deep Talk</a>{% endif %}
                   {% if nav_preferences_available %}<a href="{% url 'preferences:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Vorlieben</a>{% endif %}
                   {% if nav_date_night_available %}<a href="{% url 'datenight:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm font-medium text-amber-200 transition hover:bg-amber-400/10">DateNight</a>{% endif %}
-                  {% if nav_modules.vitrine %}<a href="{% url 'vitrine:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Vitrine</a>{% endif %}
+                  {% if nav_modules.capsules %}<a href="{% url 'capsules:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Zeitkapseln</a>{% endif %}
+                  {% if nav_modules.vitrine %}<a href="{% url 'vitrine:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Gemeinsamkeiten</a>{% endif %}
                   {% if nav_modules.points %}<a href="{% url 'points:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Punkte</a>{% endif %}
                   {% if nav_membership %}<a href="{% url 'crisis:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Krisenmodus</a>{% endif %}
                 </div>
@@ -211,6 +241,7 @@
           {% endfor %}
         </nav>
         <p>Kein Therapieersatz. Keine Währung für Sex. Kein Druckmittel.</p>
+        <p>ClubZweisam ist ein Service der <a href="https://sieke-net.com" target="_blank" rel="noopener" class="text-stone-400 underline decoration-white/20 underline-offset-4 hover:text-amber-300">SIEKE-NET GmbH</a>.</p>
       </footer>
     </div>
 
@@ -227,7 +258,7 @@
               <span>DateNight</span>
             </a>
           {% elif nav_modules.wishes %}
-            <a href="{% url 'wishes:index' %}" class="dock-link"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/></svg>Concierge</a>
+            <a href="{% url 'wishes:index' %}" class="dock-link"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/></svg>Wünsche</a>
           {% endif %}
           {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="dock-link relative"><span class="relative"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H8l-4 4V5Z"/><path stroke-linecap="round" d="M8 9h8M8 12h5"/></svg>{% if nav_unread_messages %}<span class="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.6rem] font-semibold text-white">{{ nav_unread_messages }}</span>{% endif %}</span>Chat</a>{% endif %}
           <a href="{% url 'accounts:profile' %}" class="dock-link"><span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-stone-900 text-[0.6rem] text-stone-300">{% include "includes/avatar.html" with avatar_user=user %}</span>Profil</a>
@@ -239,7 +270,7 @@
     <div id="privacy-shield" hidden class="fixed inset-0 z-[9999] overflow-auto bg-stone-100 text-stone-900">
       <div class="mx-auto max-w-3xl px-6 py-10">
         <header class="flex items-center justify-between border-b border-stone-300 pb-4">
-          <h1 class="text-xl font-semibold">Notizen</h1>
+          <h2 class="text-xl font-semibold">Notizen</h2>
           <span class="text-xs text-stone-500">lokal · offline</span>
         </header>
 

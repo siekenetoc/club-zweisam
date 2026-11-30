@@ -7,10 +7,11 @@ from apps.clubroom.forms import StyledFormMixin
 class DateNightForm(StyledFormMixin, forms.ModelForm):
     class Meta:
         model = DateNight
-        fields = ("scheduled_for", "motto", "note")
+        fields = ("scheduled_for", "motto", "category", "note")
         labels = {
             "scheduled_for": "Wann?",
             "motto": "Motto",
+            "category": "Kategorie",
             "note": "Was schwebt euch vor?",
         }
         widgets = {
@@ -20,4 +21,8 @@ class DateNightForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["category"].required = False
         self._style_fields()
+
+    def clean_category(self):
+        return self.cleaned_data.get("category") or DateNight._meta.get_field("category").default

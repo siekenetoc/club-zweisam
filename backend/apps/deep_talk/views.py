@@ -5,15 +5,18 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.clubroom.models import Membership
-from apps.deep_talk.models import MODE_REPAIR, MODE_TALK, TalkSession
+from apps.deep_talk.models import MODE_REPAIR, MODE_TALK, TalkNote, TalkSession
 from apps.deep_talk.services import (
     active_session,
+    add_note,
+    delete_note,
     end_session,
     history,
     pause_session,
     resume_session,
     start_session,
     toggle_prompt,
+    update_note,
 )
 
 
@@ -78,7 +81,9 @@ def session_detail(request, pk):
             "clubroom": membership.clubroom,
             "session": session,
             "prompts": session.prompts.all(),
+            "notes": session.notes.filter(deleted_at__isnull=True).select_related("author"),
             "is_active": session.is_active,
+            "can_write_notes": session.is_active and not session.is_paused,
         },
     )
 
@@ -141,3 +146,62 @@ def end(request, pk):
     else:
         messages.success(request, "Sitzung beendet.")
     return redirect("deep_talk:index")
+
+
+@login_required
+@require_POST
+def add_note_view(request, pk):
+    membership = _membership_or_denied(request)
+    session = get_object_or_404(
+        TalkSession, pk=pk, clubroom=membership.clubroom, mode__in=[MODE_TALK, MODE_REPAIR]
+    )
+    try:
+        add_note(session=session, user=request.user, text=request.POST.get("text", ""))
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "Notiz gespeichert.")
+    return redirect("deep_talk:session", pk=session.pk)
+
+
+@login_required
+@require_POST
+def update_note_view(request, pk, note_id):
+    membership = _membership_or_denied(request)
+    note = get_object_or_404(
+        TalkNote,
+        pk=note_id,
+        session__pk=pk,
+        session__clubroom=membership.clubroom,
+        deleted_at__isnull=True,
+    )
+    try:
+        update_note(note=note, user=request.user, text=request.POST.get("text", ""))
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "Notiz aktualisiert.")
+    return redirect("deep_talk:session", pk=pk)
+
+
+@login_required
+@require_POST
+def delete_note_view(request, pk, note_id):
+    membership = _membership_or_denied(request)
+    note = get_object_or_404(
+        TalkNote,
+        pk=note_id,
+        session__pk=pk,
+        session__clubroom=membership.clubroom,
+        deleted_at__isnull=True,
+    )
+    try:
+        delete_note(note=note, user=request.user)
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "Notiz gelöscht.")
+    return redirect("deep_talk:session", pk=pk)

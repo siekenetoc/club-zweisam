@@ -18,6 +18,13 @@ class PreferenceQuestion(TimestampedModel):
     text = models.CharField(max_length=200)
     polarity = models.CharField(max_length=8, choices=POLARITY_CHOICES, default=POLARITY_LIKE)
     is_active = models.BooleanField(default=True)
+    clubroom = models.ForeignKey(
+        Clubroom,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="preference_questions",
+    )
 
     class Meta:
         ordering = ["id"]

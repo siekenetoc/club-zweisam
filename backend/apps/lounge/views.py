@@ -8,6 +8,8 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.calendar.services import countdown_for
+from apps.capsules.services import sealed_for
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
 from apps.feed.models import (
@@ -22,6 +24,7 @@ from apps.lounge.services import (
     check_in_today,
     create_check_in,
     has_weekly_review,
+    next_action,
     queued_count,
     recent_notifications,
     set_safe_mode,
@@ -95,6 +98,21 @@ def index(request):
             session=request.session,
             refresh=request.GET.get("vorliebe") == "neu",
         )
+    next_action_key = f"lounge_next_action_dismissed_{timezone.localdate()}"
+    if request.GET.get("dismiss_action") == "1":
+        request.session[next_action_key] = True
+        request.session.modified = True
+    conductor = (
+        None
+        if request.session.get(next_action_key)
+        else next_action(clubroom=clubroom, user=request.user)
+    )
+    next_capsule = None
+    capsule_countdown = None
+    if membership.role == OWNER:
+        next_capsule = sealed_for(clubroom=clubroom, user=request.user).first()
+        if next_capsule is not None:
+            capsule_countdown = countdown_for(next_capsule.unlock_at)
     return render(
         request,
         "lounge/index.html",
@@ -115,6 +133,9 @@ def index(request):
             "has_feed": membership.has_module_access("feed"),
             "notification_channels": channel_entries,
             "preference_spotlight": preference_spotlight,
+            "conductor": conductor,
+            "next_capsule": next_capsule,
+            "capsule_countdown": capsule_countdown,
         },
     )
 

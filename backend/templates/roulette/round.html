@@ -8,104 +8,72 @@
       <div>
         <p class="text-sm uppercase tracking-[0.3em] text-amber-500">{{ clubroom.name }}</p>
         <h1 class="mt-2 text-2xl font-semibold">Deck {{ round.deck.code }} – {{ round.deck.title }}</h1>
-        <p class="mt-1 text-sm text-stone-400">
-          Gestartet von {{ round.started_by.username }} am {{ round.started_at|date:"d.m.Y H:i" }}.
-          {% if not round.is_active %}Runde beendet.{% endif %}
-        </p>
+        <p class="mt-1 text-sm text-stone-400">Gestartet von {{ round.started_by.display_label }} am {{ round.started_at|date:"d.m.Y H:i" }}.{% if not round.is_active %} Runde beendet.{% endif %}</p>
       </div>
       {% if round.is_active %}
         <form method="post" action="{% url 'roulette:close' round.pk %}">
           {% csrf_token %}
-          <button type="submit" class="rounded-full border border-stone-700 px-4 py-2 text-xs text-stone-300 hover:border-red-700 hover:text-red-300">
-            Runde beenden
-          </button>
+          <button type="submit" onclick="return confirm('Runde beenden? Nicht freigegebene Antworten werden gelöscht und erscheinen nicht in den Gemeinsamkeiten.')" class="rounded-full border border-stone-700 px-4 py-2 text-xs text-stone-300 hover:border-red-700 hover:text-red-300">Runde beenden</button>
         </form>
       {% endif %}
     </div>
 
+    {% if deal %}
+      <section class="app-card-soft border-amber-400/20 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-amber-300">Deal</p>
+            <h2 class="mt-1 text-sm font-medium text-stone-100">Zwei Geheimnisse, ein fairer Tausch</h2>
+          </div>
+          <span class="chip">{{ deal.get_status_display }}</span>
+        </div>
+        {% if deal.status == 'proposed' %}
+          {% if deal.proposed_by_id == user.id %}
+            <p class="mt-3 text-sm text-stone-300">Du zeigst deine Antwort auf <strong>{{ deal.offered_answer.question.text }}</strong>.</p>
+            <p class="mt-1 text-sm text-stone-300">Du siehst die Antwort auf <strong>{{ deal.requested_answer.question.text }}</strong>.</p>
+            <form method="post" action="{% url 'roulette:deal_cancel' deal.pk %}" class="mt-3">{% csrf_token %}<button type="submit" class="rounded-md border border-white/15 px-3 py-1.5 text-xs text-stone-300">Deal absagen</button></form>
+          {% else %}
+            <p class="mt-3 text-sm text-stone-300">{{ deal.proposed_by.display_label }} zeigt dir die Antwort auf <strong>{{ deal.offered_answer.question.text }}</strong>.</p>
+            <p class="mt-1 text-sm text-stone-300">Du zeigst dafür deine Antwort auf <strong>{{ deal.requested_answer.question.text }}</strong>.</p>
+            <p class="mt-2 text-xs text-stone-500">Ablehnen ist in Ordnung. Nichts wird gezeigt.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <form method="post" action="{% url 'roulette:deal_respond' deal.pk %}">{% csrf_token %}<input type="hidden" name="action" value="accept" /><button type="submit" class="rounded-md bg-amber-500 px-3 py-1.5 text-xs font-medium text-stone-950">Annehmen</button></form>
+              <form method="post" action="{% url 'roulette:deal_respond' deal.pk %}">{% csrf_token %}<input type="hidden" name="action" value="decline" /><button type="submit" class="rounded-md border border-white/15 px-3 py-1.5 text-xs text-stone-300">Ablehnen</button></form>
+            </div>
+          {% endif %}
+        {% elif deal.status == 'revealed' and deal_reveal %}
+          <div class="mt-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] p-3">
+            <p class="text-xs text-emerald-200">{{ deal_reveal.question }}</p>
+            <p class="mt-1 text-sm text-stone-100">{{ deal_reveal.answer }}</p>
+          </div>
+          <p class="mt-2 text-xs text-stone-500">Nur diese eine Antwort wurde offenbart. Die normale Freigabe bleibt unabhängig.</p>
+        {% else %}
+          <p class="mt-3 text-sm text-stone-400">Dieser Deal ist beendet. Die Antworten bleiben wie zuvor geschützt.</p>
+        {% endif %}
+      </section>
+    {% elif candidates and round.is_active and candidates.own and candidates.requested %}
+      <section class="app-card-soft border-amber-400/20 p-5">
+        <p class="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-amber-300">Deal anbieten</p>
+        <h2 class="mt-1 text-sm font-medium text-stone-100">Tauscht zwei Antworten – freiwillig und begrenzt.</h2>
+        <p class="mt-1 text-xs text-stone-500">Nur Fragetexte sind sichtbar. Antworten werden erst nach der Annahme offenbart.</p>
+        <form method="post" action="{% url 'roulette:deal_propose' round.pk %}" class="mt-3 grid gap-3 sm:grid-cols-2">
+          {% csrf_token %}
+          <div><label class="form-label text-xs" for="offered_answer">Du zeigst deine Antwort auf</label><select id="offered_answer" name="offered_answer" class="w-full rounded-lg border border-white/10 bg-stone-950 px-3 py-2 text-sm text-stone-200">{% for item in candidates.own %}<option value="{{ item.id }}">{{ item.question }}</option>{% endfor %}</select></div>
+          <div><label class="form-label text-xs" for="requested_answer">Du siehst die Antwort auf</label><select id="requested_answer" name="requested_answer" class="w-full rounded-lg border border-white/10 bg-stone-950 px-3 py-2 text-sm text-stone-200">{% for item in candidates.requested %}<option value="{{ item.id }}">{{ item.question }}</option>{% endfor %}</select></div>
+          <div class="sm:col-span-2"><button type="submit" class="btn-primary text-sm">Deal anbieten</button></div>
+        </form>
+      </section>
+    {% endif %}
+
+    {% if pending_release_count and round.is_active %}
+      <div class="rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-4 text-sm text-amber-100">
+        {{ pending_release_count }} Match{{ pending_release_count|pluralize:"es" }} wartet auf beidseitige Freigabe. Erst danach erscheint der Inhalt unter <strong>Gemeinsamkeiten</strong>. Beende die Runde erst, wenn ihr freigegeben habt.
+      </div>
+    {% endif %}
+
     <div class="space-y-4">
       {% for state in states %}
-        <article class="app-card-soft p-5">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <h2 class="max-w-xl font-medium">{{ state.question.text }}</h2>
-            <span class="text-xs uppercase tracking-widest text-stone-500">Frage {{ state.question.order }}</span>
-          </div>
-
-          {% if state.match and state.is_released %}
-            <div class="mt-4 space-y-3">
-              <p class="text-sm {% if state.match.result == 'none' %}text-stone-300{% else %}text-amber-300{% endif %}">
-                {{ state.result_label }}
-              </p>
-              {% if state.boundary_respected %}
-                <p class="rounded-md border border-stone-700 bg-stone-950/60 px-3 py-2 text-sm text-stone-300">
-                  Grenze respektiert. Weitere Inhalte werden nicht geteilt.
-                </p>
-              {% endif %}
-              {% if state.match.result != 'none' %}
-                <div class="grid gap-2 text-sm sm:grid-cols-2">
-                  <div class="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                    <p class="text-xs text-stone-500">Deine Antwort</p>
-                    <p class="mt-1">{{ state.own_label|default:"–" }}</p>
-                  </div>
-                  <div class="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                    <p class="text-xs text-stone-500">Antwort von {{ state.partner_name }}</p>
-                    <p class="mt-1">{{ state.partner_label|default:"–" }}</p>
-                  </div>
-                </div>
-                {% if state.answers_deleted %}
-                  <p class="text-xs text-stone-500">Antworten wurden nach dem Rundenende gelöscht.</p>
-                {% endif %}
-              {% endif %}
-            </div>
-          {% elif state.match %}
-            <div class="mt-4 space-y-3">
-              <p class="text-sm text-stone-300">Beide haben geantwortet. Die Freigabe steht aus.</p>
-              {% if state.own %}
-                <p class="text-sm text-stone-400">Deine Antwort: {{ state.own_label|default:"Grenze gesetzt" }}</p>
-              {% endif %}
-              {% if state.can_release %}
-                <form method="post" action="{% url 'roulette:release' state.match.pk %}">
-                  {% csrf_token %}
-                  <button type="submit" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">
-                    Antworten freigeben
-                  </button>
-                </form>
-              {% elif state.own_released %}
-                <p class="text-xs text-stone-500">Du hast freigegeben. Warte auf {{ state.partner_name }}.</p>
-              {% elif not round.is_active %}
-                <p class="text-xs text-stone-500">Runde beendet, ohne dass beide freigegeben haben. Inhalte bleiben verborgen.</p>
-              {% endif %}
-            </div>
-          {% elif state.own %}
-            <div class="mt-4 space-y-2">
-              <p class="text-sm text-stone-300">
-                {% if state.own.is_boundary %}Grenze gesetzt – der Inhalt wird nicht geteilt.{% else %}Deine Antwort: {{ state.own_label }}{% endif %}
-              </p>
-              <p class="text-xs text-stone-500">Warte auf die Antwort deines Gegenübers.</p>
-            </div>
-          {% elif round.is_active %}
-            <form method="post" action="{% url 'roulette:answer' round.pk state.question.pk %}" class="mt-4 space-y-3">
-              {% csrf_token %}
-              <div class="flex flex-wrap gap-4">
-                {% for value, label in state.question.answer_choices %}
-                  <label class="flex items-center gap-2 text-sm text-stone-300">
-                    <input type="radio" name="answer" value="{{ value }}" class="h-4 w-4 border-stone-600 bg-stone-900 text-amber-500 focus:ring-amber-500" required />
-                    {{ label }}
-                  </label>
-                {% endfor %}
-              </div>
-              <label class="flex items-center gap-2 text-xs text-stone-400">
-                <input type="checkbox" name="is_boundary" class="h-4 w-4 rounded border-stone-600 bg-stone-900 text-amber-500 focus:ring-amber-500" />
-                Das ist meine Grenze – Inhalt nicht teilen
-              </label>
-              <button type="submit" class="rounded-md border border-stone-700 px-3 py-1.5 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">
-                Antwort speichern
-              </button>
-            </form>
-          {% else %}
-            <p class="mt-4 text-sm text-stone-500">Keine Antwort gespeichert.</p>
-          {% endif %}
-        </article>
+        {% include "roulette/_question_card.html" %}
       {% endfor %}
     </div>
   </section>

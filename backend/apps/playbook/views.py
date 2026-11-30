@@ -6,17 +6,32 @@ from django.views.decorators.http import require_POST
 
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
-from apps.playbook.models import CATEGORY_CHOICES, Challenge, ChallengeRun
+from apps.playbook.forms import ChallengePlanForm, SecretMissionForm
+from apps.playbook.models import (
+    CATEGORY_CHOICES,
+    Challenge,
+    ChallengePlan,
+    ChallengeRun,
+    SecretMission,
+)
 from apps.playbook.services import (
     abort_run,
     active_run_for,
     both_owners_opted_in_stage3,
+    cancel_plan,
+    complete_mission,
     confirm_run,
+    create_mission,
     daily_run_count,
     opt_in_stage3,
+    pending_plans,
+    propose_plan,
+    respond_mission,
+    respond_plan,
     revoke_opt_in_stage3,
     stage3_opted_in_user_ids,
     start_challenge,
+    start_planned,
 )
 
 
@@ -61,6 +76,7 @@ def index(request):
             "own_opted_in": request.user.id in opted_ids,
             "daily_count": daily_run_count(clubroom),
             "daily_limit": limit,
+            "plans": pending_plans(clubroom=clubroom, user=request.user),
         },
     )
 
@@ -168,3 +184,133 @@ def opt_out(request):
     else:
         messages.success(request, "Opt-in für Stufe 3 widerrufen.")
     return redirect("playbook:index")
+
+
+@login_required
+@require_POST
+def plan(request, challenge_id):
+    membership = _membership_or_denied(request)
+    challenge = get_object_or_404(Challenge, pk=challenge_id)
+    form = ChallengePlanForm(request.POST)
+    if not form.is_valid():
+        for error in form.errors.values():
+            for message in error:
+                messages.error(request, message)
+        return redirect("playbook:index")
+    try:
+        propose_plan(
+            clubroom=membership.clubroom,
+            challenge=challenge,
+            user=request.user,
+            scheduled_for=form.cleaned_data["scheduled_for"],
+        )
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "Terminvorschlag gesendet.")
+    return redirect("playbook:index")
+
+
+@login_required
+@require_POST
+def respond_plan_view(request, pk, decision):
+    membership = _membership_or_denied(request)
+    plan = get_object_or_404(ChallengePlan, pk=pk, clubroom=membership.clubroom)
+    try:
+        respond_plan(plan=plan, user=request.user, accept=decision == "accept")
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(
+            request, "Termin angenommen." if decision == "accept" else "Termin abgelehnt."
+        )
+    return redirect("playbook:index")
+
+
+@login_required
+@require_POST
+def cancel_plan_view(request, pk):
+    membership = _membership_or_denied(request)
+    plan = get_object_or_404(ChallengePlan, pk=pk, clubroom=membership.clubroom)
+    try:
+        cancel_plan(plan=plan, user=request.user)
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "Termin abgesagt.")
+    return redirect("playbook:index")
+
+
+@login_required
+@require_POST
+def start_plan_view(request, pk):
+    membership = _membership_or_denied(request)
+    plan = get_object_or_404(ChallengePlan, pk=pk, clubroom=membership.clubroom)
+    try:
+        run = start_planned(plan=plan, user=request.user)
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+        return redirect("playbook:index")
+    return redirect("playbook:run", pk=run.pk)
+
+
+@login_required
+def missions(request):
+    membership = _membership_or_denied(request)
+    clubroom = membership.clubroom
+    incoming = SecretMission.objects.filter(
+        clubroom=clubroom, assigned_to=request.user, status__in=["pending", "accepted"]
+    ).select_related("created_by")
+    outgoing = (
+        SecretMission.objects.filter(clubroom=clubroom, created_by=request.user)
+        .exclude(status="declined")
+        .select_related("assigned_to")
+    )
+    form = SecretMissionForm()
+    if request.method == "POST":
+        form = SecretMissionForm(request.POST)
+        if form.is_valid():
+            create_mission(clubroom=clubroom, creator=request.user, text=form.cleaned_data["text"])
+            messages.success(request, "Geheimer Auftrag angelegt.")
+            return redirect("playbook:missions")
+    return render(
+        request,
+        "playbook/missions.html",
+        {"form": form, "incoming": incoming, "outgoing": outgoing, "clubroom": clubroom},
+    )
+
+
+@login_required
+@require_POST
+def mission_respond(request, pk):
+    membership = _membership_or_denied(request)
+    mission = get_object_or_404(SecretMission, pk=pk, clubroom=membership.clubroom)
+    try:
+        respond_mission(
+            mission=mission, user=request.user, accept=request.POST.get("action") == "accept"
+        )
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "Auftrag beantwortet.")
+    return redirect("playbook:missions")
+
+
+@login_required
+@require_POST
+def mission_complete(request, pk):
+    membership = _membership_or_denied(request)
+    mission = get_object_or_404(SecretMission, pk=pk, clubroom=membership.clubroom)
+    try:
+        complete_mission(mission=mission, user=request.user)
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "Auftrag erledigt.")
+    return redirect("playbook:missions")

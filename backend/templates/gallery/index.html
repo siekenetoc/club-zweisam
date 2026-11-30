@@ -11,6 +11,7 @@
     Album anlegen
   </a>
 {% endblock %}
+{% block module_help %}{% include "includes/module_help.html" with step1="Album anlegen und Bilder hochladen." step2="Bilder werden optimiert und geschützt ausgeliefert." step3="Nur Mitglieder mit Galerie-Zugriff sehen sie." example="Ein Urlaubsbild landet im Album „Sommer“ und bleibt außerhalb des Portals unsichtbar." %}{% endblock %}
 {% block module_content %}
   <div class="space-y-5">
     <section class="grid gap-3 sm:grid-cols-3" aria-label="Galerie-Übersicht">
@@ -56,7 +57,7 @@
         </span>
         <svg class="h-4 w-4 shrink-0 text-stone-500 transition group-open/new:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
       </summary>
-      <form method="post" class="grid gap-3 border-t border-white/10 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-end">
+      <form method="post" class="space-y-3 border-t border-white/10 p-5">
         {% csrf_token %}
         <input type="hidden" name="action" value="album" />
         <div>

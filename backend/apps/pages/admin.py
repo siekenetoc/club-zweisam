@@ -29,7 +29,16 @@ class TinyMCETextarea(forms.Textarea):
 class StaticPageAdminForm(forms.ModelForm):
     class Meta:
         model = StaticPage
-        fields = ("title", "slug", "content_html", "is_published")
+        fields = (
+            "title",
+            "slug",
+            "content_html",
+            "is_published",
+            "seo_title",
+            "seo_description",
+            "og_image",
+            "is_seo_indexable",
+        )
         widgets = {"content_html": TinyMCETextarea()}
 
 
@@ -69,8 +78,8 @@ class PageMediaInline(admin.TabularInline):
 class StaticPageAdmin(PlatformAdminMixin, admin.ModelAdmin):
     form = StaticPageAdminForm
     inlines = [PageMediaInline]
-    list_display = ("title", "slug", "is_published", "updated_at", "updated_by")
-    list_filter = ("is_published",)
+    list_display = ("title", "slug", "is_published", "is_seo_indexable", "updated_at", "updated_by")
+    list_filter = ("is_published", "is_seo_indexable")
     search_fields = ("title", "slug")
     readonly_fields = ("updated_at", "updated_by", "preview_link")
     prepopulated_fields = {"slug": ("title",)}
@@ -96,9 +105,21 @@ class LandingSectionAdminForm(forms.ModelForm):
 
 @admin.register(LandingSettings)
 class LandingSettingsAdmin(PlatformAdminMixin, admin.ModelAdmin):
-    list_display = ("hero_title", "primary_cta_label", "secondary_cta_label")
+    list_display = ("hero_title", "primary_cta_label", "secondary_cta_label", "updated_at")
+    readonly_fields = ("updated_at",)
     fieldsets = (
         ("Hero", {"fields": ("hero_kicker", "hero_title", "hero_text")}),
+        (
+            "SEO",
+            {
+                "fields": (
+                    "seo_title",
+                    "seo_description",
+                    "og_image",
+                    "updated_at",
+                )
+            },
+        ),
         (
             "Buttons",
             {

@@ -1,0 +1,20 @@
+{% extends "base_form.html" %}
+{% block title %}Zeitkapsel versiegeln – Club Zweisam{% endblock %}
+{% block form_kicker %}Zeitkapsel{% endblock %}
+{% block form_title %}Etwas, das warten darf.{% endblock %}
+{% block form_intro %}Schreibe heute, was die andere Person später lesen soll. Der Inhalt bleibt bis zum Öffnungsdatum versiegelt.{% endblock %}
+{% block form_content %}
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+      <div>
+        <label for="{{ field.id_for_label }}" class="mb-1 block text-sm text-stone-300">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<p class="mt-1 text-xs text-stone-500">{{ field.help_text }}</p>{% endif %}
+        {% for error in field.errors %}<p class="mt-1 text-xs text-red-300">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <p class="text-xs text-stone-500">Vorlagen: „Für den nächsten Streit“, „Für euren Jahrestag“, „Für den Moment, in dem du zweifelst“, „Für den ersten verregneten Sonntag“.</p>
+    <button type="submit" class="btn-primary w-full">Kapsel versiegeln</button>
+  </form>
+{% endblock %}

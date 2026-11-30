@@ -3,12 +3,10 @@
 }
 
 # Caddy läuft in Produktion hinter dem Host-nginx auf 127.0.0.1:8080.
-# TLS und ACME werden vom Host-nginx übernommen; hier bleibt Basic Auth,
-# Security-Header und Reverse Proxy zur Django-App.
+# TLS und ACME werden vom Host-nginx übernommen. Basic Auth schützt nur
+# App-Pfade; Landingpage, SEO-Dateien und Auth-Flows bleiben öffentlich.
 http://{$DOMAIN} {
-    basic_auth {
-        jana-olli {$BASIC_AUTH_HASH}
-    }
+    @public path / /registrieren/* /anmelden/* /accounts/* /seite/* /einladung/* /static/* /robots.txt /sitemap.xml /healthz
 
     encode zstd gzip
 
@@ -21,8 +19,20 @@ http://{$DOMAIN} {
         Permissions-Policy "geolocation=(), microphone=(), camera=()"
     }
 
-    reverse_proxy web:8000 {
-        header_up X-Forwarded-Proto https
-        header_up X-Forwarded-Host {host}
+    handle @public {
+        reverse_proxy web:8000 {
+            header_up X-Forwarded-Proto https
+            header_up X-Forwarded-Host {host}
+        }
+    }
+
+    handle {
+        basic_auth {
+            jana-olli {$BASIC_AUTH_HASH}
+        }
+        reverse_proxy web:8000 {
+            header_up X-Forwarded-Proto https
+            header_up X-Forwarded-Host {host}
+        }
     }
 }

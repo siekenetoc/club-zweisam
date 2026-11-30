@@ -20,8 +20,48 @@
       {% endif %}
     </div>
 
+    <div class="rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+      {% include "includes/module_help.html" with step1="Täglicher Check-in für Stimmung, Energie und Nähe." step2="Das 3-Tage-Barometer zeigt beide Perspektiven." step3="Vorlieben erscheinen als kurze, zufällige Impulse." example="Ein Check-in heute zeigt euch, wie es euch gerade geht – ohne Bewertung und ohne Zugzwang." %}
+    </div>
+
+    {% if next_capsule and capsule_countdown %}
+      <div class="relative overflow-hidden rounded-3xl border border-amber-400/25 bg-gradient-to-br from-amber-400/[0.14] via-orange-400/[0.05] to-rose-400/[0.09] p-5 sm:p-6">
+        <div class="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border border-amber-300/20"></div>
+        <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p class="text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-amber-300">Zeitkapsel wartet</p>
+            <h2 class="mt-1 text-xl font-semibold text-stone-50">Eine Kapsel von {{ next_capsule.author.display_label }}</h2>
+            <p class="mt-1 text-sm text-stone-400">Öffnet am {{ next_capsule.unlock_at|date:"d.m.Y H:i" }}</p>
+          </div>
+          <div class="flex shrink-0 items-end gap-2">
+            <span class="text-4xl font-semibold leading-none text-amber-200">{{ capsule_countdown.days }}</span>
+            <span class="pb-1 text-xs text-stone-400">Tage</span>
+            <span class="text-2xl font-semibold leading-none text-amber-200">{{ capsule_countdown.hours }}</span>
+            <span class="pb-1 text-xs text-stone-400">Std.</span>
+          </div>
+          <a href="{% url 'capsules:index' %}" class="btn-ghost whitespace-nowrap text-sm">Kapsel ansehen</a>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if conductor %}
+      <div class="relative overflow-hidden rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-400/[0.12] via-orange-400/[0.04] to-rose-400/[0.08] p-4 sm:p-5">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p class="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-amber-300">Heute für euch</p>
+            <p class="mt-1 text-lg font-medium text-stone-50">{{ conductor.title }}</p>
+            <p class="mt-1 text-sm text-stone-400">{{ conductor.text }}</p>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <a href="{{ conductor.url }}" class="btn-primary text-sm">{% if conductor.key == "memory" or conductor.key == "review" %}Ansehen{% else %}Öffnen{% endif %}</a>
+            <a href="?dismiss_action=1" class="text-xs text-stone-500 hover:text-stone-300">Später</a>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
     <div class="grid gap-4 sm:grid-cols-2">
-      <div class="app-card-soft p-5">
+      <div id="checkin" class="app-card-soft p-5">
         <div class="flex items-center gap-2">
           <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/20 bg-stone-900 text-xs text-amber-200">
             {% include "includes/avatar.html" with avatar_user=user %}
@@ -116,7 +156,7 @@
           <div class="min-w-0">
             <p class="app-kicker text-[0.6rem] text-amber-300">Was magst du?</p>
             {% if preference_spotlight %}
-              <p class="mt-2 text-lg font-medium leading-snug text-stone-50">„{{ preference_spotlight.phrase }}“</p>
+              <p class="mt-2 text-lg font-medium leading-snug text-stone-50">{{ preference_spotlight.phrase }}</p>
               <p class="mt-1 text-xs text-stone-500">Zufällig aus den Vorlieben deines Gegenübers · {{ preference_spotlight.question.text }}</p>
             {% else %}
               <p class="mt-2 text-sm leading-relaxed text-stone-400">Teile eine kleine Vorliebe. Dein Gegenüber bekommt sie später zufällig hier zu sehen.</p>
@@ -130,7 +170,7 @@
       </div>
     {% endif %}
 
-    <div class="app-card-soft p-5">
+    <div id="wochenrueckblick" class="app-card-soft p-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xs uppercase tracking-widest text-stone-500">Wochenrückblick</h2>
@@ -149,6 +189,7 @@
       </div>
       {% if review %}
         <p class="mt-3 text-sm text-stone-400">{{ review.count }} Check-ins · Stimmung {{ review.averages.mood|floatformat:1|default:"–" }} · Energie {{ review.averages.energy|floatformat:1|default:"–" }} · Nähe {{ review.averages.closeness|floatformat:1|default:"–" }}</p>
+        <a href="{% url 'moments:review' %}" class="mt-3 inline-flex text-xs text-amber-300 hover:text-amber-200">Rückblick öffnen →</a>
       {% endif %}
     </div>
 

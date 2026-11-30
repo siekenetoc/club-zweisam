@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.validators import MaxLengthValidator
 from django.db import models
 
 from apps.core.models import TimestampedModel
@@ -9,6 +10,12 @@ class StaticPage(TimestampedModel):
     title = models.CharField(max_length=160)
     content_html = models.TextField()
     is_published = models.BooleanField(default=True)
+    seo_title = models.CharField(max_length=70, blank=True, validators=[MaxLengthValidator(70)])
+    seo_description = models.CharField(
+        max_length=170, blank=True, validators=[MaxLengthValidator(170)]
+    )
+    og_image = models.CharField(max_length=300, blank=True)
+    is_seo_indexable = models.BooleanField(default=False)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -45,6 +52,7 @@ class PageMedia(TimestampedModel):
 
 
 class LandingSettings(models.Model):
+    updated_at = models.DateTimeField(auto_now=True)
     hero_kicker = models.CharField(max_length=120, default="Privater Raum für zwei")
     hero_title = models.CharField(max_length=160, default="Der Raum steht.")
     hero_text = models.TextField(
@@ -57,6 +65,22 @@ class LandingSettings(models.Model):
     primary_cta_url = models.CharField(max_length=300, default="/clubraum/neu/")
     secondary_cta_label = models.CharField(max_length=60, default="Anmelden")
     secondary_cta_url = models.CharField(max_length=300, default="/anmelden/")
+    seo_title = models.CharField(
+        max_length=70,
+        blank=True,
+        validators=[MaxLengthValidator(70)],
+        default="Club Zweisam – Geschützter Raum für eure Beziehung",
+    )
+    seo_description = models.CharField(
+        max_length=170,
+        blank=True,
+        validators=[MaxLengthValidator(170)],
+        default=(
+            "Club Zweisam begleitet Paare durch Alltag, Nähe und schwierige "
+            "Gespräche – mit Consent, Diskretion und optionaler Begleitung."
+        ),
+    )
+    og_image = models.CharField(max_length=300, default="brand/og-default.png")
 
     class Meta:
         verbose_name = "Landing-Einstellungen"

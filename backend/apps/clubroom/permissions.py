@@ -12,14 +12,16 @@ MODULES = (
     "gallery",
     "insights",
     "moments",
+    "preferences",
+    "capsules",
 )
 
 MODULE_LABELS = {
     "lounge": "Lounge",
     "roulette": "Séparée",
-    "vitrine": "Vitrine",
-    "wishes": "Concierge",
-    "playbook": "Playbook",
+    "vitrine": "Gemeinsamkeiten",
+    "wishes": "Wünsche",
+    "playbook": "Spielraum",
     "feed": "Logbuch",
     "deep_talk": "Deep Talk",
     "points": "Punkte",
@@ -28,6 +30,8 @@ MODULE_LABELS = {
     "gallery": "Galerie",
     "insights": "Erkenntnisse",
     "moments": "Momente",
+    "preferences": "Vorlieben",
+    "capsules": "Zeitkapseln",
 }
 
 OWNER = "owner"
@@ -50,6 +54,8 @@ INVITABLE_ROLES = (OWNER, MODERATOR, ADVISOR, MEDIATOR, GUEST)
 INVITABLE_ROLE_CHOICES = tuple(
     (value, label) for value, label in ROLE_CHOICES if value in INVITABLE_ROLES
 )
+
+MODULE_CHOICES = tuple((module, MODULE_LABELS[module]) for module in MODULES)
 
 ROLE_PERMISSIONS = {
     OWNER: {module: True for module in MODULES},

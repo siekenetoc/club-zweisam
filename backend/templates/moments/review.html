@@ -1,0 +1,50 @@
+{% extends "base_module.html" %}
+{% block title %}Wochenrückblick – Club Zweisam{% endblock %}
+{% block module_kicker %}Wochenrückblick{% endblock %}
+{% block module_title %}Was in dieser Woche geblieben ist.{% endblock %}
+{% block module_title_mobile %}Rückblick{% endblock %}
+{% block module_intro %}Ein gemeinsames Museum aus den letzten sieben Tagen – ohne Geheiminhalte, Grenzen oder nicht freigegebene Antworten.{% endblock %}
+{% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V9.5L12 4l8 5.5V19M8 19v-5h8v5"/></svg>{% endblock %}
+{% block module_action %}<a href="{% url 'moments:index' %}" class="btn-ghost">Zu den Momenten</a>{% endblock %}
+{% block module_content %}
+  {% if not opt_in %}
+    <div class="app-card-soft p-6 text-sm text-stone-400">
+      <p>Der Wochenrückblick ist nur für dich sichtbar und benötigt dein Opt-in.</p>
+      <a href="{% url 'lounge:index' %}#wochenrueckblick" class="btn-primary mt-4">In der Lounge aktivieren</a>
+    </div>
+  {% else %}
+    <div class="space-y-5">
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="app-card-soft p-4"><p class="text-xs uppercase tracking-widest text-stone-500">Check-ins</p><p class="mt-2 text-2xl font-semibold text-stone-50">{{ museum.check_in_count }}</p><p class="text-xs text-stone-500">Stimmung Ø Stimmung Ø {{ museum.check_in_averages.mood|floatformat:1|default:"–" }} · Energie Ø {{ museum.check_in_averages.energy|floatformat:1|default:"–" }} · Nähe Ø {{ museum.check_in_averages.closeness|floatformat:1|default:"–" }}</p></div>
+        <div class="app-card-soft p-4"><p class="text-xs uppercase tracking-widest text-stone-500">Nachrichten</p><p class="mt-2 text-2xl font-semibold text-stone-50">{{ museum.messages_count }}</p><p class="text-xs text-stone-500">nur als Zahl, ohne Inhalt</p></div>
+        <div class="app-card-soft p-4"><p class="text-xs uppercase tracking-widest text-stone-500">Momente</p><p class="mt-2 text-2xl font-semibold text-stone-50">{{ museum.daily_answers }}</p><p class="text-xs text-stone-500">Tagesantworten</p></div>
+      </div>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <section class="app-card-soft p-5">
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Gemeinsamkeiten</h2>
+          {% for item in museum.communalities %}<p class="mt-3 text-sm text-stone-200">{{ item.question }}</p><p class="text-xs text-stone-500">{{ item.category }}</p>{% empty %}<p class="mt-2 text-sm text-stone-500">Keine neuen freigegebenen Matches.</p>{% endfor %}
+        </section>
+        <section class="app-card-soft p-5">
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Abgeschlossene Ideen</h2>
+          {% for run in museum.challenges %}<p class="mt-3 text-sm text-stone-200">{{ run.challenge.title }}</p><p class="text-xs text-stone-500">{{ run.completed_at|date:"d.m.Y" }}</p>{% empty %}<p class="mt-2 text-sm text-stone-500">Keine abgeschlossene Challenge.</p>{% endfor %}
+        </section>
+        <section class="app-card-soft p-5">
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Geöffnete Kapseln</h2>
+          {% for capsule in museum.capsules %}<p class="mt-3 text-sm text-stone-200">Von {{ capsule.author.display_label }}</p><p class="text-xs text-stone-500">{{ capsule.opened_at|date:"d.m.Y H:i" }}</p>{% empty %}<p class="mt-2 text-sm text-stone-500">Keine Kapsel geöffnet.</p>{% endfor %}
+        </section>
+        <section class="app-card-soft p-5">
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Vergangene Pitches</h2>
+          {% for pitch in museum.pitches %}<p class="mt-3 text-sm text-stone-200">{{ pitch.title }}</p><p class="text-xs text-stone-500">{{ pitch.start_at|date:"d.m.Y H:i" }}</p>{% empty %}<p class="mt-2 text-sm text-stone-500">Kein Pitch in dieser Woche.</p>{% endfor %}
+        </section>
+      </div>
+
+      {% if museum.gallery %}
+        <section class="app-card-soft p-5">
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Bilder aus eurem Museum</h2>
+          <div class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">{% for image in museum.gallery %}<a href="{% url 'gallery:image' image.pk %}" target="_blank"><img src="{% url 'gallery:thumb' image.pk %}" alt="" class="aspect-square w-full rounded-xl object-cover" /></a>{% endfor %}</div>
+        </section>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

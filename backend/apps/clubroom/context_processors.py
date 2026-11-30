@@ -1,4 +1,4 @@
-from apps.clubroom.permissions import OWNER
+from apps.clubroom.permissions import GUEST, OWNER
 from apps.clubroom.services import active_membership_for
 from apps.core.permissions import is_platform_admin
 from apps.crisis.services import active_crisis_session
@@ -54,8 +54,8 @@ def navigation(request):
         ),
         "nav_preferences_available": (
             membership is not None
-            and membership.role == OWNER
-            and membership.has_module_access("lounge")
+            and membership.role != GUEST
+            and membership.has_module_access("preferences")
         ),
         "nav_crisis_session": crisis_session,
     }

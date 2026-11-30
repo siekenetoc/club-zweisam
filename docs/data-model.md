@@ -53,12 +53,32 @@
   - `released_at` – erst nach beidseitiger Freigabe sichtbar
 - `DeckOptIn`
   - `clubroom`, `deck`, `user` (nur für `requires_opt_in`-Decks, z. B. Deck D)
+- `SecretDeal`
+  - `round`, `proposed_by`, `offered_answer`, `requested_answer`
+  - `status` (proposed/revealed/declined/expired/cancelled)
+  - `expires_at` (48 h), `responded_by/at`, `revealed_at`
+  - höchstens ein offener Deal pro Runde; Antworten werden während
+    `proposed`/`revealed` gesperrt
 
 ### vitrine
 - `Commonality`
   - `clubroom`, `source_type` (match/wish/challenge/reward)
-  - `source_id`, `category`, `created_at`
-  - nur aus **beidseitig freigegebenen** Quellen erzeugt
+  - `source_id`, `category`, `answer_a`, `answer_b`, `created_at`
+  - nur aus **beidseitig freigegebenen** Quellen erzeugt; Antwortwerte werden
+    für die Anzeige nach der Freigabe gespeichert
+
+### capsules
+- `TimeCapsule`
+  - `clubroom`, `author`, `recipient`, `kind` (letter/note/question)
+  - `content: EncryptedTextField`, `reason: EncryptedTextField`
+  - `unlock_at`, `opened_at`, `revoked_at`
+  - Sichtbarkeit: Empfänger sieht nur versiegelte Metadaten bis zum Datum;
+    Inhalt erst nach dem Öffnen.
+
+### moments
+- `SyncPrompt`: `text`, `option_a`, `option_b`, `is_active` (Seed, 30 Karten)
+- `DailyChoice`: `clubroom`, `user`, `date`, `prompt`, `choice` (a/b),
+  eindeutig pro Clubraum/Nutzer/Tag
 
 ### wishes
 - `Wish` (AuditedModel)
@@ -85,6 +105,9 @@
   - `aborted_at`, `aborted_by` (Abbruch durch eine Person, sofort wirksam)
 - `PlaybookOptIn`
   - `clubroom`, `user` (Opt-in für Stufe 3, beidseitig erforderlich)
+- `SecretMission` (Flüsterpost)
+  - `clubroom`, `created_by`, `assigned_to`, `text` verschlüsselt
+  - `status` (pending/accepted/declined/completed), `responded_at`, `completed_at`
 
 ### feed
 - `FeedEvent`
@@ -153,12 +176,23 @@
   - `page` (FK), `file` (Bild), `alt_text`, `created_at`
   - Bearbeitung nur Super-Admin oder Gruppe „Plattform-Admin"
 
+### calendar
+- `AdventCalendar` / `AdventDoor`
+  - Kalender mit 7/24 Türchen, Startdatum, verschlüsseltem Türinhalt
+  - Tür nur ab `start_date + day - 1`; Öffnung durch Owner wird geteilt
+- `CalendarEntry.category` (date/abenteuer/ritual/alltag/erholung)
+- `DateNight.category`, `DateNight.calendar_entry` (verknüpfter Kalendereintrag)
+- `next_pitch`/`countdown_for` in `apps.calendar.services`
+- `ChallengePlan` erzeugt beim Annehmen einen Kalendereintrag
+
 ### lounge
 - `CheckIn`
   - `clubroom`, `user`, `date`, `mood`, `energy`, `closeness` (je 1–5)
   - eindeutig pro Nutzer, Clubraum und Tag
 - `WeeklyReviewOptIn`
   - `clubroom`, `user` (Opt-in für persönlichen Wochenrückblick)
+- Konduktor `next_action`: reine Lese-Logik ohne eigenes Modell; Session-Flag
+  blendet die Karte für den Tag aus.
 
 ### core
 - `EncryptedTextField` – Feld-Mixin
@@ -168,6 +202,11 @@
 ## Lösch- und Aufbewahrungsregeln
 - `SecretAnswer`: Inhalt gelöscht beim Rundenende, spätestens nach 30 Tagen.
   `Match` bleibt mit Ergebnis und Freigabe-Flags erhalten.
+- `Commonality`: speichert die freigegebenen Antwortwerte für die Anzeige;
+  keine Geheiminhalte.
+- `TimeCapsule`: Inhalt bleibt bis zur Öffnung/Widerruf/Löschung; Autor und
+  Empfänger können nach Öffnung löschen.
+- `SecretDeal`: nur technische Metadaten; Antworten bleiben in `SecretAnswer`.
 - `Match(result=none)`: nach 30 Tagen gelöscht (`roulette_purge`).
 - `Match`: bleibt (Ergebnis), Antworten weg.
 - `Wish(rejected)`: nach 90 Tagen Inhalte gelöscht, Metadaten bleiben.

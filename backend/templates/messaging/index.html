@@ -49,7 +49,10 @@
                 <div class="relative rounded-2xl px-3.5 py-2.5 shadow-sm {% if message.sender_id == user.id %}rounded-br-md bg-gradient-to-br from-amber-300 via-amber-400 to-orange-400 text-stone-950{% else %}rounded-bl-md border border-white/10 bg-white/[0.055] text-stone-100{% endif %}">
                   {% if message.sender_id != user.id %}<p class="mb-0.5 text-[0.68rem] font-semibold text-amber-300">{{ message.sender.display_label }}</p>{% endif %}
                   {% if message.kind == "quick" %}
-                    <p class="text-[0.95rem] font-medium">{{ message.quick_label }}</p>
+                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/10" title="{{ message.quick_label }}" aria-label="{{ message.quick_label }}">
+                      {% include "messaging/_quick_icon.html" with key=message.quick_key %}
+                      <span class="sr-only">{{ message.quick_label }}</span>
+                    </span>
                   {% else %}
                     <p class="whitespace-pre-line text-sm leading-relaxed">{{ message.body }}</p>
                   {% endif %}
@@ -110,8 +113,10 @@
               {% csrf_token %}
               <input type="hidden" name="quick_key" value="{{ key }}" />
               <button type="submit" class="flex w-full items-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] px-3 py-3 text-left text-sm text-stone-300 transition hover:border-amber-400/40 hover:bg-amber-400/[0.06] hover:text-amber-200">
-                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/></svg>
-                {{ label }}
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.04] text-amber-300">
+                  {% include "messaging/_quick_icon.html" with key=key %}
+                </span>
+                <span class="min-w-0">{{ label }}</span>
               </button>
             </form>
           {% endfor %}

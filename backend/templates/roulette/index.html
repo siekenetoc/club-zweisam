@@ -8,9 +8,10 @@
 {% block module_intro_mobile %}Geheime Antworten, vorgegebene Antworten, serverseitiger Match. Antworten bleiben verborgen, bis beide freigeben.{% endblock %}
 {% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path stroke-linecap="round" d="M12 4v3M20 12h-3M12 20v-3M4 12h3"/></svg>{% endblock %}
 {% block module_icon_mobile %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path stroke-linecap="round" d="M12 4v3M20 12h-3M12 20v-3M4 12h3"/></svg>{% endblock %}
-{% block module_action %}<a href="{% url 'vitrine:index' %}" class="btn-ghost">Zur Vitrine</a>{% endblock %}
-{% block module_action_mobile %}<a href="{% url 'vitrine:index' %}" class="btn-ghost mt-4">Zur Vitrine</a>{% endblock %}
+{% block module_action %}<a href="{% url 'vitrine:index' %}" class="btn-ghost">Zu den Gemeinsamkeiten</a>{% endblock %}
+{% block module_action_mobile %}<a href="{% url 'vitrine:index' %}" class="btn-ghost mt-4">Zu den Gemeinsamkeiten</a>{% endblock %}
 
+{% block module_help %}{% include "includes/module_help.html" with step1="Deck wählen und eine Runde starten." step2="Beide beantworten jede Frage für sich." step3="Erst wenn beide freigeben, seht ihr die Schnittmenge." example="Ihr beantwortet beide „Nähe durch Gespräche“ mit Ja und gebt frei – die Frage erscheint in den Gemeinsamkeiten." %}{% endblock %}
 {% block module_content %}
   <div class="space-y-8">
     {% if active_round %}
@@ -20,6 +21,8 @@
         <p class="text-sm text-stone-400">Gestartet von {{ active_round.started_by.username }} am {{ active_round.started_at|date:"d.m.Y H:i" }}</p>
       </a>
     {% endif %}
+
+    {% include "includes/proposals.html" %}
 
     <div class="space-y-4">
       <h2 class="text-xs uppercase tracking-widest text-stone-500">Decks</h2>

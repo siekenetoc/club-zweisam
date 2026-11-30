@@ -12,7 +12,8 @@ from django.views.decorators.http import require_POST
 
 from apps.calendar.forms import CalendarEntryForm
 from apps.calendar.ics import build_ics
-from apps.calendar.models import CalendarEntry, CalendarFeedToken
+from apps.calendar.models import CATEGORY_CHOICES, CalendarEntry, CalendarFeedToken
+from apps.calendar.services import countdown_for, next_pitch
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
 
@@ -82,7 +83,12 @@ def index(request):
         entries = CalendarEntry.objects.filter(
             clubroom=clubroom, start_at__gte=first, start_at__lte=last
         )
+    category = request.GET.get("kategorie", "")
+    if category in {value for value, _ in CATEGORY_CHOICES}:
+        entries = entries.filter(category=category)
     entries = entries.select_related("created_by")
+    pitch = next_pitch(clubroom)
+    pitch_countdown = countdown_for(pitch.start_at) if pitch else None
 
     initial = {}
     if request.GET.get("datum"):
@@ -165,6 +171,10 @@ def index(request):
             "next_date": next_date,
             "feed_token": token,
             "feed_raw": request.session.pop("calendar_feed_raw", ""),
+            "pitch": pitch,
+            "pitch_countdown": pitch_countdown,
+            "category": category,
+            "categories": CATEGORY_CHOICES,
         },
     )
 
@@ -225,3 +235,58 @@ def feed(request, token):
     response["Content-Disposition"] = 'inline; filename="club-zweisam.ics"'
     response["Cache-Control"] = "no-store"
     return response
+
+
+@login_required
+def advent_calendars(request):
+    membership = _owner(request)
+    from apps.calendar.forms import AdventCalendarForm
+    from apps.calendar.models import AdventCalendar
+    from apps.calendar.services import create_advent_calendar
+
+    form = AdventCalendarForm()
+    if request.method == "POST":
+        form = AdventCalendarForm(request.POST)
+        if form.is_valid():
+            try:
+                create_advent_calendar(
+                    clubroom=membership.clubroom,
+                    user=request.user,
+                    title=form.cleaned_data["title"],
+                    start_date=form.cleaned_data["start_date"],
+                    length=int(form.cleaned_data["length"]),
+                )
+            except ValueError as exc:
+                messages.error(request, str(exc))
+            else:
+                messages.success(request, "Adventskalender angelegt.")
+                return redirect("calendar:advent")
+    return render(
+        request,
+        "calendar/advent.html",
+        {
+            "clubroom": membership.clubroom,
+            "form": form,
+            "calendars": AdventCalendar.objects.filter(
+                clubroom=membership.clubroom
+            ).prefetch_related("doors"),
+            "today": timezone.localdate(),
+        },
+    )
+
+
+@login_required
+@require_POST
+def open_advent_door(request, pk):
+    membership = _owner(request)
+    from apps.calendar.models import AdventDoor
+
+    door = get_object_or_404(AdventDoor, pk=pk, calendar__clubroom=membership.clubroom)
+    if not door.is_available():
+        messages.error(request, "Dieses Türchen öffnet sich erst an seinem Tag.")
+    elif door.opened_at is None:
+        door.opened_at = timezone.now()
+        door.opened_by = request.user
+        door.save(update_fields=["opened_at", "opened_by", "updated_at"])
+        messages.success(request, "Türchen geöffnet.")
+    return redirect("calendar:advent")

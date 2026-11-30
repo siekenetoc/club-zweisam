@@ -1,9 +1,9 @@
 {% extends "base_module.html" %}
 
-{% block title %}Concierge – Club Zweisam{% endblock %}
-{% block module_kicker %}Concierge{% endblock %}
-{% block module_title %}Concierge{% endblock %}
-{% block module_title_mobile %}Concierge{% endblock %}
+{% block title %}Wünsche – Club Zweisam{% endblock %}
+{% block module_kicker %}Wünsche{% endblock %}
+{% block module_title %}Wünsche{% endblock %}
+{% block module_title_mobile %}Wünsche{% endblock %}
 {% block module_intro %}Wünsche werden gestellt, beantwortet und erst nach beidseitiger Bestätigung als erfüllt geführt. Ablehnung ist neutral.{% endblock %}
 {% block module_intro_mobile %}Wünsche werden gestellt, beantwortet und erst nach beidseitiger Bestätigung als erfüllt geführt. Ablehnung ist neutral.{% endblock %}
 {% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/></svg>{% endblock %}
@@ -11,6 +11,7 @@
 {% block module_action %}<a href="{% url 'wishes:create' %}" class="btn-primary">Wunsch stellen</a>{% endblock %}
 {% block module_action_mobile %}<a href="{% url 'wishes:create' %}" class="btn-primary mt-4">Wunsch stellen</a>{% endblock %}
 
+{% block module_help %}{% include "includes/module_help.html" with step1="Einen Wunsch als Einladung formulieren." step2="Das Gegenüber antwortet mit Annahme, Alternative, Später oder Ablehnung." step3="Eine Grenze bleibt immer respektiert." example="„Ich wünsche mir einen Abend ohne Plan.“ – Dein Gegenüber kann annehmen oder eine Alternative vorschlagen." %}{% endblock %}
 {% block module_content %}
   <div class="space-y-8">
     <div class="space-y-3">

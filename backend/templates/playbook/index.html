@@ -1,16 +1,17 @@
 {% extends "base_module.html" %}
 
-{% block title %}Playbook – Club Zweisam{% endblock %}
-{% block module_kicker %}Playbook{% endblock %}
-{% block module_title %}Playbook{% endblock %}
-{% block module_title_mobile %}Playbook{% endblock %}
-{% block module_intro %}Challenges für Nähe und Neugier. Jede Person kann jederzeit abbrechen. Stufe 3 nur mit Opt-in beider Hauptmitglieder.{% endblock %}
+{% block title %}Spielraum – Club Zweisam{% endblock %}
+{% block module_kicker %}Spielraum{% endblock %}
+{% block module_title %}Spielraum{% endblock %}
+{% block module_title_mobile %}Spielraum{% endblock %}
+{% block module_intro %}Ideen für Nähe und Neugier – spontan oder als gemeinsamer Termin. Jede Person kann jederzeit abbrechen. Stufe 3 nur mit Opt-in beider Hauptmitglieder.{% endblock %}
 {% block module_intro_mobile %}Challenges für Nähe und Neugier. Jede Person kann jederzeit abbrechen. Stufe 3 nur mit Opt-in beider Hauptmitglieder.{% endblock %}
 {% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 4.5 19 12 5 19.5V4.5Z"/></svg>{% endblock %}
 {% block module_icon_mobile %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 4.5 19 12 5 19.5V4.5Z"/></svg>{% endblock %}
-{% block module_action %}<span class="chip">Heute {{ daily_count }}/{{ daily_limit }} Challenges</span>{% endblock %}
-{% block module_action_mobile %}<span class="chip mt-4">Heute {{ daily_count }}/{{ daily_limit }} Challenges</span>{% endblock %}
+{% block module_action %}<div class="flex flex-wrap items-center gap-2"><a href="{% url 'playbook:missions' %}" class="btn-ghost">Flüsterpost</a><span class="chip">Heute {{ daily_count }}/{{ daily_limit }} Challenges</span></div>{% endblock %}
+{% block module_action_mobile %}<div class="mt-4 flex flex-wrap items-center gap-2"><a href="{% url 'playbook:missions' %}" class="btn-ghost">Flüsterpost</a><span class="chip">Heute {{ daily_count }}/{{ daily_limit }} Challenges</span></div>{% endblock %}
 
+{% block module_help %}{% include "includes/module_help.html" with step1="Eine Idee auswählen." step2="Termin vorschlagen oder sofort starten." step3="Gemeinsam durchführen und beidseitig bestätigen." example="„20 Minuten ohne Handy“ planen – nach der Annahme steht der Termin im Kalender." %}{% endblock %}
 {% block module_content %}
   <div class="space-y-8">
     <div class="app-card-soft p-5">
@@ -47,6 +48,43 @@
       </a>
     {% endif %}
 
+    {% if is_owner %}
+      <section class="space-y-3">
+        <div>
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Geplante Termine</h2>
+          <p class="mt-1 text-sm text-stone-400">Für euer gemeinsames Treffen. Nach der Annahme steht der Termin im Kalender.</p>
+        </div>
+        <div class="space-y-2">
+          {% for plan in plans %}
+            <article class="app-card-soft p-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-stone-100">{{ plan.challenge.title }}</p>
+                  <p class="mt-1 text-xs text-stone-500">{{ plan.scheduled_for|date:"d.m.Y H:i" }} · {{ plan.challenge.duration_min }} Min. · vorgeschlagen von {{ plan.proposed_by.display_label }}</p>
+                </div>
+                <span class="chip">{{ plan.get_status_display }}</span>
+              </div>
+              {% if plan.status == 'pending' and plan.proposed_by_id != user.id %}
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <form method="post" action="{% url 'playbook:respond_plan' plan.pk 'accept' %}">{% csrf_token %}<button type="submit" class="rounded-md border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-200">Annehmen</button></form>
+                  <form method="post" action="{% url 'playbook:respond_plan' plan.pk 'decline' %}">{% csrf_token %}<button type="submit" class="rounded-md border border-rose-400/30 bg-rose-400/10 px-3 py-1.5 text-xs text-rose-200">Ablehnen</button></form>
+                </div>
+              {% elif plan.status == 'accepted' %}
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <form method="post" action="{% url 'playbook:start_plan' plan.pk %}">{% csrf_token %}<button type="submit" class="rounded-md bg-amber-500 px-3 py-1.5 text-xs font-medium text-stone-950">Jetzt starten</button></form>
+                  <form method="post" action="{% url 'playbook:cancel_plan' plan.pk %}">{% csrf_token %}<button type="submit" class="rounded-md border border-white/15 px-3 py-1.5 text-xs text-stone-300">Absagen</button></form>
+                </div>
+              {% elif plan.status == 'pending' %}
+                <form method="post" action="{% url 'playbook:cancel_plan' plan.pk %}" class="mt-3">{% csrf_token %}<button type="submit" class="rounded-md border border-white/15 px-3 py-1.5 text-xs text-stone-300">Vorschlag zurückziehen</button></form>
+              {% endif %}
+            </article>
+          {% empty %}
+            <p class="rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-stone-500">Noch kein Termin geplant.</p>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
     <div class="space-y-6">
       {% for category in categories %}
         <div class="space-y-3">
@@ -67,9 +105,19 @@
                     {% elif daily_count >= daily_limit %}
                       <button type="submit" disabled class="w-full cursor-not-allowed rounded-md bg-stone-800 px-3 py-2 text-sm text-stone-500">Tages-Deckel erreicht</button>
                     {% else %}
-                      <button type="submit" class="w-full rounded-md bg-amber-500 px-3 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Starten</button>
+                      <button type="submit" class="w-full rounded-md bg-amber-500 px-3 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Sofort starten</button>
                     {% endif %}
                   </form>
+                {% endif %}
+                {% if is_owner %}
+                  <details class="rounded-xl border border-white/10 bg-black/20">
+                    <summary class="cursor-pointer list-none px-3 py-2 text-xs text-stone-400 [&::-webkit-details-marker]:hidden">Termin vorschlagen</summary>
+                    <form method="post" action="{% url 'playbook:plan' challenge.pk %}" class="space-y-2 border-t border-white/10 p-3">
+                      {% csrf_token %}
+                      <input type="datetime-local" name="scheduled_for" required class="w-full rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-stone-100 focus:border-amber-500 focus:outline-none" />
+                      <button type="submit" class="w-full rounded-md border border-amber-400/30 px-3 py-1.5 text-xs text-amber-200 hover:bg-amber-400/10">Termin anfragen</button>
+                    </form>
+                  </details>
                 {% endif %}
               </div>
             {% endfor %}

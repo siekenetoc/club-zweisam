@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from apps.accounts.models import User
+from apps.calendar.models import CalendarEntry
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import GUEST, OWNER
 from apps.clubroom.services import create_clubroom
@@ -11,9 +12,12 @@ from apps.playbook.services import (
     abort_run,
     active_run_for,
     both_owners_opted_in_stage3,
+    complete_mission,
     confirm_run,
+    create_mission,
     daily_run_count,
     opt_in_stage3,
+    respond_mission,
     revoke_opt_in_stage3,
     start_challenge,
 )
@@ -143,3 +147,51 @@ def test_pages_render_for_owner(client):
     response = client.get(reverse("playbook:run", kwargs={"pk": run.pk}))
     assert response.status_code == 200
     assert "challengeTimer" in response.content.decode()
+
+
+def test_plan_requires_acceptance_and_creates_calendar_entry():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.playbook.services import propose_plan, respond_plan, start_planned
+
+    clubroom, anna, bea = make_room()
+    scheduled = timezone.now() + timedelta(days=2)
+    plan = propose_plan(
+        clubroom=clubroom, challenge=challenge(stage=1), user=anna, scheduled_for=scheduled
+    )
+    assert plan.status == "pending"
+    with pytest.raises(ValidationError):
+        start_planned(plan=plan, user=anna)
+
+    respond_plan(plan=plan, user=bea, accept=True)
+    plan.refresh_from_db()
+    assert plan.status == "accepted"
+    assert plan.calendar_entry is not None
+    assert CalendarEntry.objects.filter(pk=plan.calendar_entry_id).exists()
+
+    with pytest.raises(ValidationError):
+        start_planned(plan=plan, user=anna)
+
+    plan.scheduled_for = timezone.now() - timedelta(minutes=1)
+    plan.save(update_fields=["scheduled_for"])
+    run = start_planned(plan=plan, user=anna)
+    plan.refresh_from_db()
+    assert run.is_active
+    assert plan.status == "started"
+    assert plan.run == run
+
+
+def test_secret_mission_accept_and_complete():
+    clubroom, anna, bea = make_room()
+    mission = create_mission(
+        clubroom=clubroom, creator=anna, text="Sag mir drei Dinge, die du an mir magst."
+    )
+    assert mission.status == "pending"
+    respond_mission(mission=mission, user=bea, accept=True)
+    mission.refresh_from_db()
+    assert mission.status == "accepted"
+    complete_mission(mission=mission, user=bea)
+    mission.refresh_from_db()
+    assert mission.status == "completed"

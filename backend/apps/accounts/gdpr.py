@@ -1,20 +1,24 @@
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.admin_panel.models import BreakGlassRequest
+from apps.capsules.models import TimeCapsule
 from apps.clubroom.models import Membership
 from apps.core.audit import AuditEntry
+from apps.deep_talk.models import TalkNote
 from apps.feed.models import (
     Notification,
     NotificationSubscription,
     PersonalNotificationChannel,
 )
 from apps.lounge.models import CheckIn, WeeklyReviewOptIn
-from apps.playbook.models import PlaybookOptIn
+from apps.moments.models import DailyChoice
+from apps.playbook.models import PlaybookOptIn, SecretMission
 from apps.points.models import Ledger, Redemption
 from apps.preferences.models import PreferenceAnswer
-from apps.roulette.models import DeckOptIn
+from apps.roulette.models import DeckOptIn, SecretDeal
 from apps.wishes.models import Wish, WishResponse
 
 
@@ -167,6 +171,58 @@ def export_user_data(user) -> dict:
             }
             for answer in PreferenceAnswer.objects.filter(user=user).select_related("question")
         ],
+        "talk_notes": [
+            {
+                "session": note.session_id,
+                "text": note.text,
+                "created_at": note.created_at,
+            }
+            for note in TalkNote.objects.filter(author=user)
+        ],
+        "time_capsules": [
+            {
+                "author": capsule.author.username,
+                "recipient": capsule.recipient.username,
+                "kind": capsule.kind,
+                "content": capsule.content,
+                "reason": capsule.reason,
+                "unlock_at": capsule.unlock_at,
+                "opened_at": capsule.opened_at,
+                "revoked_at": capsule.revoked_at,
+            }
+            for capsule in TimeCapsule.objects.filter(
+                Q(author=user) | Q(recipient=user)
+            ).select_related("author", "recipient")
+        ],
+        "daily_choices": [
+            {
+                "date": choice.date,
+                "prompt": choice.prompt.text,
+                "choice": choice.choice,
+            }
+            for choice in DailyChoice.objects.filter(user=user).select_related("prompt")
+        ],
+        "secret_missions": [
+            {
+                "created_by": mission.created_by.username,
+                "assigned_to": mission.assigned_to.username,
+                "text": mission.text,
+                "status": mission.status,
+                "created_at": mission.created_at,
+            }
+            for mission in SecretMission.objects.filter(
+                Q(created_by=user) | Q(assigned_to=user)
+            ).select_related("created_by", "assigned_to")
+        ],
+        "secret_deals": [
+            {
+                "round": deal.round_id,
+                "status": deal.status,
+                "created_at": deal.created_at,
+                "expires_at": deal.expires_at,
+            }
+            for deal in SecretDeal.objects.filter(proposed_by=user)
+        ],
         "break_glass_requests": [
             {
                 "target_type": request.target_type,
@@ -194,6 +250,11 @@ def delete_user_data(user) -> dict:
     NotificationSubscription.objects.filter(user=user).delete()
     PersonalNotificationChannel.objects.filter(user=user).delete()
     PreferenceAnswer.objects.filter(user=user).delete()
+    TalkNote.objects.filter(author=user).delete()
+    TimeCapsule.objects.filter(Q(author=user) | Q(recipient=user)).delete()
+    DailyChoice.objects.filter(user=user).delete()
+    SecretMission.objects.filter(Q(created_by=user) | Q(assigned_to=user)).delete()
+    SecretDeal.objects.filter(proposed_by=user).delete()
     Ledger.objects.filter(owner=user).delete()
     Redemption.objects.filter(requested_by=user).delete()
     DeckOptIn.objects.filter(user=user).delete()

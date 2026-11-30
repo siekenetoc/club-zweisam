@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from apps.roulette.models import Deck, Question
+from apps.roulette.models import Deck, Question, SecretDeal
 
 
 @admin.register(Deck)
@@ -20,3 +20,26 @@ class QuestionAdmin(admin.ModelAdmin):
     @admin.display(description="Frage")
     def short_text(self, obj):
         return obj.text[:80]
+
+
+@admin.register(SecretDeal)
+class SecretDealAdmin(admin.ModelAdmin):
+    list_display = ("id", "round", "status", "expires_at", "revealed_at")
+    list_filter = ("status",)
+    readonly_fields = (
+        "round",
+        "proposed_by",
+        "offered_answer",
+        "requested_answer",
+        "status",
+        "responded_by",
+        "responded_at",
+        "revealed_at",
+        "expires_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

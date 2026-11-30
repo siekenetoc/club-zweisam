@@ -40,14 +40,63 @@
               <form method="post" action="{% url 'deep_talk:toggle_prompt' session.pk prompt.pk %}">
                 {% csrf_token %}
                 <button type="submit" class="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-300 hover:border-amber-500 hover:text-amber-400">
-                  {% if prompt.answered %}Wieder öffnen{% else %}Besprochen{% endif %}
+                  {% if prompt.answered %}Wieder öffnen{% else %}Erledigt{% endif %}
                 </button>
               </form>
             {% else %}
-              <span class="text-xs text-stone-500">{% if prompt.answered %}besprochen{% else %}offen{% endif %}</span>
+              <span class="text-xs text-stone-500">{% if prompt.answered %}erledigt{% else %}offen{% endif %}</span>
             {% endif %}
           </div>
         {% endfor %}
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Protokoll</h2>
+          <p class="mt-1 text-sm text-stone-400">Kurze Stichworte für euch. Sichtbar für alle mit Deep-Talk-Zugriff.</p>
+        </div>
+      </div>
+      <div class="app-card-soft p-4 sm:p-5">
+        {% if can_write_notes %}
+          <form method="post" action="{% url 'deep_talk:note_add' session.pk %}" class="space-y-2">
+            {% csrf_token %}
+            <textarea name="text" rows="2" maxlength="500" placeholder="Stichwort oder Satz, der bleiben soll …" class="w-full rounded-xl border border-white/10 bg-stone-950/50 px-3 py-2 text-sm text-stone-100 placeholder:text-stone-600 focus:border-amber-400/50 focus:outline-none"></textarea>
+            <button type="submit" class="rounded-md bg-amber-500 px-3 py-1.5 text-xs font-medium text-stone-950 hover:bg-amber-400">Notiz speichern</button>
+          </form>
+        {% else %}
+          <p class="text-xs text-stone-500">{% if session.is_active %}In der Pause sind Notizen gesperrt.{% else %}Die Sitzung ist beendet; das Protokoll ist schreibgeschützt.{% endif %}</p>
+        {% endif %}
+
+        <div class="mt-4 space-y-2">
+          {% for note in notes %}
+            <article class="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <p class="whitespace-pre-line text-sm text-stone-200">{{ note.text }}</p>
+                {% if can_write_notes and note.author_id == user.id %}
+                  <form method="post" action="{% url 'deep_talk:note_delete' session.pk note.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="text-[0.65rem] text-stone-500 hover:text-rose-300">Löschen</button>
+                  </form>
+                {% endif %}
+              </div>
+              <p class="mt-1 text-[0.65rem] text-stone-600">{{ note.author.display_label }} · {{ note.created_at|date:"H:i" }}</p>
+              {% if can_write_notes and note.author_id == user.id %}
+                <details class="mt-1">
+                  <summary class="cursor-pointer text-[0.65rem] text-amber-300/80">Bearbeiten</summary>
+                  <form method="post" action="{% url 'deep_talk:note_update' session.pk note.pk %}" class="mt-2 space-y-1.5">
+                    {% csrf_token %}
+                    <textarea name="text" rows="2" maxlength="500" class="w-full rounded-lg border border-white/10 bg-stone-950/50 px-2.5 py-1.5 text-xs text-stone-100 focus:border-amber-400/50 focus:outline-none">{{ note.text }}</textarea>
+                    <button type="submit" class="rounded-md border border-white/15 px-2.5 py-1 text-[0.65rem] text-stone-300 hover:border-amber-400/40">Aktualisieren</button>
+                  </form>
+                </details>
+              {% endif %}
+            </article>
+          {% empty %}
+            <p class="text-xs text-stone-500">Noch keine Notizen.</p>
+          {% endfor %}
+        </div>
       </div>
     </div>
 

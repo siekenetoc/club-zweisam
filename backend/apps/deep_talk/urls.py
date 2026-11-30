@@ -12,4 +12,7 @@ urlpatterns = [
     path("<int:pk>/timeout/", views.timeout, name="timeout"),
     path("<int:pk>/weiter/", views.resume, name="resume"),
     path("<int:pk>/beenden/", views.end, name="end"),
+    path("<int:pk>/notiz/", views.add_note_view, name="note_add"),
+    path("<int:pk>/notiz/<int:note_id>/bearbeiten/", views.update_note_view, name="note_update"),
+    path("<int:pk>/notiz/<int:note_id>/loeschen/", views.delete_note_view, name="note_delete"),
 ]

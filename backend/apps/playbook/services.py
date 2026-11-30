@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -10,6 +12,10 @@ from apps.feed.models import (
     EVENT_CHALLENGE_ABORTED,
     EVENT_CHALLENGE_COMPLETED,
     EVENT_CHALLENGE_STARTED,
+    EVENT_MISSION_ACCEPTED,
+    EVENT_MISSION_COMPLETED,
+    EVENT_MISSION_DECLINED,
+    EVENT_MISSION_PROPOSED,
 )
 from apps.feed.services import record_event
 from apps.playbook.models import Challenge, ChallengeRun, PlaybookOptIn
@@ -218,3 +224,213 @@ def abort_run(*, run: ChallengeRun, user) -> ChallengeRun:
             target_id=run.pk,
         )
         return run
+
+
+def pending_plans(*, clubroom: Clubroom, user):
+    from apps.playbook.models import ChallengePlan
+
+    return (
+        ChallengePlan.objects.filter(
+            clubroom=clubroom,
+            status__in=["pending", "accepted"],
+        )
+        .select_related("challenge", "proposed_by", "accepted_by")
+        .order_by("scheduled_for")
+    )
+
+
+def propose_plan(*, clubroom: Clubroom, challenge: Challenge, user, scheduled_for):
+    _require_owner(clubroom, user)
+    if challenge.requires_opt_in and not both_owners_opted_in_stage3(clubroom):
+        raise ValidationError("Stufe 3 erfordert das Opt-in beider Hauptmitglieder.")
+    from apps.playbook.models import ChallengePlan
+
+    plan = ChallengePlan.objects.create(
+        clubroom=clubroom,
+        challenge=challenge,
+        proposed_by=user,
+        scheduled_for=scheduled_for,
+    )
+    _audit(
+        "playbook.plan.propose",
+        actor=user,
+        target_type="playbook.challengeplan",
+        target_id=plan.pk,
+        challenge_id=challenge.pk,
+    )
+    return plan
+
+
+def respond_plan(*, plan, user, accept: bool):
+    _require_owner(plan.clubroom, user)
+    if plan.proposed_by_id == user.id:
+        raise ValidationError("Du kannst deinen eigenen Terminvorschlag nicht beantworten.")
+    if plan.status != "pending":
+        raise ValidationError("Dieser Terminvorschlag ist nicht mehr offen.")
+    from apps.calendar.models import KIND_EVENT, CalendarEntry
+    from apps.playbook.models import ChallengePlan
+
+    with transaction.atomic():
+        plan = ChallengePlan.objects.select_for_update().get(pk=plan.pk)
+        if not accept:
+            plan.status = "declined"
+            plan.declined_at = timezone.now()
+            plan.save(update_fields=["status", "declined_at", "updated_at"])
+            _audit(
+                "playbook.plan.decline",
+                actor=user,
+                target_type="playbook.challengeplan",
+                target_id=plan.pk,
+            )
+            return plan
+        end_at = plan.scheduled_for + timedelta(minutes=plan.challenge.duration_min)
+        entry = CalendarEntry.objects.create(
+            clubroom=plan.clubroom,
+            created_by=user,
+            kind=KIND_EVENT,
+            title=f"Idee: {plan.challenge.title}"[:160],
+            description=plan.challenge.description,
+            start_at=plan.scheduled_for,
+            end_at=end_at,
+        )
+        plan.status = "accepted"
+        plan.accepted_by = user
+        plan.accepted_at = timezone.now()
+        plan.calendar_entry = entry
+        plan.save(
+            update_fields=[
+                "status",
+                "accepted_by",
+                "accepted_at",
+                "calendar_entry",
+                "updated_at",
+            ]
+        )
+        _audit(
+            "playbook.plan.accept",
+            actor=user,
+            target_type="playbook.challengeplan",
+            target_id=plan.pk,
+            calendar_entry_id=entry.pk,
+        )
+        return plan
+
+
+def cancel_plan(*, plan, user):
+    _require_owner(plan.clubroom, user)
+    if plan.status not in {"pending", "accepted"}:
+        raise ValidationError("Dieser Termin kann nicht mehr abgesagt werden.")
+    from apps.playbook.models import ChallengePlan
+
+    with transaction.atomic():
+        plan = ChallengePlan.objects.select_for_update().get(pk=plan.pk)
+        if plan.calendar_entry_id:
+            plan.calendar_entry.delete()
+        plan.calendar_entry = None
+        plan.status = "cancelled"
+        plan.cancelled_at = timezone.now()
+        plan.save(update_fields=["status", "cancelled_at", "calendar_entry", "updated_at"])
+        _audit(
+            "playbook.plan.cancel",
+            actor=user,
+            target_type="playbook.challengeplan",
+            target_id=plan.pk,
+        )
+        return plan
+
+
+def start_planned(*, plan, user):
+    _require_owner(plan.clubroom, user)
+    if plan.status != "accepted":
+        raise ValidationError("Nur angenommene Termine können gestartet werden.")
+    if plan.scheduled_for > timezone.now():
+        raise ValidationError("Dieser Termin liegt noch in der Zukunft.")
+    run = start_challenge(clubroom=plan.clubroom, challenge=plan.challenge, user=user)
+    plan.run = run
+    plan.status = "started"
+    plan.save(update_fields=["run", "status", "updated_at"])
+    return run
+
+
+def mission_recipient(*, clubroom, user):
+    return (
+        clubroom.active_memberships()
+        .filter(role=OWNER)
+        .exclude(user=user)
+        .select_related("user")
+        .first()
+    )
+
+
+def create_mission(*, clubroom, creator, text):
+    _require_owner(clubroom, creator)
+    recipient = mission_recipient(clubroom=clubroom, user=creator)
+    if recipient is None:
+        raise ValidationError("Für die Flüsterpost braucht ihr eine zweite Hauptperson.")
+    from apps.playbook.models import MISSION_PENDING, SecretMission
+
+    mission = SecretMission.objects.create(
+        clubroom=clubroom,
+        created_by=creator,
+        assigned_to=recipient.user,
+        text=text.strip(),
+        status=MISSION_PENDING,
+    )
+    _audit(
+        "playbook.mission.propose",
+        actor=creator,
+        target_type="playbook.secretmission",
+        target_id=mission.pk,
+        challenge_id=None,
+    )
+    record_event(
+        clubroom=clubroom,
+        event_type=EVENT_MISSION_PROPOSED,
+        actor=creator,
+        target_type="playbook.secretmission",
+        target_id=mission.pk,
+        metadata={"mission_id": mission.pk, "status": mission.status},
+        notify_user_ids=[recipient.user_id],
+    )
+    return mission
+
+
+def respond_mission(*, mission, user, accept: bool):
+    _require_owner(mission.clubroom, user)
+    if mission.assigned_to_id != user.id:
+        raise ValidationError("Dieser Auftrag ist nicht für dich bestimmt.")
+    if mission.status != "pending":
+        raise ValidationError("Dieser Auftrag ist bereits beantwortet.")
+    mission.status = "accepted" if accept else "declined"
+    mission.responded_at = timezone.now()
+    mission.save(update_fields=["status", "responded_at", "updated_at"])
+    event = EVENT_MISSION_ACCEPTED if accept else EVENT_MISSION_DECLINED
+    record_event(
+        clubroom=mission.clubroom,
+        event_type=event,
+        actor=user,
+        target_type="playbook.secretmission",
+        target_id=mission.pk,
+        metadata={"mission_id": mission.pk, "status": mission.status},
+        notify_user_ids=[mission.created_by_id],
+    )
+    return mission
+
+
+def complete_mission(*, mission, user):
+    _require_owner(mission.clubroom, user)
+    if mission.assigned_to_id != user.id or mission.status != "accepted":
+        raise ValidationError("Dieser Auftrag kann gerade nicht abgeschlossen werden.")
+    mission.status = "completed"
+    mission.completed_at = timezone.now()
+    mission.save(update_fields=["status", "completed_at", "updated_at"])
+    record_event(
+        clubroom=mission.clubroom,
+        event_type=EVENT_MISSION_COMPLETED,
+        actor=user,
+        target_type="playbook.secretmission",
+        target_id=mission.pk,
+        metadata={"mission_id": mission.pk, "status": mission.status},
+        notify_user_ids=[mission.created_by_id],
+    )
+    return mission

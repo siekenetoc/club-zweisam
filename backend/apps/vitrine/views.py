@@ -3,7 +3,7 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
 
 from apps.clubroom.models import Membership
-from apps.roulette.models import Match
+from apps.roulette.models import ANSWER_LABELS, RESULT_FULL, RESULT_PARTIAL, Match
 from apps.vitrine.models import SOURCE_MATCH, Commonality
 
 
@@ -32,8 +32,28 @@ def index(request):
         match.pk: match
         for match in Match.objects.filter(
             pk__in=[item.source_id for item in commonalities]
-        ).select_related("question", "question__deck", "round")
+        ).select_related("question", "question__deck", "round", "user_a", "user_b")
     }
+    pending_matches = list(
+        Match.objects.filter(
+            round__clubroom=membership.clubroom,
+            released_at__isnull=True,
+            result__in=[RESULT_FULL, RESULT_PARTIAL],
+        ).select_related("round", "round__deck", "question", "user_a", "user_b")
+    )
+    pending_match_count = len(pending_matches)
+    pending_entries = [
+        {
+            "match": match,
+            "question": match.question.text,
+            "round": match.round,
+            "releases": [
+                {"name": match.user_a.display_label, "released": match.released_by_a},
+                {"name": match.user_b.display_label, "released": match.released_by_b},
+            ],
+        }
+        for match in pending_matches
+    ]
     entries = []
     for commonality in commonalities:
         match = matches.get(commonality.source_id)
@@ -45,11 +65,26 @@ def index(request):
                 "question": match.question.text,
                 "deck": match.question.deck.title,
                 "result": match.get_result_display(),
+                "answers": [
+                    {
+                        "name": match.user_a.display_label,
+                        "label": ANSWER_LABELS.get(commonality.answer_a, "–"),
+                    },
+                    {
+                        "name": match.user_b.display_label,
+                        "label": ANSWER_LABELS.get(commonality.answer_b, "–"),
+                    },
+                ],
                 "created_at": commonality.created_at,
             }
         )
     return render(
         request,
         "vitrine/index.html",
-        {"clubroom": membership.clubroom, "entries": entries},
+        {
+            "clubroom": membership.clubroom,
+            "entries": entries,
+            "pending_match_count": pending_match_count,
+            "pending_entries": pending_entries,
+        },
     )

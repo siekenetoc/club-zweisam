@@ -13,12 +13,25 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.clubroom.forms import ClubroomForm, ClubroomSettingsForm, InvitationForm
-from apps.clubroom.models import Invitation, Membership, hash_token
-from apps.clubroom.permissions import OWNER, ROLE_LABELS
+from apps.clubroom.models import (
+    ClubroomRolePermission,
+    Invitation,
+    Membership,
+    hash_token,
+)
+from apps.clubroom.permissions import (
+    MODULE_LABELS,
+    MODULES,
+    OWNER,
+    ROLE_CHOICES,
+    ROLE_LABELS,
+    default_permissions_for,
+)
 from apps.clubroom.services import (
     accept_invitation,
     active_membership_for,
     create_clubroom,
+    ensure_role_permissions,
     invite_member,
     pending_invitations_for_email,
     resend_invitation,
@@ -26,13 +39,40 @@ from apps.clubroom.services import (
     revoke_membership,
     send_invitation_email,
 )
+from apps.core.audit import AuditEntry
+from apps.pages.seo import landing_seo
 
 logger = logging.getLogger(__name__)
+
+HERO_SLIDES = (
+    {
+        "image": "brand/hero-chat.webp",
+        "label": "Euer Alltag",
+        "claim": "Alltag, Nähe und schwierige Gespräche an einem geschützten Ort.",
+        "alt": "Mobiler Chat im Club Zweisam Portal",
+    },
+    {
+        "image": "brand/hero-talk.webp",
+        "label": "Consent & Grenzen",
+        "claim": "Consent, Grenzen und Safeword sind keine Extras, sondern Teil des Designs.",
+        "alt": "Deep-Talk-Ansicht mit Time-out und Krisenmodus",
+    },
+    {
+        "image": "brand/hero-invite.webp",
+        "label": "Mit Begleitung",
+        "claim": "Auf Wunsch mit Mediator, Berater oder einem vertrauten Menschen.",
+        "alt": "Einladungsansicht mit Rollen für Berater und Mediator",
+    },
+)
 
 
 def home(request):
     if not request.user.is_authenticated:
-        return render(request, "home.html")
+        return render(
+            request,
+            "home.html",
+            {"seo": landing_seo(request), "hero_slides": HERO_SLIDES},
+        )
 
     membership = active_membership_for(request.user)
     if membership is not None:
@@ -96,6 +136,36 @@ def clubroom_settings(request):
     if membership.role != OWNER:
         raise PermissionDenied("Nur Hauptmitglieder dürfen den Clubraum bearbeiten.")
     clubroom = membership.clubroom
+    if request.method == "POST" and request.POST.get("action") == "roles":
+        ensure_role_permissions(clubroom)
+        changed = 0
+        for role, _ in ROLE_CHOICES:
+            if role == OWNER:
+                continue
+            for module in MODULES:
+                allowed = request.POST.get(f"perm_{role}_{module}") == "on"
+                permission = ClubroomRolePermission.objects.filter(
+                    clubroom=clubroom, role=role, module=module
+                ).first()
+                if permission is None:
+                    ClubroomRolePermission.objects.create(
+                        clubroom=clubroom, role=role, module=module, allowed=allowed
+                    )
+                    changed += 1
+                elif permission.allowed != allowed:
+                    permission.allowed = allowed
+                    permission.save(update_fields=["allowed"])
+                    changed += 1
+        AuditEntry.objects.create(
+            actor=request.user,
+            action="clubroom.role_permissions.update",
+            target_type="clubroom.clubroom",
+            target_id=str(clubroom.pk),
+            metadata={"changed": changed},
+        )
+        messages.success(request, "Rollen- und Modulzugriffe gespeichert.")
+        return redirect("clubroom:settings")
+
     if request.method == "POST":
         form = ClubroomSettingsForm(request.POST, instance=clubroom)
         if form.is_valid():
@@ -104,10 +174,39 @@ def clubroom_settings(request):
             return redirect("clubroom:home")
     else:
         form = ClubroomSettingsForm(instance=clubroom)
+
+    ensure_role_permissions(clubroom)
+    configured = {
+        (permission.role, permission.module): permission.allowed
+        for permission in clubroom.role_permissions.all()
+    }
+    role_rows = []
+    for role, label in ROLE_CHOICES:
+        defaults = default_permissions_for(role)
+        cells = []
+        for module in MODULES:
+            allowed = configured.get((role, module), defaults.get(module, False))
+            if role == OWNER:
+                allowed = True
+            cells.append({"module": module, "label": MODULE_LABELS[module], "allowed": allowed})
+        role_rows.append(
+            {
+                "role": role,
+                "label": label,
+                "is_owner": role == OWNER,
+                "is_guest": role == "guest",
+                "cells": cells,
+            }
+        )
     return render(
         request,
         "clubroom/settings.html",
-        {"form": form, "clubroom": clubroom},
+        {
+            "form": form,
+            "clubroom": clubroom,
+            "role_rows": role_rows,
+            "module_count": len(MODULES),
+        },
     )
 
 

@@ -1,6 +1,7 @@
 import random
 import time
 
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.clubroom.models import Membership
@@ -15,29 +16,35 @@ SPOTLIGHT_PREFIX = "preference_spotlight"
 SPOTLIGHT_TTL_SECONDS = 6 * 60 * 60
 
 
-def active_questions():
-    return PreferenceQuestion.objects.filter(is_active=True)
+def active_questions(clubroom=None):
+    questions = PreferenceQuestion.objects.filter(is_active=True)
+    if clubroom is not None:
+        questions = questions.filter(Q(clubroom__isnull=True) | Q(clubroom=clubroom))
+    return questions
 
 
-def question_for_key(key: str | None):
+def question_for_key(key: str | None, clubroom=None):
     if not key:
         return None
-    return active_questions().filter(key=key).first()
+    return active_questions(clubroom).filter(key=key).first()
 
 
 def next_unanswered_question(*, clubroom, user):
     answered = PreferenceAnswer.objects.filter(clubroom=clubroom, user=user).values_list(
         "question_id", flat=True
     )
-    questions = list(active_questions().exclude(pk__in=answered))
+    questions = list(active_questions(clubroom).exclude(pk__in=answered))
     mode = random.SystemRandom().choice
     return mode(questions) if questions else None
 
 
 def progress_for(*, clubroom, user):
-    total = active_questions().count()
+    total = active_questions(clubroom).count()
     answered = PreferenceAnswer.objects.filter(
-        clubroom=clubroom, user=user, question__is_active=True
+        clubroom=clubroom,
+        user=user,
+        question__is_active=True,
+        question__in=active_questions(clubroom),
     ).count()
     return {"answered": answered, "total": total}
 
@@ -60,8 +67,8 @@ def partner_answers(*, clubroom, user):
 
 
 def _phrase(answer: PreferenceAnswer) -> str:
-    verb = "mag auf keinen Fall" if answer.polarity == POLARITY_DISLIKE else "mag"
-    return f"{answer.user.display_label} {verb} {answer.answer}"
+    label = "nicht mag" if answer.polarity == POLARITY_DISLIKE else "mag"
+    return f"Was {answer.user.display_label} {label}: „{answer.answer}“"
 
 
 def spotlight_answer(*, clubroom, user, session, refresh: bool = False):

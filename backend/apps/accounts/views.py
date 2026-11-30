@@ -1,9 +1,12 @@
+import json
+
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.core.serializers.json import DjangoJSONEncoder
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from apps.accounts.avatars import process_avatar, remove_avatar_files
 from apps.accounts.gdpr import delete_user_data, export_user_data
@@ -75,6 +78,56 @@ def _message_stream_options(user, membership):
 
 
 @login_required
+@require_POST
+def avatar_parameters(request):
+    try:
+        payload = json.loads(request.body or "{}")
+        focal_x = int(payload.get("x"))
+        focal_y = int(payload.get("y"))
+        zoom = int(payload.get("zoom"))
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse({"ok": False, "error": "Ungültige Parameter."}, status=400)
+    if not (0 <= focal_x <= 100 and 0 <= focal_y <= 100 and 100 <= zoom <= 200):
+        return JsonResponse({"ok": False, "error": "Parameter außerhalb des Bereichs."}, status=400)
+    user_model = request.user.__class__
+    user_model.objects.filter(pk=request.user.pk).update(
+        avatar_focal_x=focal_x, avatar_focal_y=focal_y, avatar_zoom=zoom
+    )
+    return JsonResponse({"ok": True, "x": focal_x, "y": focal_y, "zoom": zoom})
+
+
+def _notification_matrix(user, membership, stream_options):
+    columns = [{"key": "inapp", "label": "Im Portal"}]
+    columns.extend(
+        {"key": option["key"], "label": option["label"]}
+        for option in stream_options
+        if option["key"] != "inapp"
+    )
+    preferences = {}
+    if membership is not None:
+        preferences = {
+            (preference.event_type, preference.channel): preference.enabled
+            for preference in NotificationPreference.objects.filter(
+                user=user, clubroom=membership.clubroom
+            )
+        }
+    rows = []
+    for event_type, label in EVENT_CHOICES:
+        cells = []
+        for column in columns:
+            default_enabled = column["key"] != "email"
+            cells.append(
+                {
+                    "key": column["key"],
+                    "label": column["label"],
+                    "enabled": preferences.get((event_type, column["key"]), default_enabled),
+                }
+            )
+        rows.append({"key": event_type, "label": label, "cells": cells})
+    return columns, rows
+
+
+@login_required
 def profile(request):
     membership = (
         Membership.objects.filter(user=request.user, revoked_at__isnull=True)
@@ -83,6 +136,9 @@ def profile(request):
     )
     channels = PersonalNotificationChannel.objects.filter(user=request.user)
     stream_options = _message_stream_options(request.user, membership)
+    matrix_columns, notification_matrix = _notification_matrix(
+        request.user, membership, stream_options
+    )
     profile_form = ProfileEditForm(instance=request.user)
     channel = None
     channel_id = request.POST.get("channel_id") or request.GET.get("channel")
@@ -127,6 +183,8 @@ def profile(request):
                         user=request.user
                     ),
                     "stream_options": stream_options,
+                    "matrix_columns": matrix_columns,
+                    "notification_matrix": notification_matrix,
                     "notification_channels": [
                         ("inapp", "In-App"),
                         ("email", "E-Mail"),
@@ -154,6 +212,24 @@ def profile(request):
                         defaults={"enabled": option["key"] in selected},
                     )
                 messages.success(request, "Nachrichtenstream-Einstellungen gespeichert.")
+            return redirect("accounts:profile")
+        if action == "notification_matrix_save":
+            valid_events = {value for value, _ in EVENT_CHOICES}
+            valid_channels = {column["key"] for column in matrix_columns}
+            if membership is None:
+                messages.error(request, "Kein Clubraum für Benachrichtigungen.")
+            else:
+                for event_type in valid_events:
+                    for channel in valid_channels:
+                        enabled = request.POST.get(f"notif_{event_type}_{channel}") == "on"
+                        NotificationPreference.objects.update_or_create(
+                            user=request.user,
+                            clubroom=membership.clubroom,
+                            event_type=event_type,
+                            channel=channel,
+                            defaults={"enabled": enabled},
+                        )
+                messages.success(request, "Benachrichtigungsmatrix gespeichert.")
             return redirect("accounts:profile")
         if action == "notification_pref_save":
             event_type = request.POST.get("event_type", "")
@@ -227,6 +303,8 @@ def profile(request):
             "event_types": EVENT_CHOICES,
             "notification_preferences": NotificationPreference.objects.filter(user=request.user),
             "stream_options": stream_options,
+            "matrix_columns": matrix_columns,
+            "notification_matrix": notification_matrix,
             "notification_channels": [
                 ("inapp", "In-App"),
                 ("email", "E-Mail"),

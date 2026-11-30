@@ -1,6 +1,6 @@
 # Club Zweisam – Bedienungsanleitung
 
-Stand: 2026-11-14
+Stand: 2026-11-30
 
 Diese Anleitung beschreibt das Portal, die Verwaltung und die Einrichtung von
 Push-Benachrichtigungen. Sie ersetzt keine rechtliche, therapeutische oder
@@ -34,10 +34,12 @@ Zentrale Module:
 |---|---|
 | Lounge | Täglicher Check-in, 3-Tage-Barometer, Wochenrückblick (Opt-in), Push-Einstellungen |
 | Séparée | Geheime Antworten auf Karten, Match erst nach beidseitiger Freigabe |
-| Vitrine | Gemeinsamkeiten aus freigegebenen Matches und bestätigten Wünschen |
-| Concierge | Wünsche stellen, beantworten, bestätigen |
-| Playbook | Challenges mit Timer, Abbruch und Tages-Deckel |
+| Gemeinsamkeiten | Freigegebene Séparée-Matches mit Antworten |
+| Wünsche | Wünsche stellen, beantworten, bestätigen |
+| Spielraum | Challenges mit Timer, Termin, Kalender und Tages-Deckel |
 | Logbuch | Ereignis-Chronik ohne Inhalte |
+| Zeitkapseln | Verschlüsselte Briefe/Notizen/Fragen mit Öffnungsdatum |
+| Momente | Tagesfrage, Gleichklang, Erinnerungen und Museum |
 | Deep Talk | Leitfragen, Reparaturkarten, Time-out |
 | Krisenmodus | Separater Hilfebereich, keine Gamification |
 | Punkte | Anerkennung, Belohnungen, beidseitige Rückbuchung |
@@ -65,7 +67,7 @@ docker compose exec web python manage.py createsuperuser
 
 Admin-Konten (`is_staff=True`, Superuser und Portal-Admins) verwalten das
 Portal, nutzen aber **nicht** die Dyaden-App. Aufrufe von `/`, Clubraum,
-Séparée, Lounge, Concierge, Playbook, Logbuch, Deep Talk, Krisenmodus oder
+Séparée, Lounge, Wünsche, Spielraum, Logbuch, Deep Talk, Krisenmodus oder
 Punkten werden mit einem Hinweis auf Verwaltung/Django-Admin umgeleitet.
 Persönliche Push-Kanäle sind für Staff-Konten deaktiviert.
 
@@ -262,6 +264,16 @@ bilden aber keine zweite Dyade.
 4. Einladung annehmen; beide sind Hauptmitglieder.
 5. Rollen für weitere Personen nur bewusst und einzeln vergeben.
 
+Das Safeword ist für Hauptmitglieder im Clubraum und in den Einstellungen
+sichtbar (ohne Maskierung) und kann dort geändert werden. Es bleibt
+verschlüsselt gespeichert und erscheint nicht in Benachrichtigungen.
+
+Das Profilbild lässt sich im Profil horizontal und vertikal ausrichten sowie
+zoomen. Änderungen an den Reglern werden nach 8 ms automatisch gespeichert und
+sofort in der Vorschau angewendet. Der sichtbare Kreis in Kopfzeile, Profil,
+Chat und Lounge übernimmt diese Werte. Bei sehr alten, bereits quadratisch zugeschnittenen Bildern muss
+das Bild für einen neuen Ausschnitt erneut hochgeladen werden.
+
 ### 4.3 Einladung annehmen und erneut senden
 
 Die Einladung ist an die E-Mail-Adresse gebunden. Wer die Einladung annimmt,
@@ -284,16 +296,17 @@ kein Passwort zurücksetzen – zuerst registrieren, nicht Passwort-Reset nutzen
 - **Lounge:** täglicher Check-in (Stimmung, Energie, Nähe), 3-Tage-Barometer.
 - **Séparée:** Karten beantworten; Antworten bleiben verborgen, bis beide
   freigeben. Grenzen erscheinen nur als „Grenze respektiert“.
-- **Concierge:** Wünsche stellen, annehmen, Alternative vorschlagen,
+- **Wünsche:** Wünsche stellen, annehmen, Alternative vorschlagen,
   verschieben, ablehnen, Grenze setzen. Keine Ketten-Wünsche.
-- **Playbook:** Challenges in 8 Kategorien, Timer, Abbruch, Tages-Deckel.
-  Stufe 3 nur mit beidseitigem Opt-in.
+- **Spielraum:** Challenges in 8 Kategorien, Timer, Abbruch, Tages-Deckel.
+  Stufe 3 nur mit beidseitigem Opt-in; Termine erzeugen Kalendereinträge.
 - **Deep Talk:** Leitfragen oder Versöhnungskarten; Time-out jederzeit.
 - **Krisenmodus:** eigener Hilfebereich, keine Punkte, keine Challenges.
 - **Punkte:** Anerkennung, Belohnungen, beidseitige Rückbuchung.
 - **Logbuch:** Ereignisse ohne Geheiminhalte; Einträge können entfernt werden.
-- **Vitrine:** gemeinsame Themen aus freigegebenen Matches und bestätigten
-  Wünschen.
+- **Gemeinsamkeiten:** freigegebene Matches mit beiden Antworten.
+- **Zeitkapseln:** verschlüsselte Nachrichten, die bis zu einem Datum warten.
+- **Gleichklang:** tägliche Zwei-Tap-Frage mit Reveal.
 
 ### 4.5 Regeln, die das System trägt
 
@@ -318,7 +331,7 @@ gestalten – ohne Leistungsdruck.
 
 ### 5.2 Wünsche und Gespräche
 
-- Im Concierge einen Wunsch stellen und konkret, offen oder als Fantasie
+- Im Bereich Wünsche einen Wunsch stellen und konkret, offen oder als Fantasie
   formulieren.
 - Bei Ablehnung oder Grenze: kein Punktabzug, kein Nachfragen.
 - Deep Talk für ein Gespräch mit Leitfragen; bei Überforderung Time-out.
@@ -328,7 +341,7 @@ gestalten – ohne Leistungsdruck.
 
 - Séparée: eigene Antworten abgeben; erst nach beidseitiger Freigabe seht ihr
   beide Antworten.
-- Playbook: Challenge mit klarer Dauer wählen; jederzeit abbrechen.
+- Spielraum: Challenge mit klarer Dauer wählen; jederzeit abbrechen.
 - Punkte: Anerkennung sammeln und Belohnungen gemeinsam einlösen.
 
 ### 5.4 Privatsphäre
@@ -614,3 +627,382 @@ In Dev erscheint sie in Mailhog: <https://mail.club-zweisam.localhost> (oder <ht
 - Bei `DEBUG=False` die Site-Domain in Django Sites auf die echte Domain setzen.
 - Bei Gmail/Outlook: App-Passwort und SMTP-AUTH aktivieren; reguläre
   Kontopasswörter funktionieren oft nicht.
+
+---
+
+## 11. Zeitkapseln
+
+### 11.1 Zweck
+
+Zeitkapseln sind verschlüsselte Nachrichten an die Partnerperson, die erst ab
+einem festen Datum geöffnet werden können. Sie erzeugen Vorfreude, ohne eine
+Antwort zu erzwingen. Es gibt drei Arten:
+
+- **Brief:** längere persönliche Nachricht
+- **Notiz:** kurze Erinnerung oder Gedanke
+- **Frage:** eine Frage, die später beantwortet werden darf
+
+### 11.2 Kapsel anlegen
+
+1. Lounge oder Menü **Zeitkapseln** öffnen.
+2. **Kapsel versiegeln** wählen.
+3. Art, Inhalt und Öffnungsdatum eintragen.
+4. Optional „Öffne, wenn …“ als persönliche Bedingung formulieren.
+5. Speichern. Die Kapsel ist sofort für die Empfängerperson sichtbar, aber
+   ausschließlich als versiegelt.
+
+Der Inhalt wird feldverschlüsselt gespeichert. In der Übersicht sieht die
+Empfängerperson nur Absender, Art und Datum. Der Inhalt steht erst nach dem
+Öffnen im HTML.
+
+### 11.3 Kapsel öffnen
+
+Ab dem Öffnungsdatum erscheint die Kapsel unter **Bereit zum Öffnen**. Nur die
+Empfängerperson kann sie öffnen. Nach dem Öffnen bleibt sie dauerhaft lesbar;
+beide Beteiligten können sie anschließend löschen.
+
+### 11.4 Widerrufen
+
+Die Verfasserperson kann eine noch nicht geöffnete Kapsel widerrufen. Danach
+wird sie bei der Empfängerperson nicht mehr als öffnungsbereit angezeigt.
+Eine geöffnete Kapsel kann nicht widerrufen, aber von beiden Beteiligten
+gelöscht werden.
+
+### 11.5 Benachrichtigungen
+
+Für Zeitkapseln existieren zwei sinnvolle Zustellpunkte:
+
+1. **Versiegelt:** Die Empfängerperson erfährt, dass eine Kapsel wartet.
+2. **Bereit:** Sobald das Öffnungsdatum erreicht ist, wird die Kapsel als
+   bereit gemeldet. Diese Zustellung wird über den Befehl
+   `python manage.py notify_capsules` erzeugt und sollte per Cron regelmäßig
+   laufen (z. B. alle 5 Minuten). Beim Öffnen der Zeitkapsel-Seite wird die
+   Prüfung zusätzlich lazy angestoßen.
+
+Beide Ereignisse erscheinen in der Benachrichtigungsmatrix im Profil und können
+dort pro aktivem Push-Medium ein- oder ausgeschaltet werden. Push-Texte bleiben
+inhaltslos.
+
+### 11.6 Grenzen und Datenschutz
+
+- Keine Inhalte in Push, Feed oder Audit-Metadaten.
+- Kein täglicher Erinnerungsdruck.
+- Öffnen ist freiwillig; Nichtöffnen ist neutral.
+- Keine Kapseln im Krisenmodus oder in Deep Talk.
+- Das Löschen der Kapsel entfernt den Inhalt; Audit behält nur technische
+  Metadaten.
+
+### 11.6 Vorlagen
+
+- „Für den nächsten Streit“
+- „Für euren Jahrestag“
+- „Für den Moment, in dem du zweifelst“
+- „Für den ersten verregneten Sonntag“
+- „Eine Frage an dein Ich in einem Jahr“
+
+---
+
+## 12. Gleichklang
+
+### 12.1 Ablauf
+
+1. Unter **Momente** die Karte **Gleichklang** öffnen.
+2. Eine von zwei Optionen wählen.
+3. Die eigene Wahl bleibt verborgen, bis die andere Person ebenfalls gewählt
+   hat.
+4. Danach erscheint das Reveal: **Gleichklang** bei derselben Wahl,
+   **Überraschung** bei unterschiedlicher Wahl.
+
+Es gibt keine Punkte, keine Rangliste und keine Push-Nachricht mit Inhalt. Die
+Karte ist ein Zwei-Tap-Angebot für Tage, an denen niemand lange schreiben will.
+
+### 12.2 Bedeutung
+
+„Überraschung“ ist kein Fehler und keine Niederlage. Sie zeigt lediglich, dass
+zwei Menschen unterschiedlich gewählt haben. Das Ergebnis kann Gesprächsanlass
+sein, muss aber nicht.
+
+---
+
+## 13. „Heute für euch“ – der Lounge-Konduktor
+
+Die Lounge zeigt höchstens **eine** nächste Aktion. Die Reihenfolge ist:
+
+1. Eine Zeitkapsel ist reif zum Öffnen.
+2. Die Tagesfrage ist noch unbeantwortet.
+3. Der Gleichklang ist noch offen.
+4. Der Check-in fehlt.
+5. Ein Pitch steht in den nächsten 48 Stunden an.
+6. Der Wochenrückblick ist aktiviert.
+7. Eine Galerie-Erinnerung ist verfügbar.
+
+Die Karte ist ein Vorschlag, keine Pflicht. Über **Später** wird sie für den
+aktuellen Tag aus der Session ausgeblendet. Es gibt keine mehreren parallelen
+Vorschläge und keine Dark Patterns.
+
+---
+
+## 14. Wochenrückblick und Museum
+
+### 14.1 Opt-in
+
+Der Wochenrückblick ist standardmäßig aus. In der Lounge unter
+**Wochenrückblick** aktivieren. Die Auswertung ist persönlich; sie zeigt keine
+fremden Geheiminhalte.
+
+### 14.2 Inhalt
+
+Die Seite `/momente/rueckblick/` fasst die letzten sieben Tage zusammen:
+
+- Check-ins und Durchschnittswerte für Stimmung, Energie und Nähe
+- Anzahl der Nachrichten (nur Zahl, kein Inhalt)
+- Tagesantworten
+- beidseitig freigegebene Gemeinsamkeiten
+- abgeschlossene Challenges
+- geöffnete Zeitkapseln
+- vergangene Pitches
+- aktuelle Galeriebilder als Thumbnails
+
+Nicht enthalten sind: Grenzen, nicht freigegebene Antworten, Wunschtexte,
+Deep-Talk-Notizen und Kapselinhalte.
+
+---
+
+## 15. Pitches, Kategorien und Countdown
+
+### 15.1 Begriff
+
+Ein **Pitch** ist ein geplanter gemeinsamer Anlass. Technisch ist er ein
+Kalendereintrag, häufig aus einer DateNight. Es gibt kein zweites
+Parallelmodell.
+
+### 15.2 Aktivität pitchen
+
+1. Kalender öffnen und **Aktivität pitchen** wählen.
+2. Datum, Uhrzeit, Motto, Kategorie und optionale Notiz eintragen.
+3. Die andere Person nimmt an oder lehnt neutral ab.
+4. Bei Annahme entsteht genau ein verknüpfter Kalendereintrag.
+5. Eine Absage oder ein Widerruf entfernt den verknüpften Eintrag wieder.
+
+Kategorien: **Date, Abenteuer, Ritual, Alltag, Erholung**.
+
+### 15.3 Countdown
+
+Der nächste kommende Termin erscheint im Kalender und auf der DateNight-Seite
+mit Tagen, Stunden und Minuten. Der Countdown ist Information, kein Mahnmal.
+Vergangene Termine werden nicht als Countdown angezeigt.
+
+### 15.4 Kalenderfilter
+
+Im Kalender kann nach Kategorie gefiltert werden. Der Filter verändert nur die
+Anzeige, nicht die gespeicherten Einträge. Aufgaben bleiben Aufgaben und werden
+nicht als Pitch gezählt.
+
+---
+
+## 16. Séparée-Deals
+
+### 16.1 Prinzip
+
+Ein Deal tauscht zwei **verschiedene** Geheimantworten aus derselben aktiven
+Runde. Beide Personen müssen vorher geantwortet haben. Ein Deal ist ein
+expliziter, fairer Tausch – kein heimliches Testen.
+
+### 16.2 Voraussetzungen
+
+- aktive Owner im selben Clubraum
+- zwei unterschiedliche Fragen derselben Runde
+- beide Fragen von beiden beantwortet
+- keine Grenze
+- Match noch nicht freigegeben
+- Antwort nicht bereits in einem offenen/offenbarten Deal gebunden
+- höchstens ein offener Deal pro Runde
+
+### 16.3 Ablauf
+
+1. Person A öffnet in der Runde **Deal anbieten**.
+2. A wählt eine eigene Antwort und eine Antwort von B – sichtbar sind nur die
+   Fragetexte, niemals die Antwortwerte.
+3. B sieht: „A zeigt dir die Antwort auf Frage X; du zeigst A die Antwort auf
+   Frage Y.“
+4. B nimmt an: A sieht Bs Antwort auf Y, B sieht As Antwort auf X.
+5. B lehnt ab: Nichts wird gezeigt; die Antworten werden wieder editierbar.
+6. Nach 48 Stunden ohne Antwort verfällt der Deal.
+
+### 16.4 Sperrregeln
+
+- Während `proposed` und nach `revealed` sind die betroffenen Antworten nicht
+  editierbar.
+- Nach `declined`, `expired` oder `cancelled` sind sie wieder editierbar.
+- Ein Deal verändert den normalen symmetrischen Release-Status nicht.
+- Das Rundenende bricht offene Deals ab.
+- Grenzen werden technisch ausgeschlossen und nie bestätigt.
+
+### 16.5 Datenschutz
+
+Antwortwerte, Frage-IDs und Fragetexte erscheinen nicht in Push, Feed oder
+Audit-Metadaten. Das Deal-Formular zeigt vor der Annahme ausschließlich
+Fragetexte. Nach der Annahme sieht jede Person genau eine Antwort der anderen.
+
+---
+
+## 17. Rollen- und Modulmatrix
+
+Hauptmitglieder verwalten unter **Clubraum → Einstellungen → Rollen & Module**,
+welche Rolle welche Module sehen darf.
+
+- **Owner** behält immer alle Module.
+- **Gäste** bleiben unabhängig von der Freigabe read-only.
+- Änderungen wirken sofort auf Navigation und Modulzugriff.
+- Vorschläge in Séparée/Vorlieben folgen dem Zielmodul-Zugriff.
+- Ein Entzug des Modulzugriffs entfernt die Vorschlagsmöglichkeit, aber keine
+  bereits angenommenen Katalogeinträge.
+- Jede Änderung wird auditierbar protokolliert.
+
+Weitere Mitglieder ohne Modulzugriff können keine Modulinhalte sehen; sie
+erhalten auch keinen Zugriff auf Zeitkapseln oder Deals.
+
+---
+
+## 18. Benachrichtigungen und Profile
+
+### 18.1 Profilmatrix
+
+Unter `/konto/` zeigt die Benachrichtigungsmatrix Ereignisse als Zeilen und
+**nur die bereits eingerichteten Push-Medien** als Spalten. Mindestens In-App
+und E-Mail sind verfügbar; weitere Kanäle erscheinen, sobald sie aktiviert
+wurden.
+
+- In-App: Ereignis erscheint im Portal.
+- E-Mail: standardmäßig aus; nur bei expliziter Auswahl.
+- Telegram/WhatsApp/Signal/Element/Gotify: nur bei aktivem Kanal/Abonnement.
+- Externe Pushes enthalten nur einen Link, keinen Inhalt.
+- Safe Mode puffert Zustellungen.
+
+### 18.2 Zeitkapseln und Deals
+
+Für Kapseln und Deals gibt es eigene Ereignistypen. Die Matrix zeigt sie
+automatisch, sobald ein Kanal aktiv ist. Der Inhalt bleibt immer außen vor.
+
+---
+
+## 19. Tägliche Nutzung in Kurzform
+
+**Morgen**
+
+- Lounge öffnen.
+- Konduktor beachten; wenn nichts passt, direkt Check-in oder Tagesfrage.
+
+**Tagsüber**
+
+- Gleichklang in zwei Taps beantworten.
+- Bei Bedarf eine Kapsel versiegeln; sie darf warten.
+- Im Kalender einen Pitch planen.
+
+**Abend**
+
+- Nachrichten und Kurzsignale nutzen.
+- Bei einem offenen Deal bewusst annehmen oder ablehnen.
+- Keine Pflicht, keine Streak, kein Verlust.
+
+**Sonntag**
+
+- Wochenrückblick öffnen, wenn aktiviert.
+- Eine kleine Erinnerung aus dem Museum ansehen.
+- Optional eine neue Kapsel oder einen Pitch für die nächste Woche anlegen.
+
+---
+
+## 20. Troubleshooting für Erlebnis-Funktionen
+
+### Keine Gemeinsamkeit sichtbar
+
+- Wurde die Runde von beiden beantwortet?
+- Haben **beide** die Antworten freigegeben? Erst dann entsteht eine
+  Gemeinsamkeit.
+- Wurde die Runde vor der Freigabe beendet? Dann sind Antworten gelöscht.
+- Die Seite zeigt einen Hinweis, wenn ein Match auf Freigabe wartet.
+
+### Zeitkapsel nicht sichtbar
+
+- Ist die Person Empfängerperson und aktives Hauptmitglied?
+- Ist das Öffnungsdatum noch nicht erreicht? Dann bleibt sie versiegelt.
+- Wurde sie widerrufen?
+- Hat die Person das Modul **Zeitkapseln**? Owner haben es standardmäßig.
+
+### Konduktor zeigt nichts
+
+- Alle priorisierten Aktionen können erledigt oder für heute ausgeblendet sein.
+- Session-Cookie/Cache prüfen; die Ausblendung gilt für den aktuellen Tag und
+  die aktuelle Session.
+
+### Gleichklang zeigt kein Reveal
+
+- Erst nach beiden Wahlen wird aufgedeckt.
+- Beide Personen müssen dieselbe Tageskarte sehen; die Auswahl ist
+  deterministisch pro Datum.
+
+### Deal nicht möglich
+
+- Beide Antworten müssen aus derselben aktiven Runde stammen.
+- Keine Grenze, keine Freigabe, kein anderer offener Deal.
+- Nach Ablehnung/Ablauf sind die Antworten wieder verfügbar.
+
+### Countdown fehlt
+
+- Es gibt keinen kommenden Termin vom Typ **Termin**.
+- Aufgaben und vergangene Termine zählen nicht.
+- Datum und Zeitzone prüfen.
+
+---
+
+## 21. Betrieb und Abnahmecheckliste
+
+Vor einem Produktiv-Deploy:
+
+1. `docker compose exec web python manage.py migrate`
+2. `docker compose exec web python manage.py check`
+3. `docker compose exec web python manage.py audit_verify`
+4. `docker compose exec web pytest -q`
+5. `docker compose exec web ruff check .`
+6. `docker compose exec web black --check .`
+7. Caddy/Proxy-Konfiguration prüfen; öffentliche Seiten und App-Pfade trennen.
+8. Backup von DB, Medien und `.env` erstellen.
+9. Zeitkapsel anlegen und öffnen; Gleichklang beidseitig; Deal anbieten und
+   annehmen; Pitch planen und Countdown prüfen.
+10. Keine Kapsel-/Deal-Inhalte in Logbuch, Push oder Audit-Metadaten suchen.
+
+
+## 22. Flüsterpost und Adventskalender
+
+### 22.1 Flüsterpost
+
+Flüsterpost ist ein kleiner, freiwilliger geheimer Auftrag innerhalb des
+Spielraums:
+
+1. Ein Hauptmitglied formuliert einen konkreten, respektvollen Auftrag.
+2. Die andere Person sieht den Auftrag und kann annehmen oder ablehnen.
+3. Nach der Annahme kann die ausführende Person ihn als erledigt markieren.
+4. Der Inhalt erscheint nicht in Push, Feed oder Audit-Metadaten.
+
+Ablehnung ist neutral und beendet den Auftrag. Es gibt keine Wiederholungsflut.
+
+### 22.2 Adventskalender
+
+Unter `/kalender/adventskalender/` kann ein gemeinsamer Kalender mit 7 oder 24
+Türchen angelegt werden. Jedes Türchen ist nur an seinem Tag ab dem Startdatum
+öffnungsbereit. Der Inhalt ist verschlüsselt und wird nach dem Öffnen für beide
+Hauptmitglieder sichtbar. Es gibt keine Punkte, keine Streaks und keinen Zwang,
+alle Türchen zu öffnen.
+
+---
+
+## 23. Phasenstatus
+
+- **Phase 1:** umgesetzt (Zeitkapseln, Gleichklang, Konduktor, Museum,
+  Countdown/Pitch).
+- **Phase 2:** Dealmaking, Flüsterpost und Adventskalender umgesetzt; Blind-Modus,
+  konditionale Kapseln mit automatischer Bedingungsprüfung und täglicher Digest
+  bleiben als nächste Ausbaustufe offen.
+- **Phase 3:** Live-Spielabend, Saisons/Story und kuratierte UGC-Saisons sind
+  konzeptionelle Skizzen und noch nicht implementiert.

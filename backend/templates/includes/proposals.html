@@ -1,0 +1,71 @@
+<section class="space-y-4">
+  <div class="flex flex-wrap items-end justify-between gap-2">
+    <div>
+      <h2 class="text-xs uppercase tracking-widest text-stone-500">Fragenvorschläge</h2>
+      <p class="mt-1 text-sm text-stone-400">Alle Mitglieder mit Modulzugriff dürfen Fragen vorschlagen. Beide Hauptmitglieder entscheiden gemeinsam.</p>
+    </div>
+  </div>
+
+  {% if proposal_form %}
+    <details class="app-card-soft group overflow-hidden">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm text-stone-300 transition hover:bg-white/[0.03] [&::-webkit-details-marker]:hidden">
+        <span class="flex items-center gap-2 font-medium"><span class="text-amber-300">+</span> Frage vorschlagen</span>
+        <svg class="h-4 w-4 text-stone-500 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <form method="post" action="{% url 'proposals:create' proposal_target %}" class="grid gap-3 border-t border-white/10 p-4 sm:p-5">
+        {% csrf_token %}
+        <div>
+          <label for="{{ proposal_form.text.id_for_label }}" class="form-label text-xs">{{ proposal_form.text.label }}</label>
+          {{ proposal_form.text }}
+          {% for error in proposal_form.text.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+        </div>
+        {% if proposal_form.polarity %}
+          <div>
+            <label for="{{ proposal_form.polarity.id_for_label }}" class="form-label text-xs">{{ proposal_form.polarity.label }}</label>
+            {{ proposal_form.polarity }}
+            <p class="mt-1 text-xs text-stone-500">{{ proposal_form.polarity.help_text }}</p>
+            {% for error in proposal_form.polarity.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+          </div>
+        {% endif %}
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-stone-500">Aufnahme nur bei Zustimmung beider Hauptmitglieder.</p>
+          <button type="submit" class="btn-primary">Vorschlag einreichen</button>
+        </div>
+      </form>
+    </details>
+  {% endif %}
+
+  <div class="space-y-3">
+    {% for proposal in proposals %}
+      <article class="app-card-soft p-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-medium leading-relaxed text-stone-100">{{ proposal.text }}</p>
+            <p class="mt-1 text-xs text-stone-500">Vorgeschlagen von {{ proposal.proposed_by.display_label }} · {{ proposal.created_at|date:"d.m.Y H:i" }}</p>
+          </div>
+          <span class="shrink-0 rounded-full border px-2.5 py-1 text-[0.65rem] {% if proposal.status == 'accepted' %}border-emerald-400/25 bg-emerald-400/10 text-emerald-200{% elif proposal.status == 'deferred' %}border-amber-400/25 bg-amber-400/10 text-amber-200{% elif proposal.status == 'rejected' %}border-rose-400/25 bg-rose-400/10 text-rose-200{% else %}border-white/10 bg-white/[0.04] text-stone-300{% endif %}">{{ proposal.get_status_display }}</span>
+        </div>
+
+        {% if proposal.decisions.all %}
+          <div class="mt-3 flex flex-wrap gap-2 text-[0.68rem] text-stone-400">
+            {% for decision in proposal.decisions.all %}
+              <span class="rounded-full border border-white/10 bg-black/20 px-2 py-1">{{ decision.owner.display_label }}: {{ decision.get_decision_display }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if is_owner and proposal.status == 'pending' %}
+          <div class="mt-3 flex flex-wrap gap-2">
+            <form method="post" action="{% url 'proposals:decide' proposal.pk 'accept' %}">{% csrf_token %}<button type="submit" class="rounded-md border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-400/15">Annehmen</button></form>
+            <form method="post" action="{% url 'proposals:decide' proposal.pk 'defer' %}">{% csrf_token %}<button type="submit" class="rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-200 hover:bg-amber-400/15">Für später</button></form>
+            <form method="post" action="{% url 'proposals:decide' proposal.pk 'reject' %}">{% csrf_token %}<button type="submit" class="rounded-md border border-rose-400/30 bg-rose-400/10 px-3 py-1.5 text-xs text-rose-200 hover:bg-rose-400/15">Ablehnen</button></form>
+          </div>
+        {% elif is_owner and proposal.status == 'deferred' %}
+          <form method="post" action="{% url 'proposals:reopen' proposal.pk %}" class="mt-3">{% csrf_token %}<button type="submit" class="rounded-md border border-white/15 px-3 py-1.5 text-xs text-stone-300 hover:border-amber-400/40 hover:text-amber-200">Wieder öffnen</button></form>
+        {% endif %}
+      </article>
+    {% empty %}
+      <p class="rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-stone-500">Noch keine Vorschläge. Reiche die erste Frage ein.</p>
+    {% endfor %}
+  </div>
+</section>

@@ -67,6 +67,29 @@ class Clubroom(TimestampedModel, SoftDeleteModel):
         return self.active_memberships().filter(role=OWNER)
 
 
+class ClubroomRolePermission(models.Model):
+    clubroom = models.ForeignKey(
+        Clubroom, on_delete=models.CASCADE, related_name="role_permissions"
+    )
+    role = models.CharField(max_length=32, choices=ROLE_CHOICES)
+    module = models.CharField(max_length=32)
+    allowed = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "Rollen-Modul-Zugriff"
+        verbose_name_plural = "Rollen-Modul-Zugriffe"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["clubroom", "role", "module"],
+                name="unique_role_module_permission",
+            )
+        ]
+
+    def __str__(self) -> str:
+        state = "erlaubt" if self.allowed else "gesperrt"
+        return f"{self.clubroom} · {self.role} · {self.module}: {state}"
+
+
 class Membership(TimestampedModel):
     clubroom = models.ForeignKey(Clubroom, on_delete=models.CASCADE, related_name="memberships")
     user = models.ForeignKey(
@@ -104,13 +127,16 @@ class Membership(TimestampedModel):
     def is_active(self) -> bool:
         return self.revoked_at is None
 
-    def save(self, *args, **kwargs):
-        if not self.module_permissions:
-            self.module_permissions = default_permissions_for(self.role)
-        super().save(*args, **kwargs)
-
     def effective_module_permissions(self) -> dict[str, bool]:
         permissions = default_permissions_for(self.role)
+        if self.role != OWNER:
+            permissions.update(
+                {
+                    permission.module: bool(permission.allowed)
+                    for permission in self.clubroom.role_permissions.filter(role=self.role)
+                    if permission.module in MODULES
+                }
+            )
         permissions.update(
             {
                 module: bool(value)
@@ -118,6 +144,8 @@ class Membership(TimestampedModel):
                 if module in MODULES
             }
         )
+        if self.role == OWNER:
+            return {module: True for module in MODULES}
         return permissions
 
     def has_module_access(self, module: str) -> bool:

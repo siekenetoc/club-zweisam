@@ -42,24 +42,24 @@ Umgesetzt in M1:
 - Mitglieder-Entfernung durch Hauptmitglieder (nicht für Hauptmitglieder selbst)
 
 Umgesetzt in M2:
-- Séparée mit vier Decks (A Reden, B Kuscheln, C Rollenspiel, D Sexuelle Vorlieben) und 40 Karten
+- Séparée mit vier Decks (A Reden, B Kuscheln, C Rollenspiel, D Sexuelle Vorlieben), 48 Karten und clubraum-eigenen Fragen
 - Vorgegebene Antworten (Ja/Vielleicht/Nein), serverseitiger Match mit Voll-/Teilmatch-Regeln
 - Beidseitiger Freigabe-Schalter: Antworten erscheinen erst nach Freigabe beider Seiten
 - Grenzschutz: Grenzen erscheinen nur als „Grenze respektiert", nie als Inhalt
 - Feldverschlüsselte `SecretAnswer`, Löschung bei Rundenende und nach 30 Tagen
 - Nicht-Matches werden nach 30 Tagen entfernt (`manage.py roulette_purge`)
 - Opt-in beider Hauptmitglieder für Deck D
-- Vitrine mit Gemeinsamkeiten ausschließlich aus beidseitig freigegebenen Matches
+- Gemeinsamkeiten mit freigegebenen Matches ausschließlich aus beidseitig freigegebenen Matches
 
 Umgesetzt in M3:
-- Concierge mit fünf Wunschtypen, sieben Antwortoptionen und beidseitiger Bestätigung
+- Wünsche mit fünf Wunschtypen, sieben Antwortoptionen und beidseitiger Bestätigung
 - Private Wünsche (Entwurf), Teilen erst auf ausdrücklichen Wunsch
 - Keine Ketten-Wünsche: pro Wunsch genau eine Antwort, keine Gegenwünsche
 - Feldverschlüsselte Wunsch-Inhalte und Antwort-Notizen
 - Grenz-Antworten zeigen nur „Grenze respektiert", nie die Begründung
-- Playbook mit 16 Challenges in 8 Kategorien, Timer, Abbruch und Tages-Deckel
+- Spielraum mit 16 Challenges in 8 Kategorien, Timer, Abbruch und Tages-Deckel
 - Stufe-3-Challenges nur mit Opt-in beider Hauptmitglieder
-- Bestätigte Wünsche fließen als Gemeinsamkeit in die Vitrine (nicht privat)
+- Bestätigte Wünsche fließen als Gemeinsamkeit in die Gemeinsamkeiten (nicht privat)
 
 Umgesetzt in M4:
 - Lounge mit täglichem Check-in (Stimmung, Energie, Nähe) und 3-Tage-Barometer
@@ -199,10 +199,12 @@ docker compose exec web python manage.py createsuperuser  # Verwaltung
 - Registrieren: <https://club-zweisam.localhost/registrieren/>
 - Anmelden: <https://club-zweisam.localhost/anmelden/>
 - Séparée: <https://club-zweisam.localhost/separee/>
-- Vitrine: <https://club-zweisam.localhost/vitrine/>
-- Concierge: <https://club-zweisam.localhost/concierge/>
-- Playbook: <https://club-zweisam.localhost/playbook/>
+- Gemeinsamkeiten: <https://club-zweisam.localhost/gemeinsamkeiten/>
+- Wünsche: <https://club-zweisam.localhost/wuensche/>
+- Spielraum: <https://club-zweisam.localhost/spielraum/>
 - Lounge: <https://club-zweisam.localhost/lounge/>
+- Zeitkapseln: <https://club-zweisam.localhost/zeitkapseln/>
+- Wochenrückblick: <https://club-zweisam.localhost/momente/rueckblick/>
 - Vorlieben: <https://club-zweisam.localhost/vorlieben/>
 - Logbuch: <https://club-zweisam.localhost/logbuch/>
 - Deep Talk: <https://club-zweisam.localhost/deep-talk/>
@@ -281,20 +283,31 @@ auf denselben Server und ein Zertifikat mit `www`-SAN.
 
 ## Neue Funktionen
 
-- Profil mit optionalem Anzeigenamen, Pronomen, Bio, Zeitzone und Avatar inklusive horizontalem Bildausschnitt; Avatar erscheint in Kopfzeile, Profil und Chat.
+- Profil mit optionalem Anzeigenamen, Pronomen, Bio, Zeitzone und Avatar inklusive horizontalem/vertikalem Bildausschnitt und Zoom; Avatar erscheint in Kopfzeile, Profil und Chat.
 - Kalender pro Clubraum mit Terminen/Aufgaben und widerrufbarem ICS-Abo-Link.
 - Stimmungsverlauf über 7/30/90 Tage als lokales SVG-Dashboard mit Stimmung, Energie und Nähe für beide Personen.
 - Verschlüsselte Nachrichten und Kurzsignale (Danke, Herz, Umarmung, Pause u. a.) im Telegram-Stil.
 - Nachrichtenstream im Profil: neue Chat-Nachrichten lassen sich auf eingerichtete Chat- und E-Mail-Kanäle pushen.
-- Vorlieben „Was magst du?“: Systemfragen, verschlüsselte Antworten und zufällige Partner-Vorlieben in der Lounge.
-- Avatare in Chat und Lounge, inklusive horizontalem Bildausschnitt.
+- Vorlieben „Was magst du?“: 24 Systemfragen, verschlüsselte Antworten, zufällige Partner-Zitate in der Lounge und clubraum-eigene Vorschläge.
+- Avatare in Chat und Lounge, inklusive horizontalem/vertikalem Bildausschnitt und Zoom.
+- Konfigurierbare Rollen-Modul-Matrix pro Clubraum; Owner behalten Vollzugriff, Gäste bleiben lesend.
+- Gemeinsamer Vorschlags-Workflow für Séparée und Vorlieben mit Zwei-Owner-Zustimmung, Veto und Später-Liste.
+- Deep-Talk-Protokoll mit verschlüsselten Stichworten und Schreibschutz nach Sitzungsende.
+- Spielraum: Challenges spontan starten oder mit Termin, Annahme und Kalendereintrag planen; Flüsterpost für geheime Aufträge.
+- Adventskalender mit 7/24 Türchen unter `/kalender/adventskalender/`.
+- Landingpage mit Marketing-CTA, Open Graph, JSON-LD, robots.txt und sitemap.xml.
 - DateNight mit globalem Schnellzugriff im App-Dock, Chat-Hinweis und Push-Benachrichtigung.
 - Benachrichtigungs-Präferenzen je Ereignis und Kanal.
 - Globaler Krisenmodus-Banner mit direktem Link zum Krisenraum und beidseitigem Schließen.
 - Geschützte Galerie mit WebP-Optimierung, EXIF-Entfernung und Thumbnails.
 - Private/geteilte Erkenntnisse mit Zustimmung/Unsicher/Widerspruch.
 - Portal-CMS für Seiten, Landing, Navigation und TinyMCE-Inhalte unter `/management/content/`.
-- Tägliche Frage und Erinnerungen „An diesem Tag" unter `/momente/`.
+- Tägliche Frage, Gleichklang und Erinnerungen „An diesem Tag" unter `/momente/`.
+- Zeitkapseln: verschlüsselte Briefe, Notizen und Fragen mit Öffnungsdatum, Countdown sowie Benachrichtigungen bei Versiegelung und Öffnungsreife.
+- „Heute für euch“-Konduktor in der Lounge mit einer priorisierten nächsten Aktion.
+- Wochenrückblick/Museum über `/momente/rueckblick/` mit Opt-in.
+- Pitch-Kategorien, Countdown und „Aktivität pitchen“ im Kalender.
+- Séparée-Deals: konsensbasierter Tausch zweier Geheimantworten mit Sperr- und Ablaufregeln.
 - Lesende API-Basis unter `/api/v1/` mit Session-/Token-Auth (DRF) für die spätere Web-App.
 - Service Worker cached ausschließlich statische Same-Origin-Assets, keine sensiblen Seiten.
 - App-Dock (auch auf Desktop sichtbar) mit eigenem Nachrichten-Icon, Ungelesen-Badge und PWA-App-Badge.
@@ -332,7 +345,7 @@ docker compose exec web pip-audit -r requirements.txt
 docker compose exec web bandit -r apps -q
 ```
 
-- `pytest` nutzt `clubzweisam.settings.test` (SQLite in-memory); aktuell 202 Tests.
+- `pytest` nutzt `clubzweisam.settings.test` (SQLite in-memory); aktuell 233 Tests.
 - Der Playwright-Test läuft im Profil `e2e` gegen Caddy (vollständiger UI-Durchlauf,
   2 Tests, inkl. Privacy-Shield-Aktivierung unter 100 ms ohne Netzwerkanfrage).
 - Sicherheits-Selbstaudit: `docker compose exec web bandit -r apps -q` und

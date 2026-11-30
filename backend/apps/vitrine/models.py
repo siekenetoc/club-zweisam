@@ -21,6 +21,8 @@ class Commonality(TimestampedModel):
     source_type = models.CharField(max_length=16, choices=SOURCE_CHOICES)
     source_id = models.PositiveBigIntegerField()
     category = models.CharField(max_length=120)
+    answer_a = models.CharField(max_length=32, blank=True)
+    answer_b = models.CharField(max_length=32, blank=True)
 
     class Meta:
         verbose_name = "Gemeinsamkeit"

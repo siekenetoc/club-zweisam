@@ -24,6 +24,8 @@ class ProfileSerializer(serializers.ModelSerializer):
             "avatar_url",
             "thumb_url",
             "avatar_focal_x",
+            "avatar_focal_y",
+            "avatar_zoom",
         )
 
     def get_avatar_url(self, obj):

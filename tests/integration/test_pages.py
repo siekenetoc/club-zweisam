@@ -6,6 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from apps.accounts.models import User
+from apps.clubroom.services import create_clubroom
 from apps.pages.models import (
     LandingSection,
     LandingSettings,
@@ -190,3 +191,61 @@ def test_platform_admin_edits_landing_with_tinymce(client):
         client.get(reverse("admin:pages_landingsection_change", args=[section.pk])).status_code
         == 403
     )
+
+
+def test_landing_has_public_seo_and_open_graph(client):
+    response = client.get(reverse("clubroom:home"))
+    content = response.content.decode()
+    assert response.status_code == 200
+    assert '<meta name="robots" content="index, follow' in content
+    assert '<meta property="og:title"' in content
+    assert '<meta property="og:image"' in content
+    assert 'rel="canonical"' in content
+    assert "application/ld+json" in content
+    assert content.count("<h1") == 1
+    assert "Häufige Fragen" in content
+
+
+def test_private_pages_are_noindex(client):
+    user = User.objects.create_user(
+        username="seo", email="seo@example.com", password="sehr-geheim-1234"
+    )
+    client.force_login(user)
+    response = client.get(reverse("accounts:profile"))
+    assert response.status_code == 200
+    assert response.headers["X-Robots-Tag"].startswith("noindex")
+    assert '<meta name="robots" content="noindex' in response.content.decode()
+
+
+def test_robots_and_sitemap_are_public(client):
+    robots = client.get(reverse("robots_txt"))
+    assert robots.status_code == 200
+    assert "Sitemap:" in robots.content.decode()
+    assert "Disallow: /lounge/" in robots.content.decode()
+
+    sitemap_response = client.get(reverse("sitemap"))
+    assert sitemap_response.status_code == 200
+    assert b"<urlset" in sitemap_response.content
+    assert b"<loc>" in sitemap_response.content
+
+
+def test_legal_page_has_single_stand_line(client):
+    content = client.get(reverse("pages:detail", kwargs={"slug": "agb"})).content.decode()
+    assert content.count("Stand:") == 1
+
+
+def test_renamed_module_urls_and_redirects(client):
+    user = User.objects.create_user(
+        username="urlcheck", email="urlcheck@example.com", password="sehr-geheim-1234"
+    )
+    create_clubroom(user=user, name="URL-Raum", safe_word="Anker")
+    client.force_login(user)
+
+    for path in ("/gemeinsamkeiten/", "/wuensche/", "/spielraum/"):
+        assert client.get(path).status_code == 200
+    assert client.get("/vitrine/").status_code == 301
+    assert client.get("/vitrine/").headers["Location"] == "/gemeinsamkeiten/"
+    assert client.get("/concierge/").status_code == 301
+    assert client.get("/concierge/").headers["Location"] == "/wuensche/"
+    assert client.get("/playbook/").status_code == 301
+    assert client.get("/playbook/").headers["Location"] == "/spielraum/"

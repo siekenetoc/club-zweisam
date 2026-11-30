@@ -76,7 +76,7 @@ class ClubroomForm(StyledFormMixin, forms.ModelForm):
         }
         widgets = {
             "rules": forms.Textarea(attrs={"rows": 4}),
-            "safe_word": forms.PasswordInput(render_value=False),
+            "safe_word": forms.TextInput(attrs={"autocomplete": "off"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -107,10 +107,10 @@ class InvitationForm(StyledFormMixin, forms.Form):
 
 class ClubroomSettingsForm(StyledFormMixin, forms.ModelForm):
     safe_word = forms.CharField(
-        label="Neues Safeword (leer lassen = unverändert)",
+        label="Safeword",
         required=False,
-        widget=forms.PasswordInput(render_value=False),
-        help_text="Mindestens drei Zeichen, falls du es änderst.",
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+        help_text="Für Hauptmitglieder sichtbar; mindestens drei Zeichen, falls du es änderst.",
     )
 
     class Meta:
@@ -121,6 +121,8 @@ class ClubroomSettingsForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.pk and not self.is_bound:
+            self.initial["safe_word"] = self.instance.safe_word
         self._style_fields()
 
     def clean_safe_word(self):

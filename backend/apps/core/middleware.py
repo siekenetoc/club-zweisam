@@ -7,6 +7,9 @@ APP_PATH_PREFIXES = (
     "/clubraum/",
     "/einladung/",
     "/separee/",
+    "/gemeinsamkeiten/",
+    "/wuensche/",
+    "/spielraum/",
     "/vitrine/",
     "/concierge/",
     "/playbook/",
@@ -22,6 +25,8 @@ APP_PATH_PREFIXES = (
     "/erkenntnisse/",
     "/momente/",
     "/vorlieben/",
+    "/vorschlaege/",
+    "/zeitkapseln/",
     "/api/",
 )
 
@@ -46,3 +51,19 @@ class AdminAppAccessMiddleware:
                     return redirect("/management/")
                 return redirect("/admin/")
         return self.get_response(request)
+
+
+class RobotsHeaderMiddleware:
+    PUBLIC_EXACT = {"/", "/registrieren/", "/anmelden/", "/robots.txt", "/sitemap.xml", "/healthz"}
+    PUBLIC_PREFIXES = ("/static/", "/seite/", "/einladung/", "/accounts/")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        path = request.path
+        if path in self.PUBLIC_EXACT or path.startswith(self.PUBLIC_PREFIXES):
+            return response
+        response["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+        return response

@@ -3,6 +3,7 @@ from django.db import models
 from django.utils import timezone
 
 from apps.clubroom.models import Clubroom
+from apps.core.crypto import EncryptedTextField
 from apps.core.models import TimestampedModel
 
 CATEGORY_CHOICES = (
@@ -144,3 +145,103 @@ class ChallengeRun(TimestampedModel):
 
     def has_confirmed(self, user) -> bool:
         return self.confirmation_for(user)
+
+
+PLAN_STATUS_PENDING = "pending"
+PLAN_STATUS_ACCEPTED = "accepted"
+PLAN_STATUS_DECLINED = "declined"
+PLAN_STATUS_CANCELLED = "cancelled"
+PLAN_STATUS_STARTED = "started"
+PLAN_STATUS_CHOICES = (
+    (PLAN_STATUS_PENDING, "Offen"),
+    (PLAN_STATUS_ACCEPTED, "Angenommen"),
+    (PLAN_STATUS_DECLINED, "Abgelehnt"),
+    (PLAN_STATUS_CANCELLED, "Abgesagt"),
+    (PLAN_STATUS_STARTED, "Gestartet"),
+)
+
+
+class ChallengePlan(TimestampedModel):
+    clubroom = models.ForeignKey(Clubroom, on_delete=models.CASCADE, related_name="challenge_plans")
+    challenge = models.ForeignKey(Challenge, on_delete=models.PROTECT, related_name="plans")
+    proposed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="proposed_challenge_plans",
+    )
+    scheduled_for = models.DateTimeField()
+    status = models.CharField(
+        max_length=16, choices=PLAN_STATUS_CHOICES, default=PLAN_STATUS_PENDING
+    )
+    accepted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="accepted_challenge_plans",
+    )
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    declined_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    calendar_entry = models.ForeignKey(
+        "calendar.CalendarEntry",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="challenge_plans",
+    )
+    run = models.OneToOneField(
+        ChallengeRun,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="plan",
+    )
+
+    class Meta:
+        verbose_name = "Spielraum-Termin"
+        verbose_name_plural = "Spielraum-Termine"
+        ordering = ["scheduled_for"]
+
+    def __str__(self) -> str:
+        return f"{self.challenge} für {self.clubroom}"
+
+
+MISSION_PENDING = "pending"
+MISSION_ACCEPTED = "accepted"
+MISSION_DECLINED = "declined"
+MISSION_COMPLETED = "completed"
+MISSION_STATUS_CHOICES = (
+    (MISSION_PENDING, "Offen"),
+    (MISSION_ACCEPTED, "Angenommen"),
+    (MISSION_DECLINED, "Abgelehnt"),
+    (MISSION_COMPLETED, "Erledigt"),
+)
+
+
+class SecretMission(TimestampedModel):
+    clubroom = models.ForeignKey(Clubroom, on_delete=models.CASCADE, related_name="secret_missions")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_secret_missions",
+    )
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="assigned_secret_missions",
+    )
+    text = EncryptedTextField()
+    status = models.CharField(
+        max_length=16, choices=MISSION_STATUS_CHOICES, default=MISSION_PENDING
+    )
+    responded_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Geheimer Auftrag"
+        verbose_name_plural = "Geheime Aufträge"
+
+    def __str__(self) -> str:
+        return f"Flüsterpost {self.pk} ({self.get_status_display()})"

@@ -23,6 +23,19 @@ EVENT_CHALLENGE_ABORTED = "challenge.aborted"
 EVENT_CHECKIN_CREATED = "checkin.created"
 EVENT_MESSAGE_CREATED = "message.created"
 EVENT_DATE_NIGHT_PROPOSED = "datenight.proposed"
+EVENT_CAPSULE_SEALED = "capsule.sealed"
+EVENT_CAPSULE_READY = "capsule.ready"
+EVENT_CAPSULE_OPENED = "capsule.opened"
+EVENT_CAPSULE_REVOKED = "capsule.revoked"
+EVENT_DEAL_PROPOSED = "roulette.deal.proposed"
+EVENT_MISSION_PROPOSED = "mission.proposed"
+EVENT_MISSION_ACCEPTED = "mission.accepted"
+EVENT_MISSION_DECLINED = "mission.declined"
+EVENT_MISSION_COMPLETED = "mission.completed"
+EVENT_DEAL_REVEALED = "roulette.deal.revealed"
+EVENT_DEAL_DECLINED = "roulette.deal.declined"
+EVENT_DEAL_EXPIRED = "roulette.deal.expired"
+EVENT_DEAL_CANCELLED = "roulette.deal.cancelled"
 EVENT_DATE_NIGHT_ACCEPTED = "datenight.accepted"
 EVENT_DATE_NIGHT_DECLINED = "datenight.declined"
 EVENT_DATE_NIGHT_CANCELLED = "datenight.cancelled"
@@ -47,6 +60,19 @@ EVENT_CHOICES = (
     (EVENT_CHECKIN_CREATED, "Check-in"),
     (EVENT_MESSAGE_CREATED, "Nachricht"),
     (EVENT_DATE_NIGHT_PROPOSED, "DateNight vorgeschlagen"),
+    (EVENT_CAPSULE_SEALED, "Zeitkapsel versiegelt"),
+    (EVENT_CAPSULE_READY, "Zeitkapsel bereit"),
+    (EVENT_CAPSULE_OPENED, "Zeitkapsel geöffnet"),
+    (EVENT_CAPSULE_REVOKED, "Zeitkapsel widerrufen"),
+    (EVENT_DEAL_PROPOSED, "Séparée-Deal angeboten"),
+    (EVENT_MISSION_PROPOSED, "Geheimer Auftrag angelegt"),
+    (EVENT_MISSION_ACCEPTED, "Geheimer Auftrag angenommen"),
+    (EVENT_MISSION_DECLINED, "Geheimer Auftrag abgelehnt"),
+    (EVENT_MISSION_COMPLETED, "Geheimer Auftrag erledigt"),
+    (EVENT_DEAL_REVEALED, "Séparée-Deal offenbart"),
+    (EVENT_DEAL_DECLINED, "Séparée-Deal abgelehnt"),
+    (EVENT_DEAL_EXPIRED, "Séparée-Deal abgelaufen"),
+    (EVENT_DEAL_CANCELLED, "Séparée-Deal abgesagt"),
     (EVENT_DATE_NIGHT_ACCEPTED, "DateNight bestätigt"),
     (EVENT_DATE_NIGHT_DECLINED, "DateNight abgelehnt"),
     (EVENT_DATE_NIGHT_CANCELLED, "DateNight abgesagt"),

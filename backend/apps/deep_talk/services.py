@@ -7,6 +7,7 @@ from apps.deep_talk.models import (
     MODE_REPAIR,
     MODE_TALK,
     PROMPTS_BY_MODE,
+    TalkNote,
     TalkPrompt,
     TalkSession,
 )
@@ -99,3 +100,44 @@ def history(clubroom, limit: int = 10):
 
 def crisis_access(clubroom, user) -> Membership:
     return _require_module(clubroom, user, module="lounge")
+
+
+def add_note(*, session: TalkSession, user, text: str) -> TalkNote:
+    _require_module(session.clubroom, user)
+    if not session.is_active or session.is_paused:
+        raise ValidationError("Notizen sind nur in einer aktiven Sitzung möglich.")
+    text = text.strip()
+    if len(text) < 2:
+        raise ValidationError("Bitte schreib mindestens zwei Zeichen.")
+    if len(text) > 500:
+        raise ValidationError("Notizen dürfen höchstens 500 Zeichen lang sein.")
+    return TalkNote.objects.create(session=session, author=user, text=text)
+
+
+def update_note(*, note: TalkNote, user, text: str) -> TalkNote:
+    session = note.session
+    _require_module(session.clubroom, user)
+    if note.author_id != user.id:
+        raise ValidationError("Du kannst nur eigene Notizen bearbeiten.")
+    if not session.is_active or session.is_paused:
+        raise ValidationError("Notizen sind nur in einer aktiven Sitzung bearbeitbar.")
+    text = text.strip()
+    if len(text) < 2:
+        raise ValidationError("Bitte schreib mindestens zwei Zeichen.")
+    if len(text) > 500:
+        raise ValidationError("Notizen dürfen höchstens 500 Zeichen lang sein.")
+    note.text = text
+    note.save(update_fields=["text", "updated_at"])
+    return note
+
+
+def delete_note(*, note: TalkNote, user) -> TalkNote:
+    session = note.session
+    _require_module(session.clubroom, user)
+    if note.author_id != user.id:
+        raise ValidationError("Du kannst nur eigene Notizen löschen.")
+    if not session.is_active or session.is_paused:
+        raise ValidationError("Notizen sind nur in einer aktiven Sitzung löschbar.")
+    note.deleted_at = timezone.now()
+    note.save(update_fields=["deleted_at", "updated_at"])
+    return note

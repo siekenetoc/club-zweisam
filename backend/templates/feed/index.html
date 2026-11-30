@@ -9,6 +9,7 @@
 {% endblock %}
 {% block module_action %}<a href="{% url 'lounge:index' %}" class="btn-ghost">Zur Lounge</a>{% endblock %}
 {% block module_action_mobile %}<a href="{% url 'lounge:index' %}" class="btn-ghost mt-4">Zur Lounge</a>{% endblock %}
+{% block module_help %}{% include "includes/module_help.html" with step1="Ereignisse aus eurem Clubraum sammeln." step2="Nach Typ und Zeitraum filtern." step3="Inhalte bleiben außen vor; das Logbuch zeigt nur Ereignisse." example="Eine neue Einladung erscheint als Ereignis – ohne persönliche Nachricht oder vertraulichen Inhalt." %}{% endblock %}
 {% block module_content %}
   <div class="space-y-5">
     <div class="flex flex-wrap gap-2 text-xs">

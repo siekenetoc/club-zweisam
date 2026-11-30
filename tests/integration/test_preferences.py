@@ -8,6 +8,7 @@ from apps.clubroom.permissions import OWNER
 from apps.clubroom.services import create_clubroom
 from apps.preferences.models import (
     POLARITY_DISLIKE,
+    POLARITY_LIKE,
     PreferenceAnswer,
     PreferenceQuestion,
 )
@@ -32,9 +33,8 @@ def test_preference_answer_is_encrypted_and_shown_to_partner(client):
     client.force_login(anna)
     response = client.get(reverse("preferences:index"))
     assert response.status_code == 200
-    question = response.context["question"]
-    assert question is not None
-    assert response.context["progress"]["total"] == 12
+    assert response.context["progress"]["total"] == 24
+    question = PreferenceQuestion.objects.filter(polarity=POLARITY_LIKE).first()
 
     response = client.post(
         reverse("preferences:answer"),
@@ -52,7 +52,7 @@ def test_preference_answer_is_encrypted_and_shown_to_partner(client):
     response = client.get(reverse("lounge:index"))
     spotlight = response.context["preference_spotlight"]
     assert spotlight is not None
-    assert "anna mag" in spotlight["phrase"]
+    assert "Was anna mag:" in spotlight["phrase"]
     assert "ein Auto auf Reserve" in response.content.decode()
     response = client.get(reverse("lounge:index"))
     assert response.context["preference_spotlight"]["id"] == spotlight["id"]
@@ -75,5 +75,5 @@ def test_dislike_phrase_and_no_self_spotlight(client):
 
     client.force_login(bea)
     response = client.get(reverse("lounge:index"))
-    assert "anna mag auf keinen Fall laute Überraschungen" in response.content.decode()
+    assert "Was anna nicht mag: „laute Überraschungen“" in response.content.decode()
     assert response.context["preference_spotlight"]["question"] == question

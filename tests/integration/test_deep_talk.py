@@ -17,6 +17,7 @@ from apps.deep_talk.models import (
     MODE_CRISIS,
     MODE_REPAIR,
     MODE_TALK,
+    TalkNote,
     TalkPrompt,
     TalkSession,
 )
@@ -136,13 +137,39 @@ def test_deep_talk_creates_no_feed_events_or_notifications():
     assert Notification.objects.count() == before_notifications
 
 
-def test_deep_talk_page_has_no_free_chat(client):
+def test_deep_talk_page_has_prompt_notes_not_free_chat(client):
     clubroom, anna, _ = make_room()
     session = start_session(clubroom=clubroom, user=anna, mode=MODE_TALK)
     client.force_login(anna)
     content = client.get(reverse("deep_talk:session", kwargs={"pk": session.pk})).content.decode()
-    assert "<textarea" not in content
     assert "Leitfragen" in content
+    assert "Protokoll" in content
+    assert "Stichwort" in content
+    assert 'maxlength="500"' in content
+
+
+def test_talk_notes_are_shared_encrypted_and_read_only_after_end(client):
+    clubroom, anna, bea = make_room()
+    session = start_session(clubroom=clubroom, user=anna, mode=MODE_TALK)
+    client.force_login(bea)
+    response = client.post(
+        reverse("deep_talk:note_add", kwargs={"pk": session.pk}),
+        {"text": "Wunsch: mehr Zeit ohne Handy"},
+    )
+    assert response.status_code == 302
+    note = TalkNote.objects.get(session=session)
+    assert note.text == "Wunsch: mehr Zeit ohne Handy"
+
+    content = client.get(reverse("deep_talk:session", kwargs={"pk": session.pk})).content.decode()
+    assert "Wunsch: mehr Zeit ohne Handy" in content
+
+    end_session(session=session, user=anna)
+    response = client.post(
+        reverse("deep_talk:note_add", kwargs={"pk": session.pk}),
+        {"text": "Noch eine Notiz"},
+    )
+    assert response.status_code == 302
+    assert TalkNote.objects.filter(session=session).count() == 1
 
 
 def test_crisis_is_a_separate_module_with_hard_references(client):

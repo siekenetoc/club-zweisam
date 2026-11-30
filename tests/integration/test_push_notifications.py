@@ -549,13 +549,20 @@ def test_profile_message_stream_toggles_configured_channels(client):
     channel.save()
     client.force_login(anna)
 
-    content = client.get(reverse("accounts:profile")).content.decode()
-    assert "Nachrichtenstream" in content
+    response = client.get(reverse("accounts:profile"))
+    content = response.content.decode()
+    assert "Benachrichtigungen" in content
     assert "Telegram" in content
+    columns = {column["key"] for column in response.context["matrix_columns"]}
+    assert {"inapp", "email", "telegram"} <= columns
+    assert "whatsapp" not in columns
 
     response = client.post(
         reverse("accounts:profile"),
-        {"action": "message_stream_save", "stream_channel": PROVIDER_TELEGRAM},
+        {
+            "action": "notification_matrix_save",
+            f"notif_{EVENT_MESSAGE_CREATED}_{PROVIDER_TELEGRAM}": "on",
+        },
     )
     assert response.status_code == 302
     preference = NotificationPreference.objects.get(
@@ -568,7 +575,7 @@ def test_profile_message_stream_toggles_configured_channels(client):
 
     client.post(
         reverse("accounts:profile"),
-        {"action": "message_stream_save"},
+        {"action": "notification_matrix_save"},
     )
     preference.refresh_from_db()
     assert preference.enabled is False

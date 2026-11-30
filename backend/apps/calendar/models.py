@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
@@ -12,6 +13,19 @@ KIND_EVENT = "event"
 KIND_TASK = "task"
 KIND_CHOICES = ((KIND_EVENT, "Termin"), (KIND_TASK, "Aufgabe"))
 
+CATEGORY_DATE = "date"
+CATEGORY_ADVENTURE = "abenteuer"
+CATEGORY_RITUAL = "ritual"
+CATEGORY_EVERYDAY = "alltag"
+CATEGORY_REST = "erholung"
+CATEGORY_CHOICES = (
+    (CATEGORY_DATE, "Date"),
+    (CATEGORY_ADVENTURE, "Abenteuer"),
+    (CATEGORY_RITUAL, "Ritual"),
+    (CATEGORY_EVERYDAY, "Alltag"),
+    (CATEGORY_REST, "Erholung"),
+)
+
 
 class CalendarEntry(TimestampedModel):
     clubroom = models.ForeignKey(
@@ -23,6 +37,7 @@ class CalendarEntry(TimestampedModel):
         related_name="calendar_entries",
     )
     kind = models.CharField(max_length=8, choices=KIND_CHOICES, default=KIND_EVENT)
+    category = models.CharField(max_length=16, choices=CATEGORY_CHOICES, default=CATEGORY_EVERYDAY)
     title = models.CharField(max_length=160)
     description = EncryptedTextField(blank=True)
     start_at = models.DateTimeField()
@@ -105,6 +120,7 @@ class DateNight(TimestampedModel):
     )
     scheduled_for = models.DateTimeField()
     motto = models.CharField(max_length=160)
+    category = models.CharField(max_length=16, choices=CATEGORY_CHOICES, default=CATEGORY_DATE)
     note = EncryptedTextField(blank=True)
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_PROPOSED)
     responded_by = models.ForeignKey(
@@ -115,9 +131,68 @@ class DateNight(TimestampedModel):
         related_name="responded_date_nights",
     )
     responded_at = models.DateTimeField(null=True, blank=True)
+    calendar_entry = models.ForeignKey(
+        CalendarEntry,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="date_nights",
+    )
 
     class Meta:
         ordering = ["-created_at"]
 
     def __str__(self) -> str:
         return f"DateNight: {self.motto}"
+
+
+class AdventCalendar(TimestampedModel):
+    clubroom = models.ForeignKey(
+        Clubroom, on_delete=models.CASCADE, related_name="advent_calendars"
+    )
+    title = models.CharField(max_length=160)
+    start_date = models.DateField()
+    length = models.PositiveSmallIntegerField(default=7)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="advent_calendars"
+    )
+
+    class Meta:
+        ordering = ["start_date", "id"]
+        verbose_name = "Adventskalender"
+        verbose_name_plural = "Adventskalender"
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class AdventDoor(TimestampedModel):
+    calendar = models.ForeignKey(AdventCalendar, on_delete=models.CASCADE, related_name="doors")
+    day = models.PositiveSmallIntegerField()
+    title = models.CharField(max_length=120)
+    content = EncryptedTextField()
+    opened_at = models.DateTimeField(null=True, blank=True)
+    opened_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="opened_advent_doors",
+    )
+
+    class Meta:
+        ordering = ["day"]
+        constraints = [
+            models.UniqueConstraint(fields=["calendar", "day"], name="unique_advent_door_day")
+        ]
+        verbose_name = "Adventskalender-Türchen"
+        verbose_name_plural = "Adventskalender-Türchen"
+
+    def __str__(self) -> str:
+        return f"{self.calendar.title} – Tür {self.day}"
+
+    def is_available(self, today=None):
+        from django.utils import timezone
+
+        today = today or timezone.localdate()
+        return today >= self.calendar.start_date + timedelta(days=self.day - 1)

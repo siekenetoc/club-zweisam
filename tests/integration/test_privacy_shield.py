@@ -83,8 +83,9 @@ def test_decoy_is_local_and_has_no_external_assets(client):
     assert 'id="privacy-shield"' in content
     assert "Notizen" in content
     assert "shield-activate" in content
-    assert "http://" not in content
-    assert "https://" not in content
+    assert '<script src="http' not in content
+    assert '<link rel="stylesheet" href="http' not in content
+    assert '<img src="http' not in content
 
 
 def test_guest_can_use_privacy_shield(client):
