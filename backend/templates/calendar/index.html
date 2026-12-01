@@ -102,7 +102,7 @@
         {% endif %}
       </div>
 
-      <div id="eintrag" class="app-card-soft p-5">
+      <div id="eintrag" class="app-card-soft scroll-mt-24 p-5">
         <h2 class="text-xs uppercase tracking-widest text-stone-500">{% if view == "tag" %}Eintrag am {{ selected_date|date:"d.m.Y" }}{% else %}Eintrag anlegen{% endif %}</h2>
         <form method="post" class="mt-4 space-y-3">
           {% csrf_token %}
