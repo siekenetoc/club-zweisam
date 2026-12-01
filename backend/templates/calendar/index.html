@@ -45,7 +45,7 @@
       <div class="rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-sm text-stone-400">Noch kein gemeinsamer Pitch geplant. <a href="{% url 'datenight:index' %}" class="text-amber-300 underline decoration-amber-800 underline-offset-4">Aktivität pitchen</a></div>
     {% endif %}
 
-    <div class="app-card-soft flex flex-wrap items-center justify-between gap-3 p-4">
+    <div id="abo" class="app-card-soft flex scroll-mt-24 flex-wrap items-center justify-between gap-3 p-4">
       <p class="text-xs text-stone-500">{% if feed_token %}Kalender-Abo aktiv.{% else %}Noch kein Kalender-Abo.{% endif %}</p>
       <form method="post" action="{% url 'calendar:regenerate_feed' %}" class="flex flex-wrap items-center gap-2">
         {% csrf_token %}

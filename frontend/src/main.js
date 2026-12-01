@@ -30,6 +30,221 @@ Alpine.data("challengeTimer", (startedAt, durationMinutes) => ({
   },
 }));
 
+Alpine.data("appSearch", (endpoint) => ({
+  open: false,
+  query: "",
+  results: "",
+  loading: false,
+  error: false,
+  activeIndex: -1,
+  timer: null,
+  controller: null,
+  savedScroll: 0,
+  shortcutHandler: null,
+  escapeHandler: null,
+
+  init() {
+    this.shortcutHandler = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        this.openSearch();
+      }
+    };
+    this.escapeHandler = (event) => {
+      if (event.key === "Escape" && this.open) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.close();
+      }
+    };
+    window.addEventListener("keydown", this.shortcutHandler);
+    window.addEventListener("keydown", this.escapeHandler, true);
+    this.$watch("query", () => this.scheduleSearch());
+  },
+
+  destroy() {
+    if (this.shortcutHandler) {
+      window.removeEventListener("keydown", this.shortcutHandler);
+    }
+    if (this.escapeHandler) {
+      window.removeEventListener("keydown", this.escapeHandler, true);
+    }
+    this.cancelSearch();
+  },
+
+  openSearch() {
+    if (this.open) {
+      this.$refs.searchInput?.focus({ preventScroll: true });
+      return;
+    }
+    this.savedScroll = window.scrollY;
+    this.open = true;
+    this.error = false;
+    this.$nextTick(() => {
+      this.$refs.searchInput?.focus({ preventScroll: true });
+      this.restoreScroll();
+      this.runSearch();
+    });
+  },
+
+  close() {
+    this.cancelSearch();
+    this.open = false;
+    this.$nextTick(() => {
+      this.$refs.searchButton?.focus({ preventScroll: true });
+      this.restoreScroll();
+    });
+  },
+
+  cancelSearch() {
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (this.controller) {
+      this.controller.abort();
+      this.controller = null;
+    }
+    this.loading = false;
+  },
+
+  scheduleSearch() {
+    if (!this.open) {
+      return;
+    }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (this.controller) {
+      this.controller.abort();
+      this.controller = null;
+    }
+    const term = this.query.trim();
+    if (!term) {
+      this.runSearch();
+      return;
+    }
+    if (term.length < 2) {
+      this.results = "";
+      this.loading = false;
+      this.error = false;
+      this.activeIndex = -1;
+      return;
+    }
+    this.loading = true;
+    this.error = false;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.runSearch();
+    }, 800);
+  },
+
+  async runSearch() {
+    if (!this.open) {
+      return;
+    }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (this.controller) {
+      this.controller.abort();
+    }
+    const controller = new AbortController();
+    this.controller = controller;
+    this.loading = true;
+    this.error = false;
+    try {
+      const response = await fetch(`${endpoint}?q=${encodeURIComponent(this.query.trim())}`, {
+        credentials: "same-origin",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new Error("search failed");
+      }
+      const html = await response.text();
+      if (this.controller !== controller) {
+        return;
+      }
+      this.results = html;
+      this.activeIndex = 0;
+      this.$nextTick(() => {
+        this.syncActive();
+        if (this.$refs.results) {
+          this.$refs.results.scrollTop = 0;
+        }
+        this.restoreScroll();
+      });
+    } catch (error) {
+      if (error.name !== "AbortError" && this.controller === controller) {
+        this.error = true;
+        this.results = "";
+        this.activeIndex = -1;
+      }
+    } finally {
+      if (this.controller === controller) {
+        this.loading = false;
+      }
+    }
+  },
+
+  resultLinks() {
+    return Array.from(this.$refs.results?.querySelectorAll("a[data-search-result]") || []);
+  },
+
+  syncActive() {
+    const links = this.resultLinks();
+    links.forEach((link, index) => {
+      const active = index === this.activeIndex;
+      link.classList.toggle("is-active", active);
+      link.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    const active = links[this.activeIndex];
+    const input = this.$refs.searchInput;
+    if (active && input) {
+      input.setAttribute("aria-activedescendant", active.id);
+    } else if (input) {
+      input.removeAttribute("aria-activedescendant");
+    }
+  },
+
+  move(delta) {
+    const links = this.resultLinks();
+    if (!links.length) {
+      return;
+    }
+    if (this.activeIndex < 0) {
+      this.activeIndex = delta > 0 ? 0 : links.length - 1;
+    } else {
+      this.activeIndex = (this.activeIndex + delta + links.length) % links.length;
+    }
+    this.syncActive();
+  },
+
+  chooseActive() {
+    const links = this.resultLinks();
+    if (!links.length) {
+      return;
+    }
+    const link = links[this.activeIndex] || links[0];
+    if (link) {
+      window.location.assign(link.href);
+    }
+  },
+
+  restoreScroll() {
+    if (window.scrollY !== this.savedScroll) {
+      const root = document.documentElement;
+      const behavior = root.style.scrollBehavior;
+      root.style.scrollBehavior = "auto";
+      window.scrollTo(0, this.savedScroll);
+      root.style.scrollBehavior = behavior;
+    }
+  },
+}));
+
 Alpine.start();
 
 (function () {

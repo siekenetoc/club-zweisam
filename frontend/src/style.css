@@ -110,6 +110,19 @@
     @apply inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-stone-300;
   }
 
+  .search-result {
+    @apply transition;
+  }
+
+  .search-result:hover,
+  .search-result.is-active {
+    @apply border-amber-400/20 bg-amber-400/[0.06];
+  }
+
+  .search-result.is-active {
+    box-shadow: inset 3px 0 0 rgba(245, 185, 66, 0.8);
+  }
+
   .icon-tile {
     @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-400/20 via-orange-400/10 to-rose-400/10 text-amber-300 shadow-lg shadow-amber-500/5;
   }

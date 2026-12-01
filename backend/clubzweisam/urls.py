@@ -5,7 +5,7 @@ from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 from django.views.static import serve
 
-from apps.core.views import HealthView
+from apps.core.views import HealthView, app_search
 from apps.lounge.views import mood_dashboard
 from apps.pages.sitemaps import LandingSitemap, PublicPageSitemap
 from apps.pages.views import robots_txt
@@ -50,6 +50,7 @@ urlpatterns = [
     path("datenight/", include("apps.calendar.datenight_urls")),
     path("management/", include("apps.admin_panel.urls")),
     path("seite/", include("apps.pages.urls")),
+    path("suche/", app_search, name="search"),
     path("healthz", HealthView.as_view(), name="healthz"),
     path("robots.txt", robots_txt, name="robots_txt"),
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="sitemap"),
