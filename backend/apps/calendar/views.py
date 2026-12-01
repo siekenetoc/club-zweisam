@@ -163,6 +163,10 @@ def index(request):
     next_year_date = date(year + 1, month, 1)
     month_choices = [(number, date_format(date(2000, number, 1), "F")) for number in range(1, 13)]
     token = CalendarFeedToken.objects.filter(clubroom=clubroom, user=request.user).first()
+    feed_raw = request.session.get("calendar_feed_raw", "")
+    if feed_raw and (token is None or CalendarFeedToken.hash(feed_raw) != token.token_hash):
+        request.session.pop("calendar_feed_raw", None)
+        feed_raw = ""
     return render(
         request,
         "calendar/index.html",
@@ -185,7 +189,7 @@ def index(request):
             "prev_year_date": prev_year_date,
             "next_year_date": next_year_date,
             "feed_token": token,
-            "feed_raw": request.session.pop("calendar_feed_raw", ""),
+            "feed_raw": feed_raw,
             "pitch": pitch,
             "pitch_countdown": pitch_countdown,
             "category": category,

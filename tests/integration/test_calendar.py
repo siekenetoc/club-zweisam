@@ -61,6 +61,25 @@ def test_calendar_ics_feed_and_token_revocation(client):
     assert client.get(reverse("calendar:feed", kwargs={"token": raw})).status_code == 404
 
 
+def test_calendar_feed_link_persists_after_navigation(client):
+    _, owner, _ = make_room()
+    client.force_login(owner)
+    response = client.post(reverse("calendar:regenerate_feed"), {"include_details": "on"})
+    assert response.status_code == 302
+    raw = client.session["calendar_feed_raw"]
+    feed_path = reverse("calendar:feed", kwargs={"token": raw})
+
+    response = client.get(reverse("calendar:index"))
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert feed_path in body
+    assert f'href="http://testserver{feed_path}"' in body
+    assert body.index('id="abo"') > body.index('id="eintrag"')
+
+    response = client.get(reverse("calendar:index"), {"ansicht": "woche"})
+    assert feed_path in response.content.decode()
+
+
 def test_calendar_views_and_date_prefill(client):
     clubroom, owner, _ = make_room()
     client.force_login(owner)

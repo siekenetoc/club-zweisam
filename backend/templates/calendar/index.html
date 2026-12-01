@@ -31,28 +31,11 @@
       </div>
     </div>
 
-    {% if feed_raw %}
-      <div class="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] p-4 text-sm text-stone-300">
-        <p class="font-medium text-emerald-200">Dein neuer Kalender-Abo-Link</p>
-        <code class="mt-3 block break-all rounded-xl bg-black/30 p-3 text-xs text-stone-200">{{ request.scheme }}://{{ request.get_host }}{% url 'calendar:feed' token=feed_raw %}</code>
-        <p class="mt-2 text-xs text-stone-500">Thunderbird/Mobile: <code>webcal://{{ request.get_host }}{% url 'calendar:feed' token=feed_raw %}</code></p>
-      </div>
-    {% endif %}
-
     {% if pitch %}
       {% include "includes/countdown.html" %}
     {% else %}
       <div class="rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-sm text-stone-400">Noch kein gemeinsamer Pitch geplant. <a href="{% url 'datenight:index' %}" class="text-amber-300 underline decoration-amber-800 underline-offset-4">Aktivität pitchen</a></div>
     {% endif %}
-
-    <div id="abo" class="app-card-soft flex scroll-mt-24 flex-wrap items-center justify-between gap-3 p-4">
-      <p class="text-xs text-stone-500">{% if feed_token %}Kalender-Abo aktiv.{% else %}Noch kein Kalender-Abo.{% endif %}</p>
-      <form method="post" action="{% url 'calendar:regenerate_feed' %}" class="flex flex-wrap items-center gap-2">
-        {% csrf_token %}
-        <label class="flex items-center gap-2 text-xs text-stone-400"><input type="checkbox" name="include_details" {% if feed_token.include_details %}checked{% endif %} /> Details exportieren</label>
-        <button type="submit" class="btn-ghost px-3 py-1.5 text-xs">{% if feed_token %}Link erneuern{% else %}Abo-Link erzeugen{% endif %}</button>
-      </form>
-    </div>
 
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
       <div class="app-card-soft p-4 sm:p-5">
@@ -109,6 +92,35 @@
           {% for error in form.non_field_errors %}<p class="form-error">{{ error }}</p>{% endfor %}
           {% for field in form %}<div><label for="{{ field.id_for_label }}" class="form-label text-xs">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="form-error">{{ error }}</p>{% endfor %}</div>{% endfor %}
           <button type="submit" class="btn-primary w-full">Speichern</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="abo" class="app-card-soft scroll-mt-24 p-4 sm:p-5">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-xs uppercase tracking-widest text-stone-500">Kalender-Abo</h2>
+            {% if feed_token %}<span class="chip border-emerald-400/20 bg-emerald-400/[0.06] text-emerald-200">aktiv</span>{% endif %}
+          </div>
+          <p class="mt-2 max-w-2xl text-xs leading-relaxed text-stone-500">Für Thunderbird, Apple Kalender, Google Kalender und andere Apps. Der Link enthält deinen persönlichen Zugang – bitte nicht öffentlich teilen.</p>
+          {% if feed_raw %}
+            {% url 'calendar:feed' token=feed_raw as feed_path %}
+            <div class="mt-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] p-3">
+              <p class="text-[0.65rem] font-medium uppercase tracking-[0.18em] text-emerald-200/80">Dein Kalender-Abo-Link</p>
+              <a href="{{ request.scheme }}://{{ request.get_host }}{{ feed_path }}" target="_blank" rel="noopener" class="mt-2 block break-all font-mono text-[0.7rem] leading-relaxed text-amber-200 underline decoration-amber-800 underline-offset-4 hover:text-amber-100">{{ request.scheme }}://{{ request.get_host }}{{ feed_path }}</a>
+              <a href="webcal://{{ request.get_host }}{{ feed_path }}" class="mt-2 inline-flex text-[0.68rem] text-stone-400 underline decoration-white/20 underline-offset-4 hover:text-amber-200">Als webcal öffnen</a>
+            </div>
+          {% elif feed_token %}
+            <p class="mt-3 text-xs leading-relaxed text-stone-500">Der Link wird nur in der Sitzung angezeigt, in der er erzeugt wurde. Erneuere ihn, wenn du ihn auf einem anderen Gerät brauchst.</p>
+          {% else %}
+            <p class="mt-3 text-xs leading-relaxed text-stone-500">Noch kein Abo-Link. Erzeuge einen Link, um deinen Kalender in einer anderen App zu abonnieren.</p>
+          {% endif %}
+        </div>
+        <form method="post" action="{% url 'calendar:regenerate_feed' %}" class="flex shrink-0 flex-col items-start gap-2 lg:items-end">
+          {% csrf_token %}
+          <label class="flex items-center gap-2 text-xs text-stone-400"><input type="checkbox" name="include_details" {% if feed_token.include_details %}checked{% endif %} /> Details exportieren</label>
+          <button type="submit" class="btn-ghost px-3 py-1.5 text-xs">{% if feed_token %}Link erneuern{% else %}Abo-Link erzeugen{% endif %}</button>
         </form>
       </div>
     </div>
