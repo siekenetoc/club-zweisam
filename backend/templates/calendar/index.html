@@ -11,21 +11,23 @@
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap gap-1.5">
-        <a href="?ansicht=tag&datum={{ selected_date|date:'Y-m-d' }}" class="chip {% if view == 'tag' %}border-amber-400/40 bg-amber-400/10 text-amber-200{% endif %}">Tag</a>
-        <a href="?ansicht=woche&datum={{ selected_date|date:'Y-m-d' }}" class="chip {% if view == 'woche' %}border-amber-400/40 bg-amber-400/10 text-amber-200{% endif %}">Woche</a>
-        <a href="?ansicht=monat&datum={{ selected_date|date:'Y-m-d' }}" class="chip {% if view == 'monat' %}border-amber-400/40 bg-amber-400/10 text-amber-200{% endif %}">Monat</a>
-        <a href="?ansicht=agenda" class="chip {% if view == 'agenda' %}border-amber-400/40 bg-amber-400/10 text-amber-200{% endif %}">Agenda</a>
+        <a href="?ansicht=tag&datum={{ selected_date|date:'Y-m-d' }}{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="chip {% if view == 'tag' %}border-amber-400/40 bg-amber-400/10 text-amber-200{% endif %}">Tag</a>
+        <a href="?ansicht=woche&datum={{ selected_date|date:'Y-m-d' }}{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="chip {% if view == 'woche' %}border-amber-400/40 bg-amber-400/10 text-amber-200{% endif %}">Woche</a>
+        <a href="?ansicht=monat&datum={{ selected_date|date:'Y-m-d' }}{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="chip {% if view == 'monat' %}border-amber-400/40 bg-amber-400/10 text-amber-200{% endif %}">Monat</a>
+        <a href="?ansicht=agenda{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="chip {% if view == 'agenda' %}border-amber-400/40 bg-amber-400/10 text-amber-200{% endif %}">Agenda</a>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <form method="get" class="flex items-center gap-1">
           <input type="hidden" name="ansicht" value="{{ view }}" />
           <input type="hidden" name="datum" value="{{ selected_date|date:'Y-m-d' }}" />
           <select name="kategorie" class="rounded-lg border border-white/10 bg-stone-950 px-2 py-1.5 text-xs text-stone-300"><option value="">Alle Kategorien</option>{% for value, label in categories %}<option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
           <button type="submit" class="text-xs text-stone-400 hover:text-amber-300">Filter</button>
         </form>
-        {% if view != 'agenda' %}<a href="?ansicht={{ view }}&datum={{ prev_date|date:'Y-m-d' }}" class="btn-ghost px-3 py-1.5 text-xs">←</a>{% endif %}
-        <span class="text-xs text-stone-400">{{ selected_date|date:"d.m.Y" }}</span>
-        {% if view != 'agenda' %}<a href="?ansicht={{ view }}&datum={{ next_date|date:'Y-m-d' }}" class="btn-ghost px-3 py-1.5 text-xs">→</a>{% endif %}
+        {% if view != 'agenda' and view != 'monat' %}
+          <a href="?ansicht={{ view }}&datum={{ prev_date|date:'Y-m-d' }}{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="btn-ghost px-3 py-1.5 text-xs" aria-label="Zurück">←</a>
+          <span class="text-xs text-stone-400">{{ selected_date|date:"d.m.Y" }}</span>
+          <a href="?ansicht={{ view }}&datum={{ next_date|date:'Y-m-d' }}{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="btn-ghost px-3 py-1.5 text-xs" aria-label="Weiter">→</a>
+        {% endif %}
       </div>
     </div>
 
@@ -55,7 +57,27 @@
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
       <div class="app-card-soft p-4 sm:p-5">
         {% if view == "monat" %}
-          <div class="flex items-center justify-between"><h2 class="text-xs uppercase tracking-widest text-stone-500">{{ month_label }} {{ year }}</h2><a href="?ansicht=monat&datum={{ selected_date|date:'Y-m-d' }}" class="text-xs text-stone-400">Heute</a></div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5">
+              <a href="?ansicht=monat&datum={{ prev_year_date|date:'Y-m-d' }}{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="btn-ghost px-2 py-1.5 text-xs" title="Vorheriges Jahr" aria-label="Vorheriges Jahr">«</a>
+              <a href="?ansicht=monat&datum={{ prev_date|date:'Y-m-d' }}{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="btn-ghost px-2 py-1.5 text-xs" title="Vorheriger Monat" aria-label="Vorheriger Monat">‹</a>
+              <h2 class="px-1 text-xs uppercase tracking-widest text-stone-500">{{ month_label }} {{ year }}</h2>
+              <a href="?ansicht=monat&datum={{ next_date|date:'Y-m-d' }}{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="btn-ghost px-2 py-1.5 text-xs" title="Nächster Monat" aria-label="Nächster Monat">›</a>
+              <a href="?ansicht=monat&datum={{ next_year_date|date:'Y-m-d' }}{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="btn-ghost px-2 py-1.5 text-xs" title="Nächstes Jahr" aria-label="Nächstes Jahr">»</a>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <form method="get" class="flex flex-wrap items-center gap-1">
+                <input type="hidden" name="ansicht" value="monat" />
+                {% if category %}<input type="hidden" name="kategorie" value="{{ category }}" />{% endif %}
+                <label class="sr-only" for="monat-sprung">Monat</label>
+                <select id="monat-sprung" name="monat" class="rounded-lg border border-white/10 bg-stone-950 px-2 py-1.5 text-xs text-stone-300">{% for value, label in month_choices %}<option value="{{ value }}" {% if value == month %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+                <label class="sr-only" for="jahr-sprung">Jahr</label>
+                <input id="jahr-sprung" name="jahr" type="number" min="1900" max="2100" value="{{ year }}" class="w-24 rounded-lg border border-white/10 bg-stone-950 px-2 py-1.5 text-xs text-stone-300" />
+                <button type="submit" class="btn-ghost px-2 py-1.5 text-xs">Anzeigen</button>
+              </form>
+              <a href="?ansicht=monat&datum={{ today|date:'Y-m-d' }}{% if category %}&kategorie={{ category|urlencode }}{% endif %}" class="text-xs text-stone-400">Heute</a>
+            </div>
+          </div>
           <div class="mt-4 grid grid-cols-7 gap-1 text-center text-[0.65rem] uppercase tracking-wide text-stone-500"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
           <div class="mt-2 grid grid-cols-7 gap-1 text-sm text-stone-300">
             {% for week in calendar_weeks %}{% for day in week %}

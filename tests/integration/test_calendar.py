@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 from django.urls import reverse
 from django.utils import timezone
@@ -67,6 +69,47 @@ def test_calendar_views_and_date_prefill(client):
         assert response.status_code == 200
     response = client.get(reverse("calendar:index"), {"ansicht": "tag", "datum": "2026-12-04"})
     assert response.context["form"].initial["start_at"].date().isoformat() == "2026-12-04"
+
+
+def test_month_view_navigation_covers_months_and_years(client):
+    _, owner, _ = make_room()
+    client.force_login(owner)
+    response = client.get(reverse("calendar:index"), {"ansicht": "monat", "datum": "2026-11-30"})
+    assert response.status_code == 200
+    assert response.context["month_label"] == "November"
+    assert response.context["prev_date"] == date(2026, 10, 1)
+    assert response.context["next_date"] == date(2026, 12, 1)
+    assert response.context["prev_year_date"] == date(2025, 11, 1)
+    assert response.context["next_year_date"] == date(2027, 11, 1)
+
+
+def test_month_view_shows_entry_in_next_month(client):
+    clubroom, owner, _ = make_room()
+    CalendarEntry.objects.create(
+        clubroom=clubroom,
+        created_by=owner,
+        kind="event",
+        title="Dezembertermin",
+        start_at=timezone.datetime(2026, 12, 2, 21, 0, tzinfo=timezone.get_current_timezone()),
+    )
+    client.force_login(owner)
+    response = client.get(
+        reverse("calendar:index"), {"ansicht": "monat", "jahr": 2026, "monat": 12}
+    )
+    assert response.status_code == 200
+    assert response.context["year"] == 2026
+    assert response.context["month"] == 12
+    assert [entry.title for entry in response.context["entries"]] == ["Dezembertermin"]
+    assert any(
+        day["date"] == date(2026, 12, 2) and day["entries"]
+        for week in response.context["calendar_weeks"]
+        for day in week
+        if day["date"]
+    )
+
+
+def test_calendar_requires_login(client):
+    assert client.get(reverse("calendar:index")).status_code == 302
 
 
 def test_datenight_accept_creates_calendar_entry(client):

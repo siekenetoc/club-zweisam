@@ -8,6 +8,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
 from apps.calendar.forms import CalendarEntryForm
@@ -35,6 +36,7 @@ def _owner(request):
     return membership
 
 
+@login_required
 def index(request):
     membership = _owner(request)
     clubroom = membership.clubroom
@@ -53,6 +55,11 @@ def index(request):
             raise ValueError
     except ValueError:
         year, month = selected_date.year, selected_date.month
+
+    month_start = date(year, month, 1)
+    last_day = pycalendar.monthrange(year, month)[1]
+    if view == "monat":
+        selected_date = date(year, month, min(selected_date.day, last_day))
 
     if view == "tag":
         start = datetime.combine(selected_date, time.min, tzinfo=timezone.get_current_timezone())
@@ -77,9 +84,10 @@ def index(request):
             clubroom=clubroom, start_at__gte=timezone.now()
         ).order_by("start_at")[:100]
     else:
-        first = datetime(year, month, 1, tzinfo=timezone.get_current_timezone())
-        last_day = pycalendar.monthrange(year, month)[1]
-        last = datetime(year, month, last_day, 23, 59, 59, tzinfo=timezone.get_current_timezone())
+        first = datetime.combine(month_start, time.min, tzinfo=timezone.get_current_timezone())
+        last = datetime.combine(
+            date(year, month, last_day), time(23, 59, 59), tzinfo=timezone.get_current_timezone()
+        )
         entries = CalendarEntry.objects.filter(
             clubroom=clubroom, start_at__gte=first, start_at__lte=last
         )
@@ -146,11 +154,14 @@ def index(request):
         prev_date, next_date = selected_date - timedelta(days=1), selected_date + timedelta(days=1)
     elif view == "woche":
         prev_date, next_date = week_start - timedelta(days=7), week_start + timedelta(days=7)
-    else:
-        prev_date, next_date = selected_date, selected_date
-    if view == "monat":
+    elif view == "monat":
         prev_date = date(year - 1 if month == 1 else year, 12 if month == 1 else month - 1, 1)
         next_date = date(year + 1 if month == 12 else year, 1 if month == 12 else month + 1, 1)
+    else:
+        prev_date, next_date = selected_date, selected_date
+    prev_year_date = date(year - 1, month, 1)
+    next_year_date = date(year + 1, month, 1)
+    month_choices = [(number, date_format(date(2000, number, 1), "F")) for number in range(1, 13)]
     token = CalendarFeedToken.objects.filter(clubroom=clubroom, user=request.user).first()
     return render(
         request,
@@ -162,13 +173,17 @@ def index(request):
             "form": form,
             "year": year,
             "month": month,
-            "month_label": pycalendar.month_name[month],
+            "month_label": date_format(month_start, "F"),
+            "month_choices": month_choices,
             "view": view,
             "selected_date": selected_date,
+            "today": today,
             "week_days": week_days,
             "calendar_weeks": calendar_weeks,
             "prev_date": prev_date,
             "next_date": next_date,
+            "prev_year_date": prev_year_date,
+            "next_year_date": next_year_date,
             "feed_token": token,
             "feed_raw": request.session.pop("calendar_feed_raw", ""),
             "pitch": pitch,
