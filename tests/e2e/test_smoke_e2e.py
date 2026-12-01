@@ -54,7 +54,14 @@ def test_home_page_over_caddy():
         browser, context, page = launch_page(playwright)
         page.goto(base_url, wait_until="load")
         assert "Club Zweisam" in page.title()
-        assert "Der Raum steht" in page.get_by_role("heading", name="Der Raum steht.").inner_text()
+        assert (
+            "Ein geschützter Raum für eure Beziehung."
+            in page.get_by_role(
+                "heading", name="Ein geschützter Raum für eure Beziehung."
+            ).inner_text()
+        )
+        version_text = page.locator("footer [data-app-version]").inner_text()
+        assert re.search(r"v0\.2\.0 · [0-9a-f]{7,} · dev", version_text)
         health = page.request.get(f"{base_url}/healthz")
         assert health.ok
         assert health.json()["status"] == "ok"

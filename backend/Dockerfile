@@ -13,7 +13,9 @@ RUN VITE_OUT_DIR=/dist npm run build
 
 FROM python:3.12-slim AS python-base
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=${GIT_COMMIT} \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -40,7 +42,10 @@ ENTRYPOINT ["entrypoint.sh"]
 
 FROM python-base AS dev
 
-RUN pip install --no-cache-dir -r requirements-dev.txt
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir -r requirements-dev.txt
 
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 

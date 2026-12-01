@@ -18,6 +18,7 @@ services:
       DJANGO_SETTINGS_MODULE: clubzweisam.settings.dev
     volumes:
       - ./backend:/app
+      - ./.git:/app/.git:ro
       - ./docs:/docs
       - ./tests:/app/tests
       - static_data:/app/staticfiles

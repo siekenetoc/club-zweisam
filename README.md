@@ -269,8 +269,14 @@ Details und CLI-Alternativen: `docs/operations.md`.
 ```bash
 # Repo liegt unter /docker/club-zweisam; Produktions-.env nicht committen.
 cd /docker/club-zweisam
-docker compose -f docker-compose.yml up -d --build caddy web db redis
+GIT_COMMIT=$(git rev-parse --short HEAD) docker compose -f docker-compose.yml up -d --build caddy web db redis
 ```
+
+Der Footer zeigt dezent `v0.2.0 · <Commit> · dev|prod`. Die Semver steht in
+`backend/VERSION` und wird bei Releases gemeinsam mit `frontend/package.json`
+erhöht. Lokal liest die Dev-Instanz den Commit über den read-only `.git`-Mount
+aus `docker-compose.override.yml`; in Produktion kommt er als Build-Arg
+`GIT_COMMIT` ins Image. Ohne gesetzten Commit zeigt der Footer `unknown`.
 
 Der Host-nginx terminiert TLS für `club-zweisam.de` und leitet auf Caddy
 `127.0.0.1:18080` weiter. Caddy übernimmt Basic Auth und Security-Header; Mailhog
@@ -370,7 +376,7 @@ docker compose exec web pip-audit -r requirements.txt
 docker compose exec web bandit -r apps -q
 ```
 
-- `pytest` nutzt `clubzweisam.settings.test` (SQLite in-memory); aktuell 242 Tests.
+- `pytest` nutzt `clubzweisam.settings.test` (SQLite in-memory); aktuell 294 Tests.
 - Der Playwright-Test läuft im Profil `e2e` gegen Caddy (vollständiger UI-Durchlauf,
   2 Tests, inkl. Privacy-Shield-Aktivierung unter 100 ms ohne Netzwerkanfrage).
 - Sicherheits-Selbstaudit: `docker compose exec web bandit -r apps -q` und

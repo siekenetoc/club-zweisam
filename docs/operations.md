@@ -52,8 +52,14 @@ Auth sowie Security-Header. Die nginx-Konfiguration ist
 ```bash
 cd /docker/club-zweisam
 # .env aus /root/secrets-club-zweiraum.txt aufbauen, chmod 600
-docker compose -f docker-compose.yml up -d --build caddy web db redis
+GIT_COMMIT=$(git rev-parse --short HEAD) docker compose -f docker-compose.yml up -d --build caddy web db redis
 ```
+
+Der Footer zeigt `v0.2.0 · <Commit> · dev|prod`. Die Semver steht in
+`backend/VERSION` (Release: gemeinsam mit `frontend/package.json` erhöhen).
+Dev liest den Commit über den read-only `.git`-Mount aus
+`docker-compose.override.yml`; Prod über den Build-Arg `GIT_COMMIT`. Fehlt der
+Arg, zeigt der Footer `unknown`.
 
 Mailhog wird in Produktion nicht gestartet. Der Entrypoint führt `migrate` und
 `collectstatic` aus; Gunicorn startet danach. Das Prod-Image enthält keine

@@ -1,4 +1,5 @@
 import os
+import subprocess
 from pathlib import Path
 
 import dj_database_url
@@ -42,6 +43,40 @@ if not SECRET_KEY:
     raise ImproperlyConfigured("SECRET_KEY ist nicht gesetzt.")
 
 DEBUG = env_bool("DEBUG", False)
+
+
+def _version_file() -> str:
+    try:
+        return (BASE_DIR / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def _git_commit() -> str:
+    env_commit = (env("GIT_COMMIT") or "").strip()
+    if env_commit and env_commit.lower() != "unknown":
+        return env_commit
+    for cwd in (BASE_DIR, PROJECT_ROOT):
+        try:
+            result = subprocess.run(
+                ["git", "-c", "safe.directory=*", "rev-parse", "--short", "HEAD"],
+                cwd=cwd,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=3,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        commit = result.stdout.strip()
+        if commit:
+            return commit
+    return "unknown"
+
+
+APP_VERSION = (env("APP_VERSION") or _version_file() or "0.0.0").strip()
+GIT_COMMIT = _git_commit()
+SITE_ENV = (env("SITE_ENV") or ("dev" if DEBUG else "prod")).strip()
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
@@ -117,6 +152,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.clubroom.context_processors.navigation",
                 "apps.core.context_processors.live",
+                "apps.core.context_processors.version",
                 "apps.pages.context_processors.site_content",
             ],
         },

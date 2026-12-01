@@ -8,3 +8,11 @@ def live(request):
         "live_poll_fast_ms": getattr(settings, "LIVE_POLL_FAST_MS", 2000),
         "live_poll_slow_ms": getattr(settings, "LIVE_POLL_SLOW_MS", 10000),
     }
+
+
+def version(request):
+    return {
+        "app_version": getattr(settings, "APP_VERSION", "0.0.0"),
+        "app_commit": getattr(settings, "GIT_COMMIT", "unknown"),
+        "app_environment": getattr(settings, "SITE_ENV", "dev"),
+    }
