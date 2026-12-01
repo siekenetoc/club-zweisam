@@ -3,6 +3,7 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
 
 from apps.clubroom.models import Membership
+from apps.core.live import fingerprint, live_response
 from apps.roulette.models import ANSWER_LABELS, RESULT_FULL, RESULT_PARTIAL, Match
 from apps.vitrine.models import SOURCE_MATCH, Commonality
 
@@ -22,12 +23,21 @@ def _membership_or_denied(request) -> Membership:
     return membership
 
 
-@login_required
-def index(request):
-    membership = _membership_or_denied(request)
-    commonalities = list(
-        Commonality.objects.filter(clubroom=membership.clubroom, source_type=SOURCE_MATCH)
+def _build_context(request, membership):
+    commonalities_qs = Commonality.objects.filter(
+        clubroom=membership.clubroom, source_type=SOURCE_MATCH
     )
+    pending_matches_qs = Match.objects.filter(
+        round__clubroom=membership.clubroom,
+        released_at__isnull=True,
+        result__in=[RESULT_FULL, RESULT_PARTIAL],
+    )
+    version = fingerprint(
+        commonalities_qs,
+        pending_matches_qs,
+        extra=f"user:{request.user.pk}",
+    )
+    commonalities = list(commonalities_qs)
     matches = {
         match.pk: match
         for match in Match.objects.filter(
@@ -35,11 +45,7 @@ def index(request):
         ).select_related("question", "question__deck", "round", "user_a", "user_b")
     }
     pending_matches = list(
-        Match.objects.filter(
-            round__clubroom=membership.clubroom,
-            released_at__isnull=True,
-            result__in=[RESULT_FULL, RESULT_PARTIAL],
-        ).select_related("round", "round__deck", "question", "user_a", "user_b")
+        pending_matches_qs.select_related("round", "round__deck", "question", "user_a", "user_b")
     )
     pending_match_count = len(pending_matches)
     pending_entries = [
@@ -78,13 +84,32 @@ def index(request):
                 "created_at": commonality.created_at,
             }
         )
-    return render(
-        request,
-        "vitrine/index.html",
+    return (
         {
             "clubroom": membership.clubroom,
             "entries": entries,
             "pending_match_count": pending_match_count,
             "pending_entries": pending_entries,
+            "live_version": version,
         },
+        version,
+    )
+
+
+@login_required
+def index(request):
+    membership = _membership_or_denied(request)
+    context, _version = _build_context(request, membership)
+    return render(request, "vitrine/index.html", context)
+
+
+@login_required
+def live(request):
+    membership = _membership_or_denied(request)
+    context, version = _build_context(request, membership)
+    return live_response(
+        request,
+        template="vitrine/_live.html",
+        context=context,
+        version=version,
     )

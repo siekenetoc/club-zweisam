@@ -73,7 +73,10 @@ Umgesetzt in M4:
 Umgesetzt in M5:
 - Deep Talk mit Leitfragen und Reparaturmodus mit Versöhnungskarten
 - Time-out ohne Begründung, jederzeit und von jeder beteiligten Rolle
-- Kein freier Chat, keine Punkte, keine Feed- oder Benachrichtigungsseitenwirkungen
+- Kein freier Chat, keine Punkte
+- Deep Talk planen (Termin, optionale Begleitung) oder spontan starten
+- Benachrichtigung an Partner und Begleitungen; inhaltsarme Feed-/Chat-Hinweise
+- Gemeinsame Session mit Wartestatus und Anwesenheitsanzeige
 - Krisenmodus als eigenes Sub-Modul mit eigener URL, eigenen Templates und ohne Gamification
 - Harte Verweise auf Notruf 112, Telefonseelsorge, Hilfetelefon Frauen und Männer
 - Krisenraum ohne Leitfragen und ohne Punkte; Hilfsangebote bleiben nach dem Schließen sichtbar
@@ -292,7 +295,7 @@ auf denselben Server und ein Zertifikat mit `www`-SAN.
 - Avatare in Chat und Lounge, inklusive horizontalem/vertikalem Bildausschnitt und Zoom.
 - Konfigurierbare Rollen-Modul-Matrix pro Clubraum; Owner behalten Vollzugriff, Gäste bleiben lesend.
 - Gemeinsamer Vorschlags-Workflow für Séparée und Vorlieben mit Zwei-Owner-Zustimmung, Veto und Später-Liste.
-- Deep-Talk-Protokoll mit verschlüsselten Stichworten und Schreibschutz nach Sitzungsende.
+- Deep-Talk-Planung mit Termin und optionaler Begleitung, Benachrichtigung, Wartestatus und gemeinsamem Sessions-Link; Protokoll mit verschlüsselten Stichworten und Schreibschutz nach Sitzungsende.
 - Spielraum: Challenges spontan starten oder mit Termin, Annahme und Kalendereintrag planen; Flüsterpost für geheime Aufträge.
 - Adventskalender mit 7/24 Türchen unter `/kalender/adventskalender/`.
 - Landingpage mit Marketing-CTA, Open Graph, JSON-LD, robots.txt und sitemap.xml.
@@ -311,6 +314,28 @@ auf denselben Server und ein Zertifikat mit `www`-SAN.
 - Lesende API-Basis unter `/api/v1/` mit Session-/Token-Auth (DRF) für die spätere Web-App.
 - Service Worker cached ausschließlich statische Same-Origin-Assets, keine sensiblen Seiten.
 - App-Dock (auch auf Desktop sichtbar) mit eigenem Nachrichten-Icon, Ungelesen-Badge und PWA-App-Badge.
+
+## Live-Aktualisierung, Speichern und Neuigkeiten
+
+- HTMX-Polling ersetzt veraltete Bereiche ohne Seitenreload. Der Server
+  antwortet mit HTTP `204`, wenn sich nichts geändert hat; nur bei Änderungen
+  wird das Fragment neu gerendert.
+- Live-Regionen gibt es aktuell in Séparée (Runde/Status/Freigabe),
+  Gemeinsamkeiten, Chat (Thread + Neuigkeiten-Seitenleiste), Lounge-Barometer,
+  Wünschen, Fragenvorschlägen und Deep Talk (Session-Status, Leitfragen und
+  Protokoll). Weitere Module folgen demselben Muster.
+- Polling pausiert bei verborgenem Tab und aktivem Privacy Shield.
+  Einstellbar über `LIVE_UPDATES_ENABLED`, `LIVE_POLL_DEFAULT_MS`,
+  `LIVE_POLL_FAST_MS`, `LIVE_POLL_SLOW_MS`.
+- In-Page-Bearbeitungen speichern per HTMX ohne Reload und ohne Scrollsprung;
+  Flash-Meldungen werden per Out-of-Band-Swap aktualisiert. Normale
+  Navigation/Neuanlage bleibt beim POST→Redirect.
+- Neuigkeiten erscheinen als Systemhinweis im Chat, als Link in der
+  Lounge-Benachrichtigungsliste und als kurzer Toast. Die Links zeigen möglichst
+  tief auf das konkrete Element (z.B. Wunsch-Detailseite, Séparée-Runde,
+  Challenge-Lauf); Texte bleiben inhaltsarm.
+- Gelesene Toasts verschwinden serverseitig (`Notification.seen_at`) und
+  erscheinen auch nach Reload oder Gerätewechsel nicht erneut.
 
 ## Frontend und Web-App
 

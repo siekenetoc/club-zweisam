@@ -1,0 +1,3 @@
+<div id="live-vitrine" data-live {% if live_updates_enabled %}hx-get="{% url 'vitrine:live' %}?v={{ live_version }}" hx-trigger="every {{ live_poll_default_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"{% endif %} aria-live="polite">
+  {% include "vitrine/_entries.html" %}
+</div>

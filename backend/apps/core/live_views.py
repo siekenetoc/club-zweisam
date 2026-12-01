@@ -1,0 +1,59 @@
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
+from django.utils.cache import add_never_cache_headers
+from django.views.decorators.cache import never_cache
+
+from apps.clubroom.services import active_membership_for
+from apps.core.live import fingerprint, live_response
+from apps.deep_talk.models import MODE_CRISIS, TalkSession
+from apps.feed.models import EVENT_MESSAGE_CREATED, Notification
+from apps.feed.notices import link_for_event
+from apps.messaging.models import Message
+
+
+@login_required
+@never_cache
+def header_live(request):
+    membership = active_membership_for(request.user)
+    if membership is None:
+        response = HttpResponse(status=204)
+        add_never_cache_headers(response)
+        response["Vary"] = "Cookie"
+        return response
+
+    clubroom = membership.clubroom
+    unread_messages = Message.objects.filter(
+        clubroom=clubroom,
+        deleted_at__isnull=True,
+        read_at__isnull=True,
+    ).exclude(sender=request.user)
+    unseen_notifications = Notification.objects.filter(
+        user=request.user,
+        delivered_at__isnull=False,
+        seen_at__isnull=True,
+    ).exclude(event_type=EVENT_MESSAGE_CREATED)
+    crisis_sessions = TalkSession.objects.filter(
+        clubroom=clubroom,
+        mode=MODE_CRISIS,
+        ended_at__isnull=True,
+    )
+    version = fingerprint(
+        unread_messages,
+        unseen_notifications,
+        crisis_sessions,
+        extra=f"user:{request.user.pk}",
+    )
+    notice = unseen_notifications.order_by("created_at", "id").first()
+    if notice is not None and not notice.link_path:
+        notice.link_path = link_for_event(notice.event_type)
+
+    return live_response(
+        request,
+        template="includes/_header_live.html",
+        context={
+            "unread_count": unread_messages.count(),
+            "notice": notice,
+            "nav_crisis_session": crisis_sessions.first(),
+        },
+        version=version,
+    )

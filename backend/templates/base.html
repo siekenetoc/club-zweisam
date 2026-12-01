@@ -38,7 +38,7 @@
     <link rel="stylesheet" href="{% static 'dist/css/main.css' %}" />
     <script src="{% static 'dist/js/main.js' %}" defer></script>
   </head>
-  <body data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}" class="app-bg min-h-dvh text-stone-100 antialiased">
+  <body data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-notice-seen-url="{% url 'feed:notice_seen' %}" class="app-bg min-h-dvh text-stone-100 antialiased">
     <div class="app-shell flex min-h-dvh w-full flex-col px-4 pb-32 pt-4 sm:px-6 sm:pt-6">
       {% if user.is_staff %}
         <div class="mb-4 rounded-md border border-amber-800 bg-amber-950/50 px-4 py-3 text-sm text-amber-100">
@@ -122,7 +122,7 @@
           {% if user.is_authenticated %}
             {% if nav_modules.lounge %}<a href="{% url 'lounge:index' %}" class="nav-pill whitespace-nowrap">Lounge</a>{% endif %}
             {% if nav_modules.calendar %}<a href="{% url 'calendar:index' %}" class="nav-pill whitespace-nowrap">Kalender</a>{% endif %}
-            {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="nav-pill whitespace-nowrap">Nachrichten{% if nav_unread_messages %}<span class="ml-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white">{{ nav_unread_messages }}</span>{% endif %}</a>{% endif %}
+            {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="nav-pill whitespace-nowrap">Nachrichten<span id="nav-unread-desktop" class="ml-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white{% if not nav_unread_messages %} hidden{% endif %}">{{ nav_unread_messages }}</span></a>{% endif %}
             {% if nav_modules.wishes %}<a href="{% url 'wishes:index' %}" class="nav-pill whitespace-nowrap">Wünsche</a>{% endif %}
             {% if nav_modules.playbook %}<a href="{% url 'playbook:index' %}" class="nav-pill whitespace-nowrap">Spielraum</a>{% endif %}
             <div class="relative">
@@ -166,6 +166,9 @@
           {% else %}
             {% for item in nav_header_items %}<a href="{{ item.url }}" class="nav-pill whitespace-nowrap">{{ item.label }}</a>{% endfor %}
           {% endif %}
+          {% if live_updates_enabled and user.is_authenticated %}
+            <span class="ml-auto hidden items-center gap-1.5 text-[0.62rem] text-stone-500 lg:inline-flex" title="Live-Aktualisierung aktiv" aria-live="polite"><span class="live-dot"></span>Live</span>
+          {% endif %}
         </nav>
 
         <div id="mobile-menu" x-show="open" x-cloak class="app-shell border-t border-white/10 pt-3 lg:hidden">
@@ -176,7 +179,7 @@
                 <div class="mt-1 grid grid-cols-2 gap-1">
                   {% if nav_modules.lounge %}<a href="{% url 'lounge:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Lounge</a>{% endif %}
                   {% if nav_modules.calendar %}<a href="{% url 'calendar:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Kalender</a>{% endif %}
-                  {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="flex items-center justify-between rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200"><span>Chat</span>{% if nav_unread_messages %}<span class="rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white">{{ nav_unread_messages }}</span>{% endif %}</a>{% endif %}
+                  {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="flex items-center justify-between rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200"><span>Chat</span><span id="nav-unread-mobile" class="rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white{% if not nav_unread_messages %} hidden{% endif %}">{{ nav_unread_messages }}</span></a>{% endif %}
                   {% if nav_modules.wishes %}<a href="{% url 'wishes:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Wünsche</a>{% endif %}
                   {% if nav_modules.playbook %}<a href="{% url 'playbook:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Spielraum</a>{% endif %}
                 </div>
@@ -226,39 +229,13 @@
         </div>
       </header>
 
-      {% if nav_crisis_session %}
-        <section role="status" aria-live="polite" class="mb-4 overflow-hidden rounded-2xl border border-rose-500/30 bg-rose-950/55 shadow-[0_18px_50px_-30px_rgba(244,63,94,0.7)]">
-          <div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div class="flex items-start gap-3">
-              <span class="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-400/30 bg-rose-500/15 text-rose-200">
-                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400/15"></span>
-                <svg class="relative h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4M12 17h.01"/><path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.5 2.8 18a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3L13.7 4.5a2 2 0 0 0-3.4 0Z"/></svg>
-              </span>
-              <div>
-                <p class="text-sm font-semibold text-rose-100">Krisenmodus aktiv</p>
-                <p class="mt-0.5 text-xs text-rose-200/80">Der Krisenraum ist für euch beide sichtbar. Ihr könnt ihn jederzeit wieder schließen.</p>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 sm:justify-end">
-              <a href="{% url 'crisis:session' nav_crisis_session.pk %}" class="inline-flex items-center justify-center rounded-full border border-rose-300/30 bg-rose-100/10 px-4 py-2 text-sm font-medium text-rose-50 transition hover:border-rose-200/60 hover:bg-rose-100/15">Krisenraum öffnen</a>
-              <form method="post" action="{% url 'crisis:end' nav_crisis_session.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="inline-flex items-center justify-center rounded-full px-3 py-2 text-xs text-rose-200/80 transition hover:text-rose-50">Schließen</button>
-              </form>
-            </div>
-          </div>
-        </section>
+      {% if live_updates_enabled and user.is_authenticated and nav_membership %}
+        <div id="live-header" data-live hidden hx-get="{% url 'core:header_live' %}" hx-trigger="every {{ live_poll_slow_ms }}ms [!document.hidden && !window.czLivePaused]" hx-swap="outerHTML"></div>
       {% endif %}
 
-      {% if messages %}
-        <div class="mt-2 space-y-2">
-          {% for message in messages %}
-            <div class="app-card-soft border px-4 py-3 text-sm {% if message.tags == 'error' %}border-red-800 bg-red-950/60 text-red-200{% elif message.tags == 'success' %}border-emerald-800 bg-emerald-950/60 text-emerald-200{% else %}border-stone-700 bg-stone-900 text-stone-200{% endif %}">
-              {{ message }}
-            </div>
-          {% endfor %}
-        </div>
-      {% endif %}
+      <div id="crisis-banner-slot">{% include "includes/_crisis_banner.html" %}</div>
+
+      {% include "includes/_flash.html" %}
 
       <main class="flex-1 py-6 sm:py-8">
         {% block content %}{% endblock %}
@@ -290,12 +267,16 @@
           {% elif nav_modules.wishes %}
             <a href="{% url 'wishes:index' %}" class="dock-link"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/></svg>Wünsche</a>
           {% endif %}
-          {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="dock-link relative"><span class="relative"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H8l-4 4V5Z"/><path stroke-linecap="round" d="M8 9h8M8 12h5"/></svg>{% if nav_unread_messages %}<span class="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.6rem] font-semibold text-white">{{ nav_unread_messages }}</span>{% endif %}</span>Chat</a>{% endif %}
+          {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="dock-link relative"><span class="relative"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H8l-4 4V5Z"/><path stroke-linecap="round" d="M8 9h8M8 12h5"/></svg><span id="nav-unread-dock" class="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.6rem] font-semibold text-white{% if not nav_unread_messages %} hidden{% endif %}">{{ nav_unread_messages }}</span></span>Chat</a>{% endif %}
           <a href="{% url 'accounts:profile' %}" class="dock-link"><span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-stone-900 text-[0.6rem] text-stone-300">{% include "includes/avatar.html" with avatar_user=user %}</span>Profil</a>
         </div>
       </nav>
     {% endif %}
     <span id="app-unread-count" data-count="{{ nav_unread_messages|default:0 }}" hidden></span>
+
+    {% if user.is_authenticated %}
+      <div id="notice-toast" class="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4 sm:bottom-8" aria-live="polite"></div>
+    {% endif %}
 
     <div id="privacy-shield" hidden class="fixed inset-0 z-[9999] overflow-auto bg-stone-100 text-stone-900">
       <div class="mx-auto max-w-3xl px-6 py-10">

@@ -18,6 +18,33 @@ MODE_CHOICES = (
 
 MODE_LABELS = dict(MODE_CHOICES)
 
+INVITATION_MODE_CHOICES = (
+    (MODE_TALK, MODE_LABELS[MODE_TALK]),
+    (MODE_REPAIR, MODE_LABELS[MODE_REPAIR]),
+)
+
+INVITATION_PROPOSED = "proposed"
+INVITATION_ACCEPTED = "accepted"
+INVITATION_OPENED = "opened"
+INVITATION_DECLINED = "declined"
+INVITATION_CANCELLED = "cancelled"
+INVITATION_STATUS_CHOICES = (
+    (INVITATION_PROPOSED, "Vorgeschlagen"),
+    (INVITATION_ACCEPTED, "Angenommen"),
+    (INVITATION_OPENED, "Geöffnet"),
+    (INVITATION_DECLINED, "Abgelehnt"),
+    (INVITATION_CANCELLED, "Abgesagt"),
+)
+
+INVITATION_STATUS_LABELS = dict(INVITATION_STATUS_CHOICES)
+
+PARTICIPANT_OWNER = "owner"
+PARTICIPANT_ACCOMPANIST = "accompanist"
+PARTICIPANT_ROLE_CHOICES = (
+    (PARTICIPANT_OWNER, "Hauptmitglied"),
+    (PARTICIPANT_ACCOMPANIST, "Begleitung"),
+)
+
 TALK_PROMPTS = (
     "Was möchtest du sagen, ohne unterbrochen zu werden?",
     "Was brauchst du gerade von mir?",
@@ -84,6 +111,105 @@ class TalkSession(TimestampedModel):
     @property
     def is_paused(self) -> bool:
         return self.timeout_at is not None
+
+
+class TalkInvitation(TimestampedModel):
+    clubroom = models.ForeignKey(
+        Clubroom, on_delete=models.CASCADE, related_name="talk_invitations"
+    )
+    proposed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="proposed_talk_invitations",
+    )
+    mode = models.CharField(max_length=16, choices=INVITATION_MODE_CHOICES)
+    scheduled_for = models.DateTimeField()
+    note = EncryptedTextField(blank=True)
+    status = models.CharField(
+        max_length=16, choices=INVITATION_STATUS_CHOICES, default=INVITATION_PROPOSED
+    )
+    responded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="responded_talk_invitations",
+    )
+    responded_at = models.DateTimeField(null=True, blank=True)
+    calendar_entry = models.ForeignKey(
+        "calendar.CalendarEntry",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="talk_invitations",
+    )
+    session = models.ForeignKey(
+        TalkSession,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="invitations",
+    )
+    accompanists = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="talk_invitations_as_accompanist",
+    )
+
+    class Meta:
+        verbose_name = "Deep-Talk-Einladung"
+        verbose_name_plural = "Deep-Talk-Einladungen"
+        ordering = ["scheduled_for", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["clubroom", "mode"],
+                condition=models.Q(status__in=[INVITATION_PROPOSED, INVITATION_ACCEPTED]),
+                name="unique_open_talk_invitation_per_mode",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_mode_display()} ({self.clubroom_id})"
+
+    @property
+    def is_open(self) -> bool:
+        return self.status in {INVITATION_PROPOSED, INVITATION_ACCEPTED}
+
+    @property
+    def is_overdue(self) -> bool:
+        return self.is_open and self.scheduled_for < timezone.now()
+
+
+class TalkParticipant(TimestampedModel):
+    session = models.ForeignKey(TalkSession, on_delete=models.CASCADE, related_name="participants")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="talk_participations",
+    )
+    role = models.CharField(max_length=16, choices=PARTICIPANT_ROLE_CHOICES)
+    invited_at = models.DateTimeField(default=timezone.now)
+    joined_at = models.DateTimeField(null=True, blank=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Deep-Talk-Teilnahme"
+        verbose_name_plural = "Deep-Talk-Teilnahmen"
+        ordering = ["invited_at", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["session", "user"],
+                name="unique_talk_participant",
+            )
+        ]
+        indexes = [models.Index(fields=["session", "last_seen_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.user} – {self.session_id}"
+
+    @property
+    def is_present(self) -> bool:
+        return bool(self.last_seen_at and (timezone.now() - self.last_seen_at).total_seconds() < 60)
 
 
 class TalkNote(TimestampedModel):

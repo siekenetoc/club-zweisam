@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.clubroom.models import Clubroom, Membership
@@ -24,7 +25,6 @@ from apps.feed.models import (
     EVENT_ROUND_STARTED,
 )
 from apps.feed.services import record_event
-from apps.messaging.services import post_system_message
 from apps.roulette.models import (
     ANSWER_LABELS,
     DEAL_CANCELLED,
@@ -127,11 +127,9 @@ def _blind_notify(round_obj: Round, user, event_type: str, chat_text: str, notif
         target_id=round_obj.pk,
         metadata={"round_id": round_obj.pk, "mode": "blind"},
         notify_user_ids=list(notify_ids),
-    )
-    post_system_message(
-        clubroom=round_obj.clubroom,
-        sender=user,
-        body=chat_text,
+        link_path=reverse("roulette:round", kwargs={"pk": round_obj.pk}),
+        chat_notice=chat_text,
+        chat_link_label="Zur Runde",
     )
 
 
@@ -582,6 +580,9 @@ def propose_deal(*, round_obj: Round, user, offered_answer_id, requested_answer_
         target_id=deal.pk,
         metadata={"deal_id": deal.pk, "round_id": round_obj.pk, "status": deal.status},
         notify_user_ids=[requested.user_id],
+        link_path=reverse("roulette:round", kwargs={"pk": round_obj.pk}) + "#deal-region",
+        chat_notice="Ein Séparée-Deal wurde angeboten.",
+        chat_link_label="Zum Deal",
     )
     return deal
 
@@ -640,6 +641,9 @@ def respond_deal(*, deal: SecretDeal, user, action: str):
         target_id=deal.pk,
         metadata={"deal_id": deal.pk, "round_id": deal.round_id, "status": deal.status},
         notify_user_ids=[deal.proposed_by_id],
+        link_path=reverse("roulette:round", kwargs={"pk": deal.round_id}) + "#deal-region",
+        chat_notice="Ein Séparée-Deal wurde beantwortet.",
+        chat_link_label="Zum Deal",
     )
     return deal
 
@@ -660,6 +664,9 @@ def cancel_deal(*, deal: SecretDeal, user):
         target_id=deal.pk,
         metadata={"deal_id": deal.pk, "round_id": deal.round_id, "status": deal.status},
         notify_user_ids=[deal.requested_answer.user_id],
+        link_path=reverse("roulette:round", kwargs={"pk": deal.round_id}) + "#deal-region",
+        chat_notice="Ein Séparée-Deal wurde abgesagt.",
+        chat_link_label="Zur Runde",
     )
     return deal
 

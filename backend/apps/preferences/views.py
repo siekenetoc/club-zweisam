@@ -16,7 +16,12 @@ from apps.preferences.services import (
 )
 from apps.proposals.forms import QuestionProposalForm
 from apps.proposals.models import TARGET_PREFERENCES
-from apps.proposals.services import can_propose, pending_proposals, visible_proposals
+from apps.proposals.services import (
+    can_propose,
+    pending_proposals,
+    proposals_version,
+    visible_proposals,
+)
 
 
 def _member(request) -> Membership:
@@ -94,6 +99,12 @@ def _render(
             is_owner=False,
         )
     )
+    proposals_live_version = proposals_version(
+        proposals=proposals,
+        target=TARGET_PREFERENCES,
+        membership=membership,
+        is_owner=is_owner,
+    )
     return render(
         request,
         "preferences/index.html",
@@ -108,6 +119,7 @@ def _render(
             "is_owner": is_owner,
             "proposal_form": proposal_form,
             "proposals": proposals,
+            "proposals_live_version": proposals_live_version,
             "proposal_target": TARGET_PREFERENCES,
         },
     )

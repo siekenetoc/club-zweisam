@@ -1,0 +1,24 @@
+<div id="talk-prompts" data-live{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  <div class="space-y-3">
+    <h2 class="text-xs uppercase tracking-widest text-stone-500">
+      {% if session.mode == "repair" %}Versöhnungskarten{% else %}Leitfragen{% endif %}
+    </h2>
+    <div class="divide-y divide-stone-800 app-card-soft">
+      {% for prompt in prompts %}
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
+          <p class="max-w-xl text-sm {% if prompt.answered %}text-stone-500 line-through{% else %}text-stone-200{% endif %}">{{ prompt.text }}</p>
+          {% if is_active %}
+            <form method="post" action="{% url 'deep_talk:toggle_prompt' session.pk prompt.pk %}" hx-post="{% url 'deep_talk:toggle_prompt' session.pk prompt.pk %}" hx-target="#talk-prompts" hx-swap="outerHTML">
+              {% csrf_token %}
+              <button type="submit" class="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-300 hover:border-amber-500 hover:text-amber-400">
+                {% if prompt.answered %}Wieder öffnen{% else %}Erledigt{% endif %}
+              </button>
+            </form>
+          {% else %}
+            <span class="text-xs text-stone-500">{% if prompt.answered %}erledigt{% else %}offen{% endif %}</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>

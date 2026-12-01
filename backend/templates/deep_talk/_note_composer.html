@@ -1,0 +1,14 @@
+<div id="talk-note-composer"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  {% if can_write_notes %}
+    <form method="post" action="{% url 'deep_talk:note_add' session.pk %}" class="space-y-2" hx-post="{% url 'deep_talk:note_add' session.pk %}" hx-target="#talk-notes-list" hx-swap="innerHTML" hx-on::after-request="if (event.detail.successful) event.target.reset()" hx-indicator="#talk-note-indicator">
+      {% csrf_token %}
+      <textarea name="text" rows="2" maxlength="500" placeholder="Stichwort oder Satz, der bleiben soll …" class="w-full rounded-xl border border-white/10 bg-stone-950/50 px-3 py-2 text-sm text-stone-100 placeholder:text-stone-600 focus:border-amber-400/50 focus:outline-none"></textarea>
+      <div class="flex items-center gap-3">
+        <button type="submit" class="rounded-md bg-amber-500 px-3 py-1.5 text-xs font-medium text-stone-950 hover:bg-amber-400">Notiz speichern</button>
+        <span id="talk-note-indicator" class="htmx-indicator text-[0.65rem] text-stone-500">Speichert …</span>
+      </div>
+    </form>
+  {% else %}
+    <p class="text-xs text-stone-500">{% if session.is_active %}In der Pause sind Notizen gesperrt.{% else %}Die Sitzung ist beendet; das Protokoll ist schreibgeschützt.{% endif %}</p>
+  {% endif %}
+</div>

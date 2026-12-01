@@ -45,6 +45,12 @@ EVENT_DATE_NIGHT_ACCEPTED = "datenight.accepted"
 EVENT_DATE_NIGHT_DECLINED = "datenight.declined"
 EVENT_DATE_NIGHT_CANCELLED = "datenight.cancelled"
 EVENT_BREAK_GLASS_ACCESS = "break_glass.access"
+EVENT_TALK_INVITED = "talk.invited"
+EVENT_TALK_ACCEPTED = "talk.accepted"
+EVENT_TALK_DECLINED = "talk.declined"
+EVENT_TALK_CANCELLED = "talk.cancelled"
+EVENT_TALK_STARTED = "talk.started"
+EVENT_TALK_ENDED = "talk.ended"
 
 EVENT_CHOICES = (
     (EVENT_CLUBROOM_CREATED, "Clubraum gegründet"),
@@ -87,6 +93,12 @@ EVENT_CHOICES = (
     (EVENT_DATE_NIGHT_DECLINED, "DateNight abgelehnt"),
     (EVENT_DATE_NIGHT_CANCELLED, "DateNight abgesagt"),
     (EVENT_BREAK_GLASS_ACCESS, "Admin-Zugriff protokolliert"),
+    (EVENT_TALK_INVITED, "Deep Talk geplant"),
+    (EVENT_TALK_ACCEPTED, "Deep Talk angenommen"),
+    (EVENT_TALK_DECLINED, "Deep Talk abgelehnt"),
+    (EVENT_TALK_CANCELLED, "Deep Talk abgesagt"),
+    (EVENT_TALK_STARTED, "Deep Talk gestartet"),
+    (EVENT_TALK_ENDED, "Deep Talk beendet"),
 )
 
 SENSITIVE_METADATA_KEYS = frozenset(
@@ -328,6 +340,8 @@ class Notification(TimestampedModel):
     event_type = models.CharField(max_length=48, choices=EVENT_CHOICES)
     queued_during_safe_mode = models.BooleanField(default=False)
     delivered_at = models.DateTimeField(null=True, blank=True)
+    link_path = models.CharField(max_length=255, blank=True)
+    seen_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "Benachrichtigung"
@@ -335,6 +349,7 @@ class Notification(TimestampedModel):
         ordering = ["-created_at", "-id"]
         indexes = [
             models.Index(fields=["user", "delivered_at"]),
+            models.Index(fields=["user", "seen_at"]),
         ]
 
     def __str__(self) -> str:

@@ -1,0 +1,24 @@
+{% if field.name == "accompanists" %}
+  <div>
+    <p class="mb-1 block text-xs font-medium text-stone-300">{{ field.label }}{% if field.field.required %} <span class="text-amber-300">*</span>{% endif %}</p>
+    <div class="grid gap-2 sm:grid-cols-2">
+      {% for checkbox in field %}
+        <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-stone-300 transition hover:border-amber-400/40 hover:bg-amber-400/[0.04]">
+          {{ checkbox.tag }}
+          <span>{{ checkbox.choice_label }}</span>
+        </label>
+      {% empty %}
+        <p class="text-xs text-stone-500">Keine Begleitung verfügbar.</p>
+      {% endfor %}
+    </div>
+    {% if field.help_text %}<p class="mt-1 text-[0.65rem] text-stone-500">{{ field.help_text }}</p>{% endif %}
+    {% for error in field.errors %}<p class="mt-1 text-xs text-red-300">{{ error }}</p>{% endfor %}
+  </div>
+{% else %}
+  <div>
+    <label for="{{ field.id_for_label }}" class="mb-1 block text-xs font-medium text-stone-300">{{ field.label }}{% if field.field.required %} <span class="text-amber-300">*</span>{% endif %}</label>
+    {{ field }}
+    {% if field.help_text %}<p class="mt-1 text-[0.65rem] text-stone-500">{{ field.help_text }}</p>{% endif %}
+    {% for error in field.errors %}<p class="mt-1 text-xs text-red-300">{{ error }}</p>{% endfor %}
+  </div>
+{% endif %}

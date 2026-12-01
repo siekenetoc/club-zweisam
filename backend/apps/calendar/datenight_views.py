@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -26,7 +27,6 @@ from apps.feed.models import (
     EVENT_DATE_NIGHT_PROPOSED,
 )
 from apps.feed.services import record_event
-from apps.messaging.services import post_system_message
 
 
 def _owner(request):
@@ -61,11 +61,9 @@ def _announce(request, night, event_type: str, chat_notice: str) -> None:
         target_type="calendar.datenight",
         target_id=night.pk,
         notify_user_ids=partner_ids,
-    )
-    post_system_message(
-        clubroom=night.clubroom,
-        sender=request.user,
-        body=chat_notice,
+        link_path=reverse("datenight:index"),
+        chat_notice=chat_notice,
+        chat_link_label="Zur DateNight",
     )
 
 

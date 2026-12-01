@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.clubroom.models import Membership
+from apps.core.live import fingerprint, is_htmx, live_response
 from apps.wishes.forms import WishForm, WishResponseForm
 from apps.wishes.models import (
     STATUS_AGREED,
@@ -60,9 +61,13 @@ def _visible_wishes(membership, user):
     ).select_related("created_by")
 
 
-def index(request):
-    membership = _membership_or_denied(request)
-    wishes = list(_visible_wishes(membership, request.user))
+def _build_index_context(request, membership):
+    wishes_queryset = _visible_wishes(membership, request.user)
+    version = fingerprint(
+        wishes_queryset,
+        extra=f"user:{request.user.pk}",
+    )
+    wishes = list(wishes_queryset)
     incoming = [
         wish
         for wish in wishes
@@ -75,16 +80,34 @@ def index(request):
         for wish in wishes
         if wish.status in CLOSED_STATUSES and wish.created_by_id != request.user.id
     ]
-    return render(
-        request,
-        "wishes/index.html",
+    return (
         {
             "clubroom": membership.clubroom,
             "incoming": incoming,
             "outgoing": outgoing,
             "private": private,
             "closed": closed,
+            "live_version": version,
         },
+        version,
+    )
+
+
+def index(request):
+    membership = _membership_or_denied(request)
+    context, _version = _build_index_context(request, membership)
+    return render(request, "wishes/index.html", context)
+
+
+@login_required
+def live(request):
+    membership = _membership_or_denied(request)
+    context, version = _build_index_context(request, membership)
+    return live_response(
+        request,
+        template="wishes/_live.html",
+        context=context,
+        version=version,
     )
 
 
@@ -128,9 +151,7 @@ def _visible_wish_or_404(pk, user, membership):
     return wish
 
 
-def detail(request, pk):
-    membership = _membership_or_denied(request)
-    wish = _visible_wish_or_404(pk, request.user, membership)
+def _build_detail_context(request, membership, wish):
     responses = wish.responses.select_related("responded_by")
     latest_response = responses.order_by("-created_at").first()
     is_creator = wish.created_by_id == request.user.id
@@ -148,21 +169,35 @@ def detail(request, pk):
         and latest_response is not None
         and latest_response.responded_by_id == request.user.id
     )
+    return {
+        "clubroom": membership.clubroom,
+        "wish": wish,
+        "responses": responses,
+        "latest_response": latest_response,
+        "is_creator": is_creator,
+        "can_respond": can_respond,
+        "can_decide": can_decide,
+        "can_fulfill": can_fulfill,
+        "can_confirm": can_confirm,
+        "response_form": WishResponseForm(),
+    }
+
+
+def _render_detail(request, membership, wish):
+    return render(
+        request,
+        "wishes/_detail_response.html",
+        _build_detail_context(request, membership, wish),
+    )
+
+
+def detail(request, pk):
+    membership = _membership_or_denied(request)
+    wish = _visible_wish_or_404(pk, request.user, membership)
     return render(
         request,
         "wishes/detail.html",
-        {
-            "clubroom": membership.clubroom,
-            "wish": wish,
-            "responses": responses,
-            "latest_response": latest_response,
-            "is_creator": is_creator,
-            "can_respond": can_respond,
-            "can_decide": can_decide,
-            "can_fulfill": can_fulfill,
-            "can_confirm": can_confirm,
-            "response_form": WishResponseForm(),
-        },
+        _build_detail_context(request, membership, wish),
     )
 
 
@@ -176,6 +211,8 @@ def respond(request, pk):
         for errors in form.errors.values():
             for error in errors:
                 messages.error(request, error)
+        if is_htmx(request):
+            return _render_detail(request, membership, wish)
         return redirect("wishes:detail", pk=wish.pk)
     try:
         respond_to_wish(
@@ -189,6 +226,8 @@ def respond(request, pk):
             messages.error(request, message)
     else:
         messages.success(request, "Antwort gespeichert.")
+    if is_htmx(request):
+        return _render_detail(request, membership, wish)
     return redirect("wishes:detail", pk=wish.pk)
 
 
@@ -205,6 +244,8 @@ def decide(request, pk):
             messages.error(request, message)
     else:
         messages.success(request, "Entscheidung gespeichert.")
+    if is_htmx(request):
+        return _render_detail(request, membership, wish)
     return redirect("wishes:detail", pk=wish.pk)
 
 
@@ -220,6 +261,8 @@ def fulfill(request, pk):
             messages.error(request, message)
     else:
         messages.success(request, "Erfüllung gemeldet. Warte auf die Bestätigung.")
+    if is_htmx(request):
+        return _render_detail(request, membership, wish)
     return redirect("wishes:detail", pk=wish.pk)
 
 
@@ -235,6 +278,8 @@ def confirm(request, pk):
             messages.error(request, message)
     else:
         messages.success(request, "Wunsch bestätigt.")
+    if is_htmx(request):
+        return _render_detail(request, membership, wish)
     return redirect("wishes:detail", pk=wish.pk)
 
 
@@ -250,4 +295,6 @@ def share(request, pk):
             messages.error(request, message)
     else:
         messages.success(request, "Wunsch geteilt.")
+    if is_htmx(request):
+        return _render_detail(request, membership, wish)
     return redirect("wishes:detail", pk=wish.pk)

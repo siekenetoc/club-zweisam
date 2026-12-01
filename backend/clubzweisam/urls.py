@@ -39,6 +39,7 @@ urlpatterns = [
     path("krisenmodus/", include("apps.crisis.urls")),
     path("punkte/", include("apps.points.urls")),
     path("kalender/", include("apps.calendar.urls")),
+    path("live/", include("apps.core.urls")),
     path("api/v1/", include("apps.api.urls")),
     path("nachrichten/", include("apps.messaging.urls")),
     path("galerie/", include("apps.gallery.urls")),

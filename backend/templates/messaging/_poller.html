@@ -1,0 +1,1 @@
+{% if live_updates_enabled %}<div id="live-chat" data-live hidden hx-get="{% url 'messaging:live' %}?v={{ live_version }}" hx-trigger="every {{ live_poll_fast_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"></div>{% endif %}

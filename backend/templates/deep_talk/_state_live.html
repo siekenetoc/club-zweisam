@@ -1,0 +1,3 @@
+<div id="live-talk-state" data-live hidden hx-get="{% url 'deep_talk:state_live' session.pk %}?v={{ live_version }}" hx-trigger="every {{ live_poll_fast_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"></div>
+{% include "deep_talk/_session_status.html" with oob=1 %}
+{% include "deep_talk/_note_composer.html" with oob=1 %}

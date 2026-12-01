@@ -6,6 +6,7 @@ from django.utils import timezone
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import GUEST, OWNER
 from apps.core.audit import AuditEntry
+from apps.core.live import fingerprint
 from apps.preferences.models import PreferenceQuestion
 from apps.proposals.models import (
     DECISION_ACCEPT,
@@ -46,6 +47,13 @@ def pending_proposals(*, clubroom, target):
         )
         .select_related("proposed_by")
         .prefetch_related("decisions__owner")
+    )
+
+
+def proposals_version(*, proposals, target, membership, is_owner):
+    return fingerprint(
+        proposals,
+        extra=f"{target}:{membership.pk}:{int(is_owner)}",
     )
 
 

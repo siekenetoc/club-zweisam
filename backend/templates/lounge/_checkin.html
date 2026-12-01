@@ -1,0 +1,35 @@
+<div id="checkin" class="app-card-soft p-5">
+  <div class="flex items-center gap-2">
+    <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/20 bg-stone-900 text-xs text-amber-200">
+      {% include "includes/avatar.html" with avatar_user=user %}
+    </span>
+    <h2 class="text-xs uppercase tracking-widest text-stone-500">Heute</h2>
+  </div>
+  {% if today_check_in %}
+    <p class="mt-2 text-sm text-stone-300">
+      Stimmung {{ today_check_in.mood }}/5 · Energie {{ today_check_in.energy }}/5 · Nähe {{ today_check_in.closeness }}/5
+    </p>
+  {% elif form %}
+    <form method="post" action="{% url 'lounge:check_in' %}" class="mt-3 space-y-4" hx-post="{% url 'lounge:check_in' %}" hx-target="#checkin" hx-swap="outerHTML" hx-indicator="#checkin-indicator" hx-disabled-elt="find button[type='submit']">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div>
+          <p class="mb-1 text-sm text-stone-300">{{ field.label }}</p>
+          <div class="flex flex-wrap gap-3">
+            {% for choice in field %}
+              <label class="flex items-center gap-1 text-sm text-stone-300">{{ choice.tag }} {{ choice.choice_label }}</label>
+            {% endfor %}
+          </div>
+          {% for error in field.errors %}<p class="mt-1 text-xs text-red-300">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="flex items-center gap-3">
+        <button type="submit" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Check-in speichern</button>
+        <span id="checkin-indicator" class="htmx-indicator text-xs text-stone-500">Speichert …</span>
+      </div>
+    </form>
+  {% else %}
+    <p class="mt-2 text-sm text-stone-400">Lesender Zugang. Kein Check-in möglich.</p>
+  {% endif %}
+</div>

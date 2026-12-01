@@ -38,6 +38,8 @@ class Message(TimestampedModel):
     body = EncryptedTextField(blank=True)
     kind = models.CharField(max_length=8, choices=KIND_CHOICES, default=KIND_TEXT)
     quick_key = models.CharField(max_length=32, blank=True)
+    link_path = models.CharField(max_length=255, blank=True)
+    link_label = models.CharField(max_length=80, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
 

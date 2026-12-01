@@ -29,7 +29,12 @@ from apps.deep_talk.services import (
     start_session,
     toggle_prompt,
 )
-from apps.feed.models import FeedEvent, Notification
+from apps.feed.models import (
+    EVENT_TALK_ENDED,
+    EVENT_TALK_STARTED,
+    FeedEvent,
+    Notification,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -124,17 +129,20 @@ def test_ended_session_is_read_only_and_can_restart():
     assert new_session.pk != session.pk
 
 
-def test_deep_talk_creates_no_feed_events_or_notifications():
+def test_deep_talk_emits_only_start_and_end_events():
     clubroom, anna, bea = make_room()
-    before_events = FeedEvent.objects.count()
-    before_notifications = Notification.objects.count()
     session = start_session(clubroom=clubroom, user=anna, mode=MODE_REPAIR)
+    assert FeedEvent.objects.filter(event_type=EVENT_TALK_STARTED).count() == 1
+    assert Notification.objects.filter(event_type=EVENT_TALK_STARTED).exists()
+
     toggle_prompt(session=session, prompt_id=session.prompts.first().pk, user=bea)
     pause_session(session=session, user=bea)
     resume_session(session=session, user=anna)
+    assert FeedEvent.objects.filter(event_type=EVENT_TALK_ENDED).count() == 0
+
     end_session(session=session, user=bea)
-    assert FeedEvent.objects.count() == before_events
-    assert Notification.objects.count() == before_notifications
+    assert FeedEvent.objects.filter(event_type=EVENT_TALK_ENDED).count() == 1
+    assert Notification.objects.filter(event_type=EVENT_TALK_ENDED).exists()
 
 
 def test_deep_talk_page_has_prompt_notes_not_free_chat(client):

@@ -1,0 +1,3 @@
+<div id="live-talk-index" data-live {% if live_updates_enabled %}hx-get="{% url 'deep_talk:index_live' %}?v={{ live_version }}" hx-trigger="every {{ live_poll_default_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"{% endif %} aria-live="polite">
+  {% include "deep_talk/_index_region.html" %}
+</div>

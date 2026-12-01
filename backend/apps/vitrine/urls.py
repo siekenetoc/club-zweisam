@@ -6,4 +6,5 @@ app_name = "vitrine"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("live/", views.live, name="live"),
 ]

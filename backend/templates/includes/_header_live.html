@@ -1,0 +1,20 @@
+<div id="live-header" data-live hidden hx-get="{% url 'core:header_live' %}?v={{ live_version }}" hx-trigger="every {{ live_poll_slow_ms }}ms [!document.hidden && !window.czLivePaused]" hx-swap="outerHTML"></div>
+<span id="nav-unread-desktop" hx-swap-oob="outerHTML" class="ml-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white{% if not unread_count %} hidden{% endif %}">{{ unread_count }}</span>
+<span id="nav-unread-mobile" hx-swap-oob="outerHTML" class="rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white{% if not unread_count %} hidden{% endif %}">{{ unread_count }}</span>
+<span id="nav-unread-dock" hx-swap-oob="outerHTML" class="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.6rem] font-semibold text-white{% if not unread_count %} hidden{% endif %}">{{ unread_count }}</span>
+<div id="crisis-banner-slot" hx-swap-oob="innerHTML">{% include "includes/_crisis_banner.html" %}</div>
+<span id="app-unread-count" hx-swap-oob="outerHTML" data-count="{{ unread_count }}" hidden></span>
+<div id="notice-toast" hx-swap-oob="innerHTML">
+  {% if notice %}
+    <div class="pointer-events-auto w-full max-w-md rounded-2xl border border-amber-400/25 bg-stone-950/95 p-4 text-stone-100 shadow-2xl backdrop-blur-xl" x-data x-init="setTimeout(() => { window.czAckNotice({{ notice.pk }}); $el.remove(); }, 12000)">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-amber-300">Neuigkeit</p>
+          <p class="mt-1 text-sm font-medium">{{ notice.get_event_type_display }}</p>
+        </div>
+        <button type="button" @click="window.czAckNotice({{ notice.pk }}); $el.closest('#notice-toast').innerHTML = ''" class="text-xs text-stone-400 hover:text-stone-200" aria-label="Schließen">×</button>
+      </div>
+      <a href="{{ notice.link_path|default:'/lounge/' }}" @click="window.czAckNotice({{ notice.pk }})" class="mt-3 inline-flex items-center gap-1 rounded-md bg-amber-500 px-3 py-1.5 text-xs font-medium text-stone-950 hover:bg-amber-400">Ansehen →</a>
+    </div>
+  {% endif %}
+</div>

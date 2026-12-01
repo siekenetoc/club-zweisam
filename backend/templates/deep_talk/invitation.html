@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Deep Talk – Einladung{% endblock %}
+
+{% block content %}
+  <section class="space-y-8">
+    {% if live_updates_enabled %}
+      <div id="live-talk-invitation" data-live hidden hx-get="{% url 'deep_talk:invitation_live' invitation.pk %}?v={{ live_version }}" hx-trigger="every {{ live_poll_fast_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"></div>
+    {% endif %}
+    {% include "deep_talk/_invitation_status.html" %}
+  </section>
+{% endblock %}

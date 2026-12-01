@@ -116,6 +116,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.clubroom.context_processors.navigation",
+                "apps.core.context_processors.live",
                 "apps.pages.context_processors.site_content",
             ],
         },
@@ -199,6 +200,11 @@ LANGUAGE_CODE = "de-de"
 TIME_ZONE = "Europe/Berlin"
 USE_I18N = True
 USE_TZ = True
+
+LIVE_UPDATES_ENABLED = env_bool("LIVE_UPDATES_ENABLED", True)
+LIVE_POLL_DEFAULT_MS = int(env("LIVE_POLL_DEFAULT_MS", "4000"))
+LIVE_POLL_FAST_MS = int(env("LIVE_POLL_FAST_MS", "2000"))
+LIVE_POLL_SLOW_MS = int(env("LIVE_POLL_SLOW_MS", "10000"))
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

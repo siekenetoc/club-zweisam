@@ -10,6 +10,7 @@ urlpatterns = [
     path("opt-in/<int:deck_id>/", views.opt_in_deck, name="opt_in"),
     path("blind-opt-in/", views.blind_opt_in, name="blind_opt_in"),
     path("runde/<int:pk>/", views.round_detail, name="round"),
+    path("runde/<int:pk>/live/", views.round_live, name="round_live"),
     path(
         "runde/<int:round_pk>/antwort/<int:question_id>/",
         views.answer,

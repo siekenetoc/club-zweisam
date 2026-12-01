@@ -13,47 +13,5 @@
 
 {% block module_help %}{% include "includes/module_help.html" with step1="Séparée-Runde spielen." step2="Beide geben die Ergebnisse frei." step3="Hier seht ihr nur die freigegebenen Übereinstimmungen." example="Ein Ja/Ja-Match erscheint als Gemeinsamkeit; ein Nein oder eine nicht freigegebene Antwort bleibt unsichtbar." %}{% endblock %}
 {% block module_content %}
-  <div class="space-y-8">
-    {% if pending_entries %}
-      <section class="space-y-2">
-        {% for item in pending_entries %}
-          <div class="rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-4 text-sm text-amber-100">
-            <p class="font-medium">{{ item.question }}</p>
-            <p class="mt-1 text-xs text-amber-100/70">Runde {{ item.round.deck.code }} · {% for release in item.releases %}{{ release.name }}: {% if release.released %}freigegeben{% else %}offen{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
-            {% if item.round.is_active %}
-              <a href="{% url 'roulette:round' item.round.pk %}#frage-{{ item.match.question_id }}" class="mt-2 inline-flex text-xs text-amber-200 underline decoration-amber-600 underline-offset-4 hover:text-amber-100">Zur Runde und freigeben →</a>
-            {% else %}
-              <p class="mt-2 text-xs text-amber-100/70">Diese Runde ist beendet. Startet für diese Frage eine neue Runde.</p>
-              <a href="{% url 'roulette:index' %}" class="mt-2 inline-flex text-xs text-amber-200 underline decoration-amber-600 underline-offset-4 hover:text-amber-100">Zum Séparée →</a>
-            {% endif %}
-          </div>
-        {% endfor %}
-      </section>
-    {% endif %}
-    {% if entries %}
-      <div class="space-y-3">
-        {% for entry in entries %}
-          <article class="app-card-soft p-5">
-            <p class="text-xs uppercase tracking-widest text-stone-500">{{ entry.category }}</p>
-            <h2 class="mt-2 font-medium">{{ entry.question }}</h2>
-            <p class="mt-1 text-sm text-amber-300">{{ entry.result }}</p>
-            <div class="mt-3 grid gap-2 sm:grid-cols-2">
-              {% for answer in entry.answers %}
-                <div class="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                  <p class="text-xs text-stone-500">{{ answer.name }}</p>
-                  <p class="mt-0.5 text-sm text-stone-200">{{ answer.label }}</p>
-                </div>
-              {% endfor %}
-            </div>
-            <p class="mt-1 text-xs text-stone-500">{{ entry.created_at|date:"d.m.Y" }}</p>
-          </article>
-        {% endfor %}
-      </div>
-    {% else %}
-      <div class="app-card-soft p-6 text-sm text-stone-400">
-        Noch keine Gemeinsamkeit. Startet eine Runde in der Séparée und gebt
-        einen Match gemeinsam frei.
-      </div>
-    {% endif %}
-  </div>
+  {% include "vitrine/_live.html" %}
 {% endblock %}

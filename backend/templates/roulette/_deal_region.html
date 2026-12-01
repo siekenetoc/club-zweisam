@@ -1,0 +1,48 @@
+<div id="deal-region" data-live{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+{% if deal %}
+  <section class="app-card-soft border-amber-400/20 p-5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <p class="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-amber-300">Deal</p>
+        <h2 class="mt-1 text-sm font-medium text-stone-100">Zwei Geheimnisse, ein fairer Tausch</h2>
+      </div>
+      <span class="chip">{{ deal.get_status_display }}</span>
+    </div>
+    {% if deal.status == 'proposed' %}
+      {% if deal.proposed_by_id == user.id %}
+        <p class="mt-3 text-sm text-stone-300">Du zeigst deine Antwort auf <strong>{{ deal.offered_answer.question.text }}</strong>.</p>
+        <p class="mt-1 text-sm text-stone-300">Du siehst die Antwort auf <strong>{{ deal.requested_answer.question.text }}</strong>.</p>
+        <form method="post" action="{% url 'roulette:deal_cancel' deal.pk %}" class="mt-3" hx-post="{% url 'roulette:deal_cancel' deal.pk %}" hx-target="#deal-region" hx-swap="outerHTML">{% csrf_token %}<button type="submit" class="rounded-md border border-white/15 px-3 py-1.5 text-xs text-stone-300">Deal absagen</button></form>
+      {% else %}
+        <p class="mt-3 text-sm text-stone-300">{{ deal.proposed_by.display_label }} zeigt dir die Antwort auf <strong>{{ deal.offered_answer.question.text }}</strong>.</p>
+        <p class="mt-1 text-sm text-stone-300">Du zeigst dafür deine Antwort auf <strong>{{ deal.requested_answer.question.text }}</strong>.</p>
+        <p class="mt-2 text-xs text-stone-500">Ablehnen ist in Ordnung. Nichts wird gezeigt.</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <form method="post" action="{% url 'roulette:deal_respond' deal.pk %}" hx-post="{% url 'roulette:deal_respond' deal.pk %}" hx-target="#deal-region" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="action" value="accept" /><button type="submit" class="rounded-md bg-amber-500 px-3 py-1.5 text-xs font-medium text-stone-950">Annehmen</button></form>
+          <form method="post" action="{% url 'roulette:deal_respond' deal.pk %}" hx-post="{% url 'roulette:deal_respond' deal.pk %}" hx-target="#deal-region" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="action" value="decline" /><button type="submit" class="rounded-md border border-white/15 px-3 py-1.5 text-xs text-stone-300">Ablehnen</button></form>
+        </div>
+      {% endif %}
+    {% elif deal.status == 'revealed' and deal_reveal %}
+      <div class="mt-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] p-3">
+        <p class="text-xs text-emerald-200">{{ deal_reveal.question }}</p>
+        <p class="mt-1 text-sm text-stone-100">{{ deal_reveal.answer }}</p>
+      </div>
+      <p class="mt-2 text-xs text-stone-500">Nur diese eine Antwort wurde offenbart. Die normale Freigabe bleibt unabhängig.</p>
+    {% else %}
+      <p class="mt-3 text-sm text-stone-400">Dieser Deal ist beendet. Die Antworten bleiben wie zuvor geschützt.</p>
+    {% endif %}
+  </section>
+{% elif deal_candidates and round.is_active and deal_candidates.own and deal_candidates.requested %}
+  <section class="app-card-soft border-amber-400/20 p-5">
+    <p class="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-amber-300">Deal anbieten</p>
+    <h2 class="mt-1 text-sm font-medium text-stone-100">Tauscht zwei Antworten – freiwillig und begrenzt.</h2>
+    <p class="mt-1 text-xs text-stone-500">Nur Fragetexte sind sichtbar. Antworten werden erst nach der Annahme offenbart.</p>
+    <form method="post" action="{% url 'roulette:deal_propose' round.pk %}" class="mt-3 grid gap-3 sm:grid-cols-2" hx-post="{% url 'roulette:deal_propose' round.pk %}" hx-target="#deal-region" hx-swap="outerHTML">
+      {% csrf_token %}
+      <div><label class="form-label text-xs" for="offered_answer">Du zeigst deine Antwort auf</label><select id="offered_answer" name="offered_answer" class="w-full rounded-lg border border-white/10 bg-stone-950 px-3 py-2 text-sm text-stone-200">{% for item in deal_candidates.own %}<option value="{{ item.id }}">{{ item.question }}</option>{% endfor %}</select></div>
+      <div><label class="form-label text-xs" for="requested_answer">Du siehst die Antwort auf</label><select id="requested_answer" name="requested_answer" class="w-full rounded-lg border border-white/10 bg-stone-950 px-3 py-2 text-sm text-stone-200">{% for item in deal_candidates.requested %}<option value="{{ item.id }}">{{ item.question }}</option>{% endfor %}</select></div>
+      <div class="sm:col-span-2"><button type="submit" class="btn-primary text-sm">Deal anbieten</button></div>
+    </form>
+  </section>
+{% endif %}
+</div>

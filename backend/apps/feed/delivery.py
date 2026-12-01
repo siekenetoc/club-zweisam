@@ -33,6 +33,12 @@ from apps.feed.models import (
     EVENT_MISSION_COMPLETED,
     EVENT_MISSION_DECLINED,
     EVENT_MISSION_PROPOSED,
+    EVENT_TALK_ACCEPTED,
+    EVENT_TALK_CANCELLED,
+    EVENT_TALK_DECLINED,
+    EVENT_TALK_ENDED,
+    EVENT_TALK_INVITED,
+    EVENT_TALK_STARTED,
     PROVIDER_ELEMENT,
     PROVIDER_GOTIFY,
     PROVIDER_SIGNAL,
@@ -71,6 +77,12 @@ EVENT_PATHS = {
     EVENT_DATE_NIGHT_ACCEPTED: "/datenight/",
     EVENT_DATE_NIGHT_DECLINED: "/datenight/",
     EVENT_DATE_NIGHT_CANCELLED: "/datenight/",
+    EVENT_TALK_INVITED: "/deep-talk/",
+    EVENT_TALK_ACCEPTED: "/deep-talk/",
+    EVENT_TALK_DECLINED: "/deep-talk/",
+    EVENT_TALK_CANCELLED: "/deep-talk/",
+    EVENT_TALK_STARTED: "/deep-talk/",
+    EVENT_TALK_ENDED: "/deep-talk/",
 }
 
 

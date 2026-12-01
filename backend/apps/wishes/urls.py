@@ -6,6 +6,7 @@ app_name = "wishes"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("live/", views.live, name="live"),
     path("neu/", views.create, name="create"),
     path("<int:pk>/", views.detail, name="detail"),
     path("<int:pk>/antwort/", views.respond, name="respond"),

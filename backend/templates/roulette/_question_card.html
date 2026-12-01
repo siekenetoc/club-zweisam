@@ -4,46 +4,8 @@
     <span class="text-xs uppercase tracking-widest text-stone-500">Frage {{ state.question.order }}</span>
   </div>
 
-  {% if state.match and state.is_released %}
-    <div class="mt-4 space-y-3">
-      <p class="text-sm {% if state.match.result == 'none' %}text-stone-300{% else %}text-amber-300{% endif %}">{{ state.result_label }}</p>
-      {% if state.boundary_respected %}
-        <p class="rounded-md border border-stone-700 bg-stone-950/60 px-3 py-2 text-sm text-stone-300">Grenze respektiert. Weitere Inhalte werden nicht geteilt.</p>
-      {% endif %}
-      {% if state.match.result != 'none' %}
-        <div class="grid gap-2 text-sm sm:grid-cols-2">
-          <div class="rounded-xl border border-white/10 bg-black/20 px-3 py-2"><p class="text-xs text-stone-500">Deine Antwort</p><p class="mt-1">{{ state.own_label|default:"–" }}</p></div>
-          <div class="rounded-xl border border-white/10 bg-black/20 px-3 py-2"><p class="text-xs text-stone-500">Antwort von {{ state.partner_name }}</p><p class="mt-1">{{ state.partner_label|default:"–" }}</p></div>
-        </div>
-        {% if state.answers_deleted %}<p class="text-xs text-stone-500">Antworten wurden nach dem Rundenende gelöscht.</p>{% endif %}
-      {% endif %}
-    </div>
-  {% elif state.match %}
-    <div class="mt-4 space-y-2">
-      <p class="text-sm text-stone-300">Beide haben geantwortet. Die Freigabe steht aus.</p>
-      {% if state.own %}<p class="text-sm text-stone-400">Deine Antwort: {{ state.own_label|default:"Grenze gesetzt" }}</p>{% endif %}
-      {% if state.can_release %}
-        <form method="post" action="{% url 'roulette:release' state.match.pk %}">
-          {% csrf_token %}
-          <button type="submit" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Antworten freigeben</button>
-          <p class="mt-1 text-xs text-stone-500">Erst nach beidseitiger Freigabe erscheint der Match unter Gemeinsamkeiten.</p>
-        </form>
-      {% elif state.own_released %}
-        <p class="text-xs text-stone-500">Du hast freigegeben. Warte auf {{ state.partner_name }}.</p>
-      {% elif not round.is_active %}
-        <p class="text-xs text-stone-500">Runde beendet, ohne dass beide freigegeben haben. Inhalte bleiben verborgen.</p>
-      {% endif %}
-    </div>
-  {% elif state.own %}
-    <p class="mt-4 text-sm text-stone-300">{% if state.own.is_boundary %}Grenze gesetzt – der Inhalt wird nicht geteilt.{% else %}Deine Antwort: {{ state.own_label }}{% endif %}</p>
-    {% if round.is_active %}<p class="mt-1 text-xs text-stone-500">Warte auf die Antwort deines Gegenübers – oder ändere deine Antwort unten.</p>{% endif %}
-  {% elif not round.is_active %}
-    <p class="mt-4 text-sm text-stone-500">Keine Antwort gespeichert.</p>
-  {% endif %}
+  {% include "roulette/_question_status.html" %}
 
-  {% if state.own_locked %}
-    <p class="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/[0.05] px-3 py-2 text-xs text-amber-200">Diese Antwort ist für einen Deal reserviert und kann gerade nicht geändert werden.</p>
-  {% endif %}
   {% if round.is_active and not state.own_locked %}
     <form
       method="post"
@@ -54,6 +16,7 @@
       hx-swap="outerHTML"
       hx-trigger="change, submit"
       hx-indicator="#answer-indicator-{{ state.question.pk }}"
+      hx-disabled-elt="this"
     >
       {% csrf_token %}
       <fieldset>

@@ -1,0 +1,85 @@
+<div class="space-y-8">
+  {% if invitations %}
+    <section class="space-y-3">
+      <h2 class="text-xs uppercase tracking-widest text-stone-500">Einladungen</h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        {% for invitation in invitations %}
+          <a href="{% url 'deep_talk:invitation' invitation.pk %}" class="app-card-soft block p-5 transition hover:border-amber-700/60">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="font-medium text-stone-100">{{ invitation.get_mode_display }}</p>
+              <span class="rounded-full border border-white/10 px-2 py-0.5 text-[0.65rem] text-stone-400">{{ invitation.get_status_display }}</span>
+            </div>
+            <p class="mt-2 text-sm text-stone-300">{{ invitation.scheduled_for|date:"d.m.Y H:i" }} Uhr</p>
+            <p class="mt-1 text-xs text-stone-500">Von {{ invitation.proposed_by.display_label }}</p>
+            {% if invitation.accompanists.all %}
+              <p class="mt-1 text-xs text-stone-500">Begleitung: {% for accompanist in invitation.accompanists.all %}{{ accompanist.display_label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+            {% endif %}
+            {% if invitation.is_overdue %}<p class="mt-1 text-xs text-amber-300">Termin überschritten – noch nicht geöffnet.</p>{% endif %}
+            {% if invitation.session_id %}<p class="mt-1 text-xs text-emerald-300">Session läuft.</p>{% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if waiting_sessions %}
+    <section class="space-y-3">
+      <h2 class="text-xs uppercase tracking-widest text-stone-500">Wartende Sessions</h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        {% for session in waiting_sessions %}
+          <div class="rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-5 transition hover:border-amber-300/50">
+            <a href="{% url 'deep_talk:session' session.pk %}" class="block">
+              <p class="font-medium text-amber-100">{{ session.get_mode_display }}</p>
+              <p class="mt-1 text-xs text-amber-100/70">Gestartet von {{ session.started_by.display_label }} am {{ session.started_at|date:"d.m.Y H:i" }}</p>
+              <p class="mt-2 text-xs text-amber-200/80">{{ session.waiting_label }}</p>
+            </a>
+            {% if is_owner and session.started_by_id != user.id %}
+              <form method="post" action="{% url 'deep_talk:decline_session' session.pk %}" class="mt-3 border-t border-amber-400/15 pt-3">
+                {% csrf_token %}
+                <button type="submit" class="text-xs text-amber-200/80 underline decoration-amber-500/50 underline-offset-4 hover:text-rose-200">Nicht jetzt</button>
+              </form>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if active_sessions %}
+    <section class="space-y-3">
+      <h2 class="text-xs uppercase tracking-widest text-stone-500">Aktiv</h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        {% for session in active_sessions %}
+          <a href="{% url 'deep_talk:session' session.pk %}" class="app-card-soft block p-5 transition hover:border-emerald-700/60">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="font-medium text-stone-100">{{ session.get_mode_display }}</p>
+              <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[0.65rem] text-emerald-200">{% if session.presence.connected %}verbunden{% else %}aktiv{% endif %}</span>
+            </div>
+            <p class="mt-1 text-xs text-stone-500">Gestartet von {{ session.started_by.display_label }} · {{ session.started_at|date:"d.m.Y H:i" }}</p>
+            <p class="mt-2 text-xs text-stone-400">{% for participant in session.presence.participants %}{{ participant.user.display_label }}{% if participant.is_present %} (da){% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if not invitations and not waiting_sessions and not active_sessions %}
+    <div class="app-card-soft p-6 text-sm text-stone-400">
+      Kein aktiver Deep Talk. Plant ein Gespräch oder startet spontan.
+    </div>
+  {% endif %}
+
+  {% if history_sessions %}
+    <section class="space-y-3">
+      <h2 class="text-xs uppercase tracking-widest text-stone-500">Verlauf</h2>
+      <div class="divide-y divide-stone-800 app-card-soft">
+        {% for session in history_sessions %}
+          <a href="{% url 'deep_talk:session' session.pk %}" class="flex items-center justify-between px-4 py-3 text-sm hover:bg-stone-900">
+            <span>{{ session.get_mode_display }}</span>
+            <span class="text-xs text-stone-500">{{ session.started_at|date:"d.m.Y H:i" }} · {{ session.ended_at|date:"d.m.Y H:i" }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>

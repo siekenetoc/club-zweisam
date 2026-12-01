@@ -6,6 +6,8 @@ import htmx from "htmx.org";
 window.htmx = htmx;
 window.Alpine = Alpine;
 
+Alpine.store("live", { paused: false });
+
 Alpine.data("challengeTimer", (startedAt, durationMinutes) => ({
   remaining: "–",
   finished: false,
@@ -245,6 +247,101 @@ Alpine.data("appSearch", (endpoint) => ({
   },
 }));
 
+Object.defineProperty(window, "czLivePaused", {
+  get() {
+    const store = Alpine.store("live");
+    return (
+      document.hidden ||
+      document.body.dataset.shieldActive === "1" ||
+      Boolean(store && store.paused)
+    );
+  },
+});
+
+window.czAckNotice = function (id) {
+  const url = document.body.dataset.noticeSeenUrl;
+  if (!url || !id) return Promise.resolve();
+  const token = document.querySelector('meta[name="csrf-token"]');
+  const body = new URLSearchParams({ id: String(id) });
+  return fetch(url, {
+    method: "POST",
+    credentials: "same-origin",
+    keepalive: true,
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "X-CSRFToken": token ? token.content : "",
+    },
+    body: body.toString(),
+  }).catch(() => {});
+};
+
+function syncAppBadge() {
+  const element = document.getElementById("app-unread-count");
+  if (!element || !("setAppBadge" in navigator)) return;
+  const unread = Number(element.dataset.count || "0");
+  if (unread > 0) {
+    navigator.setAppBadge(unread).catch(() => {});
+  } else {
+    navigator.clearAppBadge().catch(() => {});
+  }
+}
+
+document.addEventListener("htmx:afterSwap", (event) => {
+  const target = event.detail.target;
+  if (!target) return;
+  const liveRegion =
+    target.closest?.("[data-live]") || (target.matches?.("[data-live]") ? target : null);
+  if (liveRegion) {
+    liveRegion.classList.add("live-updated");
+    setTimeout(() => liveRegion.classList.remove("live-updated"), 2000);
+  }
+  if (target.id === "chat-thread" && target.dataset.nearBottom !== "0") {
+    target.scrollTop = target.scrollHeight;
+  }
+syncAppBadge();
+
+(function () {
+  const KEY = "czScrollRestore";
+  document.addEventListener(
+    "submit",
+    (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || form.hasAttribute("hx-post")) return;
+      sessionStorage.setItem(
+        KEY,
+        JSON.stringify({ path: window.location.pathname, y: window.scrollY })
+      );
+    },
+    true
+  );
+  window.addEventListener("load", () => {
+    const raw = sessionStorage.getItem(KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(KEY);
+    try {
+      const data = JSON.parse(raw);
+      if (data.path === window.location.pathname && Number.isFinite(data.y)) {
+        window.scrollTo({ top: data.y, behavior: "instant" });
+      }
+    } catch (error) {
+      sessionStorage.removeItem(KEY);
+    }
+  });
+})();
+});
+
+document.addEventListener(
+  "scroll",
+  (event) => {
+    const element = event.target;
+    if (element && element.id === "chat-thread") {
+      element.dataset.nearBottom =
+        element.scrollHeight - element.scrollTop - element.clientHeight < 80 ? "1" : "0";
+    }
+  },
+  true
+);
+
 Alpine.start();
 
 (function () {
@@ -334,6 +431,7 @@ Alpine.start();
     active = true;
     previousTitle = document.title;
     document.title = "Notizen";
+    document.body.dataset.shieldActive = "1";
     shield.hidden = false;
 
     if (hasPin()) {
@@ -353,6 +451,7 @@ Alpine.start();
   function hideShield() {
     active = false;
     shield.hidden = true;
+    document.body.dataset.shieldActive = "0";
     document.title = previousTitle;
     if (syncTimer) {
       clearTimeout(syncTimer);
@@ -444,12 +543,4 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
 }
 
 
-const unreadElement = document.getElementById("app-unread-count");
-if (unreadElement && "setAppBadge" in navigator) {
-  const unread = Number(unreadElement.dataset.count || "0");
-  if (unread > 0) {
-    navigator.setAppBadge(unread).catch(() => {});
-  } else {
-    navigator.clearAppBadge().catch(() => {});
-  }
-}
+syncAppBadge();

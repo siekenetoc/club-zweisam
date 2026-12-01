@@ -1,12 +1,14 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
 from apps.feed.models import EVENT_CHOICES, FeedEvent
+from apps.feed.services import mark_notification_seen
 
 
 def _membership_or_denied(request) -> Membership:
@@ -72,3 +74,10 @@ def remove(request, pk):
     event.soft_delete()
     messages.success(request, "Eintrag entfernt.")
     return redirect("feed:index")
+
+
+@login_required
+@require_POST
+def notice_seen(request):
+    mark_notification_seen(user=request.user, notification_id=request.POST.get("id"))
+    return HttpResponse(status=204)

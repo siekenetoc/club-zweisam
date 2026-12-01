@@ -2,15 +2,23 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_POST
 
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
+from apps.core.live import fingerprint, is_htmx, live_response
 from apps.proposals.forms import QuestionProposalForm
 from apps.proposals.models import TARGET_SEPAREE
-from apps.proposals.services import can_propose, pending_proposals, visible_proposals
+from apps.proposals.services import (
+    can_propose,
+    pending_proposals,
+    proposals_version,
+    visible_proposals,
+)
 from apps.roulette.forms import AnswerForm
 from apps.roulette.models import (
     ANSWER_LABELS,
@@ -103,6 +111,12 @@ def index(request):
             is_owner=False,
         )
     )
+    proposals_live_version = proposals_version(
+        proposals=proposals,
+        target=TARGET_SEPAREE,
+        membership=membership,
+        is_owner=is_owner,
+    )
     return render(
         request,
         "roulette/index.html",
@@ -113,6 +127,7 @@ def index(request):
             "is_owner": is_owner,
             "proposal_form": proposal_form,
             "proposals": proposals,
+            "proposals_live_version": proposals_live_version,
             "proposal_target": TARGET_SEPAREE,
             "blind_opted": request.user.id in blind_opted_in_user_ids(clubroom),
             "blind_ready": both_owners_blind_opted_in(clubroom),
@@ -199,6 +214,13 @@ def guess(request, round_pk, question_id):
             messages.error(request, message)
     else:
         messages.success(request, "Tipp gespeichert.")
+    if is_htmx(request):
+        state = _state_for_question(round_obj, request.user, question)
+        return render(
+            request,
+            _status_response_template(round_obj),
+            {"round": round_obj, "state": state},
+        )
     return redirect(f"{reverse('roulette:round', kwargs={'pk': round_obj.pk})}#frage-{question.pk}")
 
 
@@ -333,28 +355,63 @@ def _build_states(round_obj, user):
     return states
 
 
+def _state_for_question(round_obj, user, question):
+    return next(
+        item for item in _build_states(round_obj, user) if item["question"].pk == question.pk
+    )
+
+
+def _card_template(round_obj) -> str:
+    return (
+        "roulette/_blind_question_card.html"
+        if round_obj.mode == MODE_BLIND
+        else "roulette/_question_card.html"
+    )
+
+
+def _card_response_template(round_obj) -> str:
+    return (
+        "roulette/_blind_card_response.html"
+        if round_obj.mode == MODE_BLIND
+        else "roulette/_question_card_response.html"
+    )
+
+
+def _status_response_template(round_obj) -> str:
+    return (
+        "roulette/_blind_status_response.html"
+        if round_obj.mode == MODE_BLIND
+        else "roulette/_status_response.html"
+    )
+
+
+def _deal_context(round_obj, user):
+    if round_obj.mode == MODE_BLIND:
+        return {"deal": None, "deal_candidates": None, "deal_reveal": None}
+    deal = (
+        SecretDeal.objects.filter(round=round_obj, status__in=[DEAL_PROPOSED, DEAL_REVEALED])
+        .select_related(
+            "proposed_by",
+            "offered_answer__question",
+            "offered_answer__user",
+            "requested_answer__question",
+            "requested_answer__user",
+        )
+        .first()
+    )
+    candidates = deal_candidates(round_obj, user) if deal is None else None
+    return {
+        "deal": deal,
+        "deal_candidates": candidates,
+        "deal_reveal": deal_reveal_for(deal, user) if deal else None,
+    }
+
+
 def round_detail(request, pk):
     membership = _membership_or_denied(request, "roulette")
     round_obj = _round_for_membership(pk, membership)
     resolve_expired_deals(round_obj)
     states = _build_states(round_obj, request.user)
-    deal = None
-    candidates = None
-    deal_reveal = None
-    if round_obj.mode != MODE_BLIND:
-        deal = (
-            SecretDeal.objects.filter(round=round_obj, status__in=[DEAL_PROPOSED, DEAL_REVEALED])
-            .select_related(
-                "proposed_by",
-                "offered_answer__question",
-                "offered_answer__user",
-                "requested_answer__question",
-                "requested_answer__user",
-            )
-            .first()
-        )
-        candidates = deal_candidates(round_obj, request.user) if deal is None else None
-        deal_reveal = deal_reveal_for(deal, request.user) if deal else None
     pending_release_count = (
         0
         if round_obj.mode == MODE_BLIND
@@ -369,10 +426,40 @@ def round_detail(request, pk):
             "states": states,
             "form": AnswerForm(),
             "pending_release_count": pending_release_count,
-            "deal": deal,
-            "deal_candidates": candidates,
-            "deal_reveal": deal_reveal,
+            **_deal_context(round_obj, request.user),
         },
+    )
+
+
+@login_required
+def round_live(request, pk):
+    membership = _membership_or_denied(request, "roulette")
+    round_obj = _round_for_membership(pk, membership)
+    resolve_expired_deals(round_obj)
+    states = _build_states(round_obj, request.user)
+    version = fingerprint(
+        round_obj.answers.all(),
+        round_obj.matches.all(),
+        SecretDeal.objects.filter(round=round_obj),
+        round_obj.guesses.all(),
+        round_obj.blind_reveals.all(),
+        extra=f"{round_obj.ended_at}:{request.user.pk}",
+    )
+    if request.GET.get("v") != version and round_obj.ended_at is not None:
+        response = HttpResponse(status=200)
+        response["HX-Refresh"] = "true"
+        add_never_cache_headers(response)
+        response["Vary"] = "Cookie"
+        return response
+    return live_response(
+        request,
+        template="roulette/_round_live.html",
+        context={
+            "round": round_obj,
+            "states": states,
+            **_deal_context(round_obj, request.user),
+        },
+        version=version,
     )
 
 
@@ -383,21 +470,13 @@ def answer(request, round_pk, question_id):
     round_obj = _round_for_membership(round_pk, membership)
     question = get_object_or_404(round_obj.deck.questions.all(), pk=question_id)
     form = AnswerForm(request.POST)
-    htmx = request.headers.get("HX-Request") == "true"
+    htmx = is_htmx(request)
     if not form.is_valid():
         if htmx:
-            state = next(
-                item
-                for item in _build_states(round_obj, request.user)
-                if item["question"].pk == question.pk
-            )
+            state = _state_for_question(round_obj, request.user, question)
             return render(
                 request,
-                (
-                    "roulette/_blind_question_card.html"
-                    if round_obj.mode == MODE_BLIND
-                    else "roulette/_question_card.html"
-                ),
+                _card_response_template(round_obj),
                 {
                     "round": round_obj,
                     "state": state,
@@ -418,18 +497,10 @@ def answer(request, round_pk, question_id):
         )
     except ValidationError as exc:
         if htmx:
-            state = next(
-                item
-                for item in _build_states(round_obj, request.user)
-                if item["question"].pk == question.pk
-            )
+            state = _state_for_question(round_obj, request.user, question)
             return render(
                 request,
-                (
-                    "roulette/_blind_question_card.html"
-                    if round_obj.mode == MODE_BLIND
-                    else "roulette/_question_card.html"
-                ),
+                _card_response_template(round_obj),
                 {
                     "round": round_obj,
                     "state": state,
@@ -442,18 +513,11 @@ def answer(request, round_pk, question_id):
             f"{reverse('roulette:round', kwargs={'pk': round_obj.pk})}#frage-{question.pk}"
         )
     if htmx:
-        state = next(
-            item
-            for item in _build_states(round_obj, request.user)
-            if item["question"].pk == question.pk
-        )
+        messages.success(request, "Antwort gespeichert.")
+        state = _state_for_question(round_obj, request.user, question)
         return render(
             request,
-            (
-                "roulette/_blind_question_card.html"
-                if round_obj.mode == MODE_BLIND
-                else "roulette/_question_card.html"
-            ),
+            _card_response_template(round_obj),
             {"round": round_obj, "state": state, "answer_saved": True},
         )
     messages.success(request, "Antwort gespeichert.")
@@ -464,7 +528,12 @@ def answer(request, round_pk, question_id):
 @require_POST
 def release(request, pk):
     membership = _membership_or_denied(request, "roulette")
-    match = get_object_or_404(Match, pk=pk, round__clubroom=membership.clubroom)
+    match = get_object_or_404(
+        Match.objects.select_related("round", "question"),
+        pk=pk,
+        round__clubroom=membership.clubroom,
+    )
+    htmx = is_htmx(request)
     try:
         released = release_match(match=match, user=request.user)
     except ValidationError as exc:
@@ -475,6 +544,13 @@ def release(request, pk):
             messages.success(request, "Beide haben freigegeben.")
         else:
             messages.success(request, "Freigabe gespeichert. Warte auf dein Gegenüber.")
+    if htmx:
+        state = _state_for_question(match.round, request.user, match.question)
+        return render(
+            request,
+            _status_response_template(match.round),
+            {"round": match.round, "state": state},
+        )
     return redirect("roulette:round", pk=match.round_id)
 
 
@@ -491,6 +567,14 @@ def close_round(request, pk):
     else:
         messages.success(request, "Runde beendet. Antworten wurden gelöscht, Matches bleiben.")
     return redirect("roulette:index")
+
+
+def _render_deal_region(request, round_obj):
+    return render(
+        request,
+        "roulette/_deal_region_response.html",
+        {"round": round_obj, **_deal_context(round_obj, request.user)},
+    )
 
 
 @login_required
@@ -512,6 +596,8 @@ def deal_propose(request, round_pk):
         messages.success(
             request, "Deal angeboten. Deine Antwort bleibt bis zur Entscheidung reserviert."
         )
+    if is_htmx(request):
+        return _render_deal_region(request, round_obj)
     return redirect("roulette:round", pk=round_obj.pk)
 
 
@@ -527,6 +613,8 @@ def deal_respond(request, pk):
             messages.error(request, message)
     else:
         messages.success(request, "Deal beantwortet.")
+    if is_htmx(request):
+        return _render_deal_region(request, deal.round)
     return redirect("roulette:round", pk=deal.round_id)
 
 
@@ -542,4 +630,6 @@ def deal_cancel(request, pk):
             messages.error(request, message)
     else:
         messages.success(request, "Deal abgesagt.")
+    if is_htmx(request):
+        return _render_deal_region(request, deal.round)
     return redirect("roulette:round", pk=deal.round_id)

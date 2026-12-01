@@ -2,6 +2,7 @@ import os
 import re
 import time
 import uuid
+from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
 import pytest
@@ -107,13 +108,11 @@ def test_registration_and_clubroom_creation():
         click_visible_link(page, "/separee/")
         page.wait_for_url(f"{base_url}/separee/")
         assert "Deck A" in page.content()
-        page.get_by_role("button", name="Runde starten").first.click()
+        page.get_by_role("button", name="Klassisch starten").first.click()
         page.wait_for_url(re.compile(r".*/separee/runde/\d+/"))
         first_answer_form = page.locator("form[action*='/antwort/']").first
-        first_answer_form.locator("input[value='ja']").check()
-        first_answer_form.get_by_role("button", name="Antwort speichern").click()
-        page.wait_for_load_state("load")
-        assert "Antwort gespeichert" in page.content()
+        first_answer_form.locator("label:has(input[value='ja'])").evaluate("el => el.click()")
+        page.get_by_text("Antwort gespeichert").wait_for(timeout=5000)
         assert "Warte auf die Antwort" in page.content()
 
         page.goto(f"{base_url}/", wait_until="load")
@@ -150,7 +149,7 @@ def test_registration_and_clubroom_creation():
         page.locator("input[name='energy'][value='3']").check()
         page.locator("input[name='closeness'][value='5']").check()
         page.get_by_role("button", name="Check-in speichern").click()
-        page.wait_for_load_state("load")
+        page.get_by_text("Stimmung 4/5").wait_for(timeout=5000)
         content = page.content()
         assert "Check-in gespeichert" in content
         assert "Stimmung 4/5" in content
@@ -184,15 +183,25 @@ def test_registration_and_clubroom_creation():
         page.goto(f"{base_url}/", wait_until="load")
         click_visible_link(page, "/deep-talk/")
         page.wait_for_url(f"{base_url}/deep-talk/")
+        page.locator("#id_plan_scheduled_for").wait_for(state="visible")
+        page.select_option("#id_plan_mode", "talk")
+        page.fill(
+            "#id_plan_scheduled_for",
+            (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M"),
+        )
+        page.fill("#id_plan_note", "E2E Planung")
+        page.get_by_role("button", name="Einladung senden").click()
+        page.wait_for_url(re.compile(r".*/deep-talk/einladung/\d+/"))
+        assert "Vorgeschlagen" in page.content()
+        page.goto(f"{base_url}/deep-talk/", wait_until="load")
         page.get_by_role("button", name="Gespräch starten").click()
         page.wait_for_url(re.compile(r".*/deep-talk/\d+/"))
         page.get_by_role("button", name="Erledigt").first.click()
-        page.wait_for_load_state("load")
+        page.get_by_text("Wieder öffnen").first.wait_for(timeout=5000)
         page.get_by_role("button", name="Time-out").click()
-        page.wait_for_load_state("load")
-        assert "Time-out aktiv" in page.content()
+        page.get_by_text("Time-out aktiv").wait_for(timeout=5000)
         page.get_by_role("button", name="Weiter im Gespräch").click()
-        page.wait_for_load_state("load")
+        page.get_by_text("Time-out aktiv").wait_for(state="hidden", timeout=5000)
         page.get_by_role("button", name="Sitzung beenden").click()
         page.wait_for_url(f"{base_url}/deep-talk/")
 
@@ -216,7 +225,7 @@ def test_registration_and_clubroom_creation():
         page.goto(f"{base_url}/seite/agb/", wait_until="load")
         content = page.content()
         assert "Nutzungsbedingungen" in content
-        assert "Platzhalter" in content
+        assert "SIEKE-NET" in content
         page.goto(f"{base_url}/seite/datenschutz/", wait_until="load")
         assert "Datenschutz" in page.content()
 

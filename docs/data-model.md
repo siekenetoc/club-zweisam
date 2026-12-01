@@ -124,7 +124,9 @@
   - `deleted_at` (auf Nutzerwunsch, dann Platzhalter „Eintrag entfernt", Metadaten geleert)
 - `Notification`
   - `user`, `clubroom`, `event_type` (kein Inhalt), `queued_during_safe_mode`
-  - `delivered_at` (null = im Safe Mode gepuffert)
+  - `delivered_at` (null = im Safe Mode gepuffert), `link_path`, `seen_at`
+- Deep-Talk-Ereignisse: `talk.invited`, `talk.accepted`, `talk.declined`,
+  `talk.cancelled`, `talk.started`, `talk.ended` (inhaltsarm)
 - `NotificationChannel`
   - `clubroom`, `provider` (whatsapp/telegram/signal/element/gotify), `label`
   - `config: EncryptedTextField` (JSON mit Secrets/Zielen), `is_enabled`
@@ -155,6 +157,15 @@
   - `clubroom`, `mode` (talk/repair/crisis), je Modus höchstens eine aktive Sitzung
   - `started_by`, `started_at`, `ended_at`
   - `timeout_at`, `timeout_by` (Time-out ohne Begründung)
+- `TalkInvitation`
+  - `clubroom`, `proposed_by`, `mode` (talk/repair), `scheduled_for`
+  - `note` verschlüsselt; `status` proposed/accepted/opened/declined/cancelled
+  - `responded_by`, `responded_at`; `calendar_entry`, `session`
+  - `accompanists` (M2M User, mehrere Begleitungen)
+  - je Clubraum+Modus höchstens eine offene Einladung
+- `TalkParticipant`
+  - `session`, `user`, `role` (owner/accompanist)
+  - `invited_at`, `joined_at`, `last_seen_at` (Anwesenheit für wartet/verbunden)
 - `TalkPrompt`
   - `session`, `text`, `answered: bool`
 
@@ -188,7 +199,8 @@
 - `AdventCalendar` / `AdventDoor`
   - Kalender mit 7/24 Türchen, Startdatum, verschlüsseltem Türinhalt
   - Tür nur ab `start_date + day - 1`; Öffnung durch Owner wird geteilt
-- `CalendarEntry.category` (date/abenteuer/ritual/alltag/erholung)
+- `CalendarEntry.category` (date/abenteuer/ritual/alltag/erholung/gespraech)
+  - Deep-Talk-Annahme erzeugt „Deep Talk“ mit Kategorie „Gespräch“
 - `DateNight.category`, `DateNight.calendar_entry` (verknüpfter Kalendereintrag)
 - `next_pitch`/`countdown_for` in `apps.calendar.services`
 - `ChallengePlan` erzeugt beim Annehmen einen Kalendereintrag

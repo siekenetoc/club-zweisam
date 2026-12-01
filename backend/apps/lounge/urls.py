@@ -6,6 +6,7 @@ app_name = "lounge"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("barometer/live/", views.barometer_live, name="barometer_live"),
     path("verlauf/", views.mood_dashboard, name="mood"),
     path("check-in/", views.check_in, name="check_in"),
     path("wochenrueckblick/", views.toggle_review, name="toggle_review"),

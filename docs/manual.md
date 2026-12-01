@@ -300,7 +300,9 @@ kein Passwort zurücksetzen – zuerst registrieren, nicht Passwort-Reset nutzen
   verschieben, ablehnen, Grenze setzen. Keine Ketten-Wünsche.
 - **Spielraum:** Challenges in 8 Kategorien, Timer, Abbruch, Tages-Deckel.
   Stufe 3 nur mit beidseitigem Opt-in; Termine erzeugen Kalendereinträge.
-- **Deep Talk:** Leitfragen oder Versöhnungskarten; Time-out jederzeit.
+- **Deep Talk:** Leitfragen oder Versöhnungskarten; planen oder spontan starten;
+  Partner und optionale Begleitung werden benachrichtigt; beide öffnen dieselbe
+  Session, Status „wartet/verbunden“; Time-out jederzeit.
 - **Krisenmodus:** eigener Hilfebereich, keine Punkte, keine Challenges.
 - **Punkte:** Anerkennung, Belohnungen, beidseitige Rückbuchung.
 - **Logbuch:** Ereignisse ohne Geheiminhalte; Einträge können entfernt werden.
@@ -334,7 +336,10 @@ gestalten – ohne Leistungsdruck.
 - Im Bereich Wünsche einen Wunsch stellen und konkret, offen oder als Fantasie
   formulieren.
 - Bei Ablehnung oder Grenze: kein Punktabzug, kein Nachfragen.
-- Deep Talk für ein Gespräch mit Leitfragen; bei Überforderung Time-out.
+- Deep Talk für ein Gespräch mit Leitfragen; plant einen Termin oder startet
+  spontan, ladet bei Bedarf eine Begleitung ein und nutzt bei Überforderung den
+  Time-out. Der Partner sieht die Einladung als Benachrichtigung und öffnet
+  dieselbe Session.
 - Bei akuter Belastung den Krisenmodus öffnen und professionelle Hilfe nutzen.
 
 ### 5.3 Spiele und Nähe
@@ -375,8 +380,8 @@ gestalten – ohne Leistungsdruck.
 |---|---|---|
 | Hauptmitglied | Trägt die Dyade, volle Module | Alle Module, Safeword, Punkte |
 | Moderator | Unterstützt Struktur/Logbuch | Lounge, Logbuch; keine Geheiminhalte |
-| Berater | Begleitet Gespräche | Lounge, Deep Talk; keine Geheiminhalte |
-| Mediator | Unterstützt Reparatur | Lounge, Deep Talk |
+| Berater | Begleitet Gespräche | Lounge, Deep Talk nur bei expliziter Einladung; keine übrigen Geheiminhalte |
+| Mediator | Unterstützt Reparatur | Lounge, Deep Talk nur bei expliziter Einladung |
 | Gast/Beobachter | Lesender Zugang | Lounge; kein Check-in, kein Schreiben |
 
 Weitere Benutzer:

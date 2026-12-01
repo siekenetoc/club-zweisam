@@ -1,0 +1,72 @@
+<div id="invitation-status" data-live{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-sm uppercase tracking-[0.3em] text-amber-500">{{ clubroom.name }}</p>
+      <h1 class="mt-2 text-2xl font-semibold">Deep Talk · {{ invitation.get_mode_display }}</h1>
+      <p class="mt-1 text-sm text-stone-400">
+        Geplant von {{ invitation.proposed_by.display_label }} für {{ invitation.scheduled_for|date:"d.m.Y H:i" }} Uhr.
+      </p>
+    </div>
+    <a href="{% url 'deep_talk:index' %}" class="text-sm text-stone-400 underline decoration-stone-600 underline-offset-4 hover:text-amber-400">Zurück</a>
+  </div>
+
+  <div class="mt-6 flex flex-wrap items-center gap-2">
+    <span class="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-stone-300">{{ invitation.get_status_display }}</span>
+    {% if invitation.is_overdue %}<span class="rounded-full border border-amber-400/25 bg-amber-400/[0.07] px-3 py-1 text-xs text-amber-200">überfällig</span>{% endif %}
+    {% if is_accompanist %}<span class="rounded-full border border-sky-400/20 bg-sky-400/[0.07] px-3 py-1 text-xs text-sky-200">Du bist als Begleitung eingeladen</span>{% endif %}
+  </div>
+
+  {% if invitation.note %}
+    <div class="mt-5 rounded-xl border border-white/10 bg-black/20 px-4 py-3">
+      <p class="text-xs uppercase tracking-widest text-stone-500">Notiz</p>
+      <p class="mt-1 whitespace-pre-line text-sm text-stone-200">{{ invitation.note }}</p>
+    </div>
+  {% endif %}
+
+  {% if accompanists %}
+    <p class="mt-4 text-sm text-stone-400">Begleitung: {% for accompanist in accompanists %}{{ accompanist.display_label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+
+  {% if invitation.calendar_entry_id %}
+    <p class="mt-4 text-sm text-emerald-300">Im Kalender eingetragen: {{ invitation.scheduled_for|date:"d.m.Y H:i" }} Uhr.</p>
+  {% endif %}
+
+  {% if session %}
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+      <a href="{% url 'deep_talk:session' session.pk %}" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Session öffnen</a>
+      <span class="text-xs text-stone-500">Session-ID #{{ session.pk }}</span>
+    </div>
+  {% elif can_open %}
+    <form method="post" action="{% url 'deep_talk:open_invitation' invitation.pk %}" class="mt-6">
+      {% csrf_token %}
+      <button type="submit" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Session öffnen</button>
+      {% if not invitation.is_overdue %}<p class="mt-2 text-xs text-amber-300">Der Termin liegt noch in der Zukunft. Vorzeitig öffnen ist möglich.</p>{% endif %}
+    </form>
+  {% endif %}
+
+  {% if can_accept %}
+    <div class="mt-6 flex flex-wrap gap-3">
+      <form method="post" action="{% url 'deep_talk:respond_invitation' invitation.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="accept" />
+        <button type="submit" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500">Annehmen</button>
+      </form>
+      <form method="post" action="{% url 'deep_talk:respond_invitation' invitation.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="decline" />
+        <button type="submit" class="rounded-md border border-white/15 px-4 py-2 text-sm text-stone-300 hover:border-rose-400/40 hover:text-rose-200">Ablehnen</button>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if can_cancel %}
+    <form method="post" action="{% url 'deep_talk:cancel_invitation' invitation.pk %}" class="mt-6">
+      {% csrf_token %}
+      <button type="submit" class="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-400 hover:border-rose-700 hover:text-rose-300">Einladung absagen</button>
+    </form>
+  {% endif %}
+
+  {% if invitation.status == "declined" or invitation.status == "cancelled" %}
+    <p class="mt-6 text-sm text-stone-400">Diese Einladung ist {{ invitation.get_status_display|lower }}. Es wurde keine Session geöffnet.</p>
+  {% endif %}
+</div>

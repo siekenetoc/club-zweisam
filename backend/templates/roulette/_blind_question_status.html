@@ -1,0 +1,40 @@
+<div id="status-{{ state.question.pk }}" data-live{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  {% if state.blind_reveal %}
+    <div class="mt-4 space-y-3">
+      <p class="text-sm text-amber-300">{{ state.blind_result }}</p>
+      <div class="grid gap-2 text-sm sm:grid-cols-2">
+        <div class="rounded-xl border border-white/10 bg-black/20 px-3 py-2"><p class="text-xs text-stone-500">Deine Antwort</p><p class="mt-1">{{ state.blind_own_label|default:"–" }}</p></div>
+        <div class="rounded-xl border border-white/10 bg-black/20 px-3 py-2"><p class="text-xs text-stone-500">Antwort von {{ state.blind_partner_name }}</p><p class="mt-1">{{ state.blind_partner_label|default:"–" }}</p></div>
+      </div>
+      <div class="rounded-xl border border-white/10 bg-stone-950/60 px-3 py-2 text-sm text-stone-300">
+        <span class="text-xs text-stone-500">Dein Tipp:</span> {{ state.blind_guess_label|default:"–" }}
+        {% if state.blind_correct is not None %}<span class="ml-2 {% if state.blind_correct %}text-emerald-300{% else %}text-stone-500{% endif %}">{% if state.blind_correct %}Richtig getippt{% else %}Daneben getippt{% endif %}</span>{% endif %}
+      </div>
+    </div>
+  {% elif state.own and state.own.is_boundary %}
+    <p class="mt-4 rounded-xl border border-stone-700 bg-stone-950/60 px-3 py-2 text-sm text-stone-300">Grenze gesetzt. Diese Antwort wird nicht aufgelöst.</p>
+  {% elif state.own and state.blind_guess %}
+    <p class="mt-4 text-sm text-stone-300">Deine Antwort: {{ state.own_label|default:"–" }}</p>
+    <p class="mt-1 text-xs text-stone-500">Dein Tipp ist gespeichert. Warte auf Antwort und Tipp deines Gegenübers.</p>
+  {% elif state.own %}
+    <p class="mt-4 text-sm text-stone-300">Deine Antwort: {{ state.own_label|default:"–" }}</p>
+  {% elif not round.is_active %}
+    <p class="mt-4 text-sm text-stone-500">Keine Antwort gespeichert.</p>
+  {% endif %}
+
+  {% if state.blind_can_guess %}
+    <form method="post" action="{% url 'roulette:guess' round.pk state.question.pk %}" class="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/[0.05] p-3" hx-post="{% url 'roulette:guess' round.pk state.question.pk %}" hx-target="#status-{{ state.question.pk }}" hx-swap="outerHTML" hx-indicator="#blind-guess-indicator-{{ state.question.pk }}" hx-disabled-elt="this">
+      {% csrf_token %}
+      <p class="text-xs font-medium text-amber-200">Was antwortet {{ state.blind_partner_name }}?</p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        {% for value, label in state.question.answer_choices %}<button type="submit" name="guess" value="{{ value }}" class="rounded-lg border border-white/10 bg-stone-950/50 px-3 py-1.5 text-xs text-stone-300 hover:border-amber-400/40 hover:text-amber-200">{{ label }}</button>{% endfor %}
+      </div>
+      <p class="mt-2 text-[0.65rem] text-stone-500">Der Tipp bleibt verborgen, bis beide geantwortet und getippt haben. Ohne beidseitigen Tipp gibt es keine Auflösung.</p>
+      <span id="blind-guess-indicator-{{ state.question.pk }}" class="htmx-indicator text-xs text-stone-500">Speichert …</span>
+    </form>
+  {% endif %}
+
+  {% if state.own_locked %}
+    <p class="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-stone-400">Diese Antwort ist nach der Auflösung bis zum Rundenende gesperrt.</p>
+  {% endif %}
+</div>

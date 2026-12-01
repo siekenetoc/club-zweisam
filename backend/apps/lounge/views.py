@@ -12,11 +12,13 @@ from apps.calendar.services import countdown_for
 from apps.capsules.services import sealed_for
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
+from apps.core.live import fingerprint, is_htmx, live_response
 from apps.feed.models import (
     PROVIDER_GOTIFY,
     NotificationChannel,
     NotificationSubscription,
 )
+from apps.feed.notices import link_for_event
 from apps.lounge.forms import CheckInForm
 from apps.lounge.models import CheckIn
 from apps.lounge.services import (
@@ -49,6 +51,19 @@ def _membership_or_denied(request) -> Membership:
     return membership
 
 
+def _course(mood_data):
+    course = mood_data["overall"].get("mood")
+    if course is None:
+        return "Noch keine Daten", "text-stone-400"
+    if course < 2:
+        return "belastet", "text-rose-300"
+    if course < 3:
+        return "gemischt", "text-amber-300"
+    if course < 4:
+        return "stabil", "text-emerald-300"
+    return "gut", "text-emerald-300"
+
+
 @login_required
 def index(request):
     membership = _membership_or_denied(request)
@@ -58,22 +73,8 @@ def index(request):
     review_opt_in = has_weekly_review(clubroom, request.user)
     review = weekly_review(clubroom, request.user) if review_opt_in else None
     mood_data = barometer(clubroom)
-    course = mood_data["overall"].get("mood")
-    if course is None:
-        course_label = "Noch keine Daten"
-        course_class = "text-stone-400"
-    elif course < 2:
-        course_label = "belastet"
-        course_class = "text-rose-300"
-    elif course < 3:
-        course_label = "gemischt"
-        course_class = "text-amber-300"
-    elif course < 4:
-        course_label = "stabil"
-        course_class = "text-emerald-300"
-    else:
-        course_label = "gut"
-        course_class = "text-emerald-300"
+    course_label, course_class = _course(mood_data)
+    barometer_version = fingerprint(CheckIn.objects.filter(clubroom=clubroom))
     channels = list(NotificationChannel.objects.filter(clubroom=clubroom, is_enabled=True))
     subscriptions = {
         subscription.channel_id: subscription
@@ -114,6 +115,10 @@ def index(request):
         next_capsule = sealed_for(clubroom=clubroom, user=request.user).first()
         if next_capsule is not None:
             capsule_countdown = countdown_for(next_capsule.unlock_at)
+    notifications = list(recent_notifications(request.user))
+    for notification in notifications:
+        if not notification.link_path:
+            notification.link_path = link_for_event(notification.event_type)
     return render(
         request,
         "lounge/index.html",
@@ -126,9 +131,10 @@ def index(request):
             "barometer": mood_data,
             "course_label": course_label,
             "course_class": course_class,
+            "barometer_version": barometer_version,
             "review_opt_in": review_opt_in,
             "review": review,
-            "notifications": recent_notifications(request.user),
+            "notifications": notifications,
             "queued_count": queued_count(request.user),
             "safe_mode_active": request.user.is_safe_mode_active,
             "has_feed": membership.has_module_access("feed"),
@@ -138,6 +144,28 @@ def index(request):
             "next_capsule": next_capsule,
             "capsule_countdown": capsule_countdown,
         },
+    )
+
+
+@login_required
+def barometer_live(request):
+    membership = _membership_or_denied(request)
+    clubroom = membership.clubroom
+    mood_data = barometer(clubroom)
+    course_label, course_class = _course(mood_data)
+    version = fingerprint(
+        CheckIn.objects.filter(clubroom=clubroom),
+        extra=f"user:{request.user.pk}",
+    )
+    return live_response(
+        request,
+        template="lounge/_barometer_live.html",
+        context={
+            "barometer": mood_data,
+            "course_label": course_label,
+            "course_class": course_class,
+        },
+        version=version,
     )
 
 
@@ -310,8 +338,15 @@ def mood_dashboard(request):
 def check_in(request):
     membership = _membership_or_denied(request)
     form = CheckInForm(request.POST)
+    htmx = is_htmx(request)
     if not form.is_valid():
         messages.error(request, "Bitte alle Werte zwischen 1 und 5 wählen.")
+        if htmx:
+            return render(
+                request,
+                "lounge/_checkin_response.html",
+                {"today_check_in": None, "form": form, "can_write": True},
+            )
         return redirect("lounge:index")
     try:
         create_check_in(
@@ -324,8 +359,28 @@ def check_in(request):
     except ValidationError as exc:
         for message in exc.messages:
             messages.error(request, message)
+        if htmx:
+            return render(
+                request,
+                "lounge/_checkin_response.html",
+                {
+                    "today_check_in": check_in_today(membership.clubroom, request.user),
+                    "form": form,
+                    "can_write": True,
+                },
+            )
     else:
         messages.success(request, "Check-in gespeichert.")
+        if htmx:
+            return render(
+                request,
+                "lounge/_checkin_response.html",
+                {
+                    "today_check_in": check_in_today(membership.clubroom, request.user),
+                    "form": None,
+                    "can_write": True,
+                },
+            )
     return redirect("lounge:index")
 
 

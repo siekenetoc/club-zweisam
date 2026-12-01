@@ -7,7 +7,7 @@ Stand: 2026-11-13. Grundlage: `docs/architecture.md`, `docs/data-model.md`,
 
 | Prüfung | Ergebnis |
 |---|---|
-| `pytest` | 242 Tests grün |
+| `pytest` | 292 Tests grün |
 | Playwright E2E | 2 Tests grün (Registrierung, Clubraum, Séparée, Concierge, Playbook, Lounge, Logbuch, Deep Talk, Krisenmodus, Punkte, Privacy Shield, Admin-Banner, Seiten) |
 | `ruff check .` | clean |
 | `black --check .` | clean |
@@ -43,6 +43,14 @@ ruff, bandit, playwright, pip-audit).
   Grenzen und Wünsche werden auf Service-Ebene blockiert.
 - Vier-Augen-Prinzip, 24-Stunden-Fenster, Pflichtbegründung, Audit-Eintrag und
   inhaltslose Nutzer-Benachrichtigung sind getestet.
+- Deep Talk erzeugt bewusst inhaltsarme Benachrichtigungen, Feed- und
+  Chat-Hinweise (kein Modus, keine Notiz, keine Leitfrage). Das Logbuch ist
+  breiter sichtbar als Deep Talk: Rollen mit Feed-, aber ohne Deep-Talk-Zugriff
+  sehen die Existenz eines Deep-Talk-Ereignisses. Das ist eine dokumentierte
+  Produktentscheidung; bei aktivem Safe Mode eines beteiligten Owners werden
+  Feed/Chat für das Ereignis unterdrückt und die Notification gepuffert.
+- Begleitungen (Berater/Mediator) sehen nur Einladungen und Sessions, zu denen
+  sie explizit eingeladen sind; fremde Deep-Talk-Sessions bleiben unsichtbar.
 - Logbuch-Metadaten werden über eine Sperrliste bereinigt; Tests prüfen, dass
   Titel, Inhalte, Notizen, Antworten und Safeword nicht im Feed erscheinen.
 - Safe Mode erzeugt keinen Feed-Eintrag und keine Benachrichtigung; das Flag ist

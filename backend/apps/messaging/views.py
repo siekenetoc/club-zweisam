@@ -7,7 +7,9 @@ from django.views.decorators.http import require_POST
 
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
-from apps.feed.models import EVENT_MESSAGE_CREATED
+from apps.core.live import fingerprint, is_htmx, live_response
+from apps.feed.models import EVENT_MESSAGE_CREATED, Notification
+from apps.feed.notices import link_for_event
 from apps.feed.services import record_event
 from apps.messaging.forms import MessageForm
 from apps.messaging.models import KIND_QUICK, KIND_TEXT, QUICK_MESSAGES, Message
@@ -32,48 +34,99 @@ def _membership_or_denied(request):
     return membership
 
 
-def index(request):
-    membership = _membership_or_denied(request)
+def _message_queryset(clubroom):
+    return Message.objects.filter(clubroom=clubroom, deleted_at__isnull=True).select_related(
+        "sender"
+    )
+
+
+def _news_queryset(user):
+    return Notification.objects.filter(user=user, delivered_at__isnull=False).exclude(
+        event_type=EVENT_MESSAGE_CREATED
+    )
+
+
+def _build_context(request, membership, form=None):
     clubroom = membership.clubroom
-    messages_list = Message.objects.filter(
-        clubroom=clubroom, deleted_at__isnull=True
-    ).select_related("sender")[:200]
     Message.objects.filter(clubroom=clubroom, deleted_at__isnull=True).exclude(
         sender=request.user
-    ).filter(read_at__isnull=True).update(read_at=timezone.now())
+    ).filter(read_at__isnull=True).update(read_at=timezone.now(), updated_at=timezone.now())
+    message_queryset = _message_queryset(clubroom)
+    news_queryset = _news_queryset(request.user)
+    version = fingerprint(
+        message_queryset,
+        news_queryset,
+        extra=f"user:{request.user.pk}",
+    )
     other_owners = list(clubroom.active_memberships().filter(role=OWNER).exclude(user=request.user))
     partner = other_owners[0] if len(other_owners) == 1 else None
+    news = []
+    for notification in news_queryset.order_by("-created_at", "-id")[:5]:
+        news.append(
+            {
+                "id": notification.pk,
+                "event_type": notification.event_type,
+                "label": notification.get_event_type_display(),
+                "path": notification.link_path or link_for_event(notification.event_type),
+                "created_at": notification.created_at,
+            }
+        )
+    return (
+        {
+            "clubroom": clubroom,
+            "membership": membership,
+            "messages_list": message_queryset[:200],
+            "form": form or MessageForm(),
+            "quick_messages": QUICK_MESSAGES,
+            "partner": partner,
+            "news": news,
+            "live_version": version,
+        },
+        version,
+    )
+
+
+def index(request):
+    membership = _membership_or_denied(request)
+    form = MessageForm()
     if request.method == "POST":
         form = MessageForm(request.POST)
         if form.is_valid():
             Message.objects.create(
-                clubroom=clubroom,
+                clubroom=membership.clubroom,
                 sender=request.user,
                 body=form.cleaned_data["body"],
                 kind=KIND_TEXT,
             )
             record_event(
-                clubroom=clubroom,
+                clubroom=membership.clubroom,
                 event_type=EVENT_MESSAGE_CREATED,
                 actor=request.user,
                 target_type="messaging.message",
                 target_id="thread",
             )
             messages.success(request, "Nachricht gesendet.")
+            if is_htmx(request):
+                context, _version = _build_context(request, membership)
+                return render(request, "messaging/_thread_response.html", context)
             return redirect("messaging:index")
-    else:
-        form = MessageForm()
-    return render(
+        messages.error(request, "Bitte eine Nachricht eingeben.")
+        if is_htmx(request):
+            context, _version = _build_context(request, membership, form=form)
+            return render(request, "messaging/_thread_response.html", context)
+    context, _version = _build_context(request, membership, form=form)
+    return render(request, "messaging/index.html", context)
+
+
+@login_required
+def live(request):
+    membership = _membership_or_denied(request)
+    context, version = _build_context(request, membership)
+    return live_response(
         request,
-        "messaging/index.html",
-        {
-            "clubroom": clubroom,
-            "membership": membership,
-            "messages_list": messages_list,
-            "form": form,
-            "quick_messages": QUICK_MESSAGES,
-            "partner": partner,
-        },
+        template="messaging/_live.html",
+        context=context,
+        version=version,
     )
 
 
@@ -84,6 +137,9 @@ def send_quick(request):
     key = request.POST.get("quick_key", "")
     if key not in dict(QUICK_MESSAGES):
         messages.error(request, "Unbekanntes Kurzsignal.")
+        if is_htmx(request):
+            context, _version = _build_context(request, membership)
+            return render(request, "messaging/_thread_response.html", context)
         return redirect("messaging:index")
     Message.objects.create(
         clubroom=membership.clubroom,
@@ -98,6 +154,9 @@ def send_quick(request):
         target_type="messaging.message",
         target_id="thread",
     )
+    if is_htmx(request):
+        context, _version = _build_context(request, membership)
+        return render(request, "messaging/_thread_response.html", context)
     return redirect("messaging:index")
 
 
@@ -115,4 +174,7 @@ def delete_message(request, pk):
     message.deleted_at = timezone.now()
     message.body = ""
     message.save(update_fields=["deleted_at", "body", "updated_at"])
+    if is_htmx(request):
+        context, _version = _build_context(request, membership)
+        return render(request, "messaging/_thread_response.html", context)
     return redirect("messaging:index")

@@ -61,93 +61,8 @@
     {% endif %}
 
     <div class="grid gap-4 sm:grid-cols-2">
-      <div id="checkin" class="app-card-soft p-5">
-        <div class="flex items-center gap-2">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/20 bg-stone-900 text-xs text-amber-200">
-            {% include "includes/avatar.html" with avatar_user=user %}
-          </span>
-          <h2 class="text-xs uppercase tracking-widest text-stone-500">Heute</h2>
-        </div>
-        {% if today_check_in %}
-          <p class="mt-2 text-sm text-stone-300">
-            Stimmung {{ today_check_in.mood }}/5 · Energie {{ today_check_in.energy }}/5 · Nähe {{ today_check_in.closeness }}/5
-          </p>
-        {% elif form %}
-          <form method="post" action="{% url 'lounge:check_in' %}" class="mt-3 space-y-4">
-            {% csrf_token %}
-            {% for field in form %}
-              <div>
-                <p class="mb-1 text-sm text-stone-300">{{ field.label }}</p>
-                <div class="flex flex-wrap gap-3">
-                  {% for choice in field %}
-                    <label class="flex items-center gap-1 text-sm text-stone-300">{{ choice.tag }} {{ choice.choice_label }}</label>
-                  {% endfor %}
-                </div>
-              </div>
-            {% endfor %}
-            <button type="submit" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Check-in speichern</button>
-          </form>
-        {% else %}
-          <p class="mt-2 text-sm text-stone-400">Lesender Zugang. Kein Check-in möglich.</p>
-        {% endif %}
-      </div>
-
-      <div class="rounded-2xl border border-stone-800 bg-gradient-to-br from-stone-900 to-stone-950 p-5 sm:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 class="text-xs uppercase tracking-widest text-stone-500">Stimmungs-Monitor</h2>
-            <p class="mt-1 text-sm text-stone-400">3-Tage-Schnitt · {{ barometer.total }} Check-in{{ barometer.total|pluralize:"s" }}</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2"><span class="rounded-full border border-stone-700 px-3 py-1 text-xs {{ course_class }}">Stimmung {{ course_label }}</span><a href="{% url 'mood' %}" class="text-xs text-amber-300 hover:text-amber-200">Verlauf →</a></div>
-        </div>
-
-        <div class="mt-5 grid gap-4 sm:grid-cols-3">
-          <div>
-            <div class="flex items-baseline justify-between gap-2">
-              <p class="text-xs uppercase tracking-wide text-stone-500">Stimmung</p>
-              <p class="text-xl font-semibold">{{ barometer.overall.mood|floatformat:1|default:"–" }}<span class="text-xs text-stone-500">/5</span></p>
-            </div>
-            <div class="mt-2 h-2 rounded-full bg-stone-800"><div class="h-2 rounded-full bg-amber-400" style="width: {{ barometer.overall_pct.mood }}%"></div></div>
-          </div>
-          <div>
-            <div class="flex items-baseline justify-between gap-2">
-              <p class="text-xs uppercase tracking-wide text-stone-500">Energie</p>
-              <p class="text-xl font-semibold">{{ barometer.overall.energy|floatformat:1|default:"–" }}<span class="text-xs text-stone-500">/5</span></p>
-            </div>
-            <div class="mt-2 h-2 rounded-full bg-stone-800"><div class="h-2 rounded-full bg-sky-400" style="width: {{ barometer.overall_pct.energy }}%"></div></div>
-          </div>
-          <div>
-            <div class="flex items-baseline justify-between gap-2">
-              <p class="text-xs uppercase tracking-wide text-stone-500">Nähe</p>
-              <p class="text-xl font-semibold">{{ barometer.overall.closeness|floatformat:1|default:"–" }}<span class="text-xs text-stone-500">/5</span></p>
-            </div>
-            <div class="mt-2 h-2 rounded-full bg-stone-800"><div class="h-2 rounded-full bg-emerald-400" style="width: {{ barometer.overall_pct.closeness }}%"></div></div>
-          </div>
-        </div>
-
-        {% if barometer.per_user %}
-          <div class="mt-6 space-y-3 border-t border-stone-800 pt-4">
-            {% for row in barometer.per_user %}
-              <div class="flex flex-wrap items-center gap-3">
-                <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-stone-700 bg-stone-900 text-xs text-stone-300">{% if row.user %}{% include "includes/avatar.html" with avatar_user=row.user %}{% else %}{{ row.user__username|first|upper }}{% endif %}</div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center justify-between gap-2 text-xs">
-                    <span class="truncate text-stone-300">{% if row.user %}{{ row.user.display_label }}{% else %}{{ row.user__username }}{% endif %}</span>
-                    <span class="text-stone-500">{{ row.count }} Check-in{{ row.count|pluralize:"s" }}</span>
-                  </div>
-                  <div class="mt-1 flex gap-3 text-xs text-stone-500">
-                    <span>Stimmung {{ row.mood|floatformat:1 }}</span>
-                    <span>Energie {{ row.energy|floatformat:1 }}</span>
-                    <span>Nähe {{ row.closeness|floatformat:1 }}</span>
-                  </div>
-                </div>
-              </div>
-            {% endfor %}
-          </div>
-        {% else %}
-          <p class="mt-5 rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-stone-500">Noch keine Check-ins in den letzten drei Tagen.</p>
-        {% endif %}
-      </div>
+      {% include "lounge/_checkin.html" %}
+      {% include "lounge/_barometer_live.html" with live_version=barometer_version %}
     </div>
 
     {% if nav_preferences_available %}
@@ -274,10 +189,10 @@
       </div>
       <div class="mt-4 space-y-2">
         {% for notification in notifications %}
-          <p class="flex items-center justify-between rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-stone-300">
+          <a href="{{ notification.link_path|default:'/lounge/' }}" @click="window.czAckNotice({{ notification.pk }})" class="flex items-center justify-between rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-stone-300 transition hover:border-amber-400/40 hover:text-amber-200">
             <span>{{ notification.get_event_type_display }}</span>
-            <span class="text-xs text-stone-500">{{ notification.created_at|date:"d.m. H:i" }}</span>
-          </p>
+            <span class="text-xs text-stone-500">{{ notification.created_at|date:"d.m. H:i" }} · Ansehen →</span>
+          </a>
         {% empty %}
           <p class="text-sm text-stone-500">Noch keine Zustellungen.</p>
         {% endfor %}

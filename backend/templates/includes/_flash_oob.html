@@ -1,0 +1,7 @@
+<div id="flash-messages" hx-swap-oob="innerHTML" class="space-y-2" aria-live="polite">
+  {% for message in messages %}
+    <div class="mt-2 app-card-soft border px-4 py-3 text-sm {% if message.tags == 'error' %}border-red-800 bg-red-950/60 text-red-200{% elif message.tags == 'success' %}border-emerald-800 bg-emerald-950/60 text-emerald-200{% else %}border-stone-700 bg-stone-900 text-stone-200{% endif %}">
+      {{ message }}
+    </div>
+  {% endfor %}
+</div>

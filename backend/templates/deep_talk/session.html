@@ -4,52 +4,13 @@
 
 {% block content %}
   <section class="space-y-8">
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <p class="text-sm uppercase tracking-[0.3em] text-amber-500">{{ clubroom.name }}</p>
-        <h1 class="mt-2 text-2xl font-semibold">{{ session.get_mode_display }}</h1>
-        <p class="mt-1 text-sm text-stone-400">
-          Gestartet von {{ session.started_by.username }} am {{ session.started_at|date:"d.m.Y H:i" }}.
-          {% if not session.is_active %}Beendet am {{ session.ended_at|date:"d.m.Y H:i" }}.{% endif %}
-        </p>
-      </div>
-      <a href="{% url 'deep_talk:index' %}" class="text-sm text-stone-400 underline decoration-stone-600 underline-offset-4 hover:text-amber-400">Zurück</a>
-    </div>
-
-    {% if session.is_paused %}
-      <div class="rounded-lg border border-amber-800 bg-amber-950/30 p-5">
-        <p class="text-sm text-amber-200">Time-out aktiv seit {{ session.timeout_at|date:"d.m.Y H:i" }}. Keine Begründung nötig.</p>
-        {% if session.is_active %}
-          <form method="post" action="{% url 'deep_talk:resume' session.pk %}" class="mt-3">
-            {% csrf_token %}
-            <button type="submit" class="rounded-md border border-amber-700 px-4 py-2 text-sm text-amber-200 hover:border-amber-500">Weiter im Gespräch</button>
-          </form>
-        {% endif %}
-      </div>
+    {% if live_updates_enabled %}
+      <div id="live-talk-state" data-live hidden hx-get="{% url 'deep_talk:state_live' session.pk %}?v={{ state_live_version }}" hx-trigger="every {{ live_poll_fast_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"></div>
+      <div id="live-talk-content" data-live hidden hx-get="{% url 'deep_talk:content_live' session.pk %}?v={{ content_live_version }}" hx-trigger="every {{ live_poll_fast_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"></div>
     {% endif %}
 
-    <div class="space-y-3">
-      <h2 class="text-xs uppercase tracking-widest text-stone-500">
-        {% if session.mode == "repair" %}Versöhnungskarten{% else %}Leitfragen{% endif %}
-      </h2>
-      <div class="divide-y divide-stone-800 app-card-soft">
-        {% for prompt in prompts %}
-          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-            <p class="max-w-xl text-sm {% if prompt.answered %}text-stone-500 line-through{% else %}text-stone-200{% endif %}">{{ prompt.text }}</p>
-            {% if is_active %}
-              <form method="post" action="{% url 'deep_talk:toggle_prompt' session.pk prompt.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-300 hover:border-amber-500 hover:text-amber-400">
-                  {% if prompt.answered %}Wieder öffnen{% else %}Erledigt{% endif %}
-                </button>
-              </form>
-            {% else %}
-              <span class="text-xs text-stone-500">{% if prompt.answered %}erledigt{% else %}offen{% endif %}</span>
-            {% endif %}
-          </div>
-        {% endfor %}
-      </div>
-    </div>
+    {% include "deep_talk/_session_status.html" %}
+    {% include "deep_talk/_prompts.html" %}
 
     <div class="space-y-3">
       <div class="flex flex-wrap items-end justify-between gap-2">
@@ -59,60 +20,11 @@
         </div>
       </div>
       <div class="app-card-soft p-4 sm:p-5">
-        {% if can_write_notes %}
-          <form method="post" action="{% url 'deep_talk:note_add' session.pk %}" class="space-y-2">
-            {% csrf_token %}
-            <textarea name="text" rows="2" maxlength="500" placeholder="Stichwort oder Satz, der bleiben soll …" class="w-full rounded-xl border border-white/10 bg-stone-950/50 px-3 py-2 text-sm text-stone-100 placeholder:text-stone-600 focus:border-amber-400/50 focus:outline-none"></textarea>
-            <button type="submit" class="rounded-md bg-amber-500 px-3 py-1.5 text-xs font-medium text-stone-950 hover:bg-amber-400">Notiz speichern</button>
-          </form>
-        {% else %}
-          <p class="text-xs text-stone-500">{% if session.is_active %}In der Pause sind Notizen gesperrt.{% else %}Die Sitzung ist beendet; das Protokoll ist schreibgeschützt.{% endif %}</p>
-        {% endif %}
-
+        {% include "deep_talk/_note_composer.html" %}
         <div class="mt-4 space-y-2">
-          {% for note in notes %}
-            <article class="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
-              <div class="flex items-start justify-between gap-2">
-                <p class="whitespace-pre-line text-sm text-stone-200">{{ note.text }}</p>
-                {% if can_write_notes and note.author_id == user.id %}
-                  <form method="post" action="{% url 'deep_talk:note_delete' session.pk note.pk %}">
-                    {% csrf_token %}
-                    <button type="submit" class="text-[0.65rem] text-stone-500 hover:text-rose-300">Löschen</button>
-                  </form>
-                {% endif %}
-              </div>
-              <p class="mt-1 text-[0.65rem] text-stone-600">{{ note.author.display_label }} · {{ note.created_at|date:"H:i" }}</p>
-              {% if can_write_notes and note.author_id == user.id %}
-                <details class="mt-1">
-                  <summary class="cursor-pointer text-[0.65rem] text-amber-300/80">Bearbeiten</summary>
-                  <form method="post" action="{% url 'deep_talk:note_update' session.pk note.pk %}" class="mt-2 space-y-1.5">
-                    {% csrf_token %}
-                    <textarea name="text" rows="2" maxlength="500" class="w-full rounded-lg border border-white/10 bg-stone-950/50 px-2.5 py-1.5 text-xs text-stone-100 focus:border-amber-400/50 focus:outline-none">{{ note.text }}</textarea>
-                    <button type="submit" class="rounded-md border border-white/15 px-2.5 py-1 text-[0.65rem] text-stone-300 hover:border-amber-400/40">Aktualisieren</button>
-                  </form>
-                </details>
-              {% endif %}
-            </article>
-          {% empty %}
-            <p class="text-xs text-stone-500">Noch keine Notizen.</p>
-          {% endfor %}
+          <div id="talk-notes-list">{% include "deep_talk/_notes_list.html" %}</div>
         </div>
       </div>
     </div>
-
-    {% if is_active %}
-      <div class="flex flex-wrap gap-3">
-        {% if not session.is_paused %}
-          <form method="post" action="{% url 'deep_talk:timeout' session.pk %}">
-            {% csrf_token %}
-            <button type="submit" class="rounded-md border border-stone-700 px-4 py-2 text-sm text-stone-300 hover:border-amber-500 hover:text-amber-400">Time-out</button>
-          </form>
-        {% endif %}
-        <form method="post" action="{% url 'deep_talk:end' session.pk %}">
-          {% csrf_token %}
-          <button type="submit" class="rounded-md border border-stone-700 px-4 py-2 text-sm text-stone-300 hover:border-red-700 hover:text-red-300">Sitzung beenden</button>
-        </form>
-      </div>
-    {% endif %}
   </section>
 {% endblock %}

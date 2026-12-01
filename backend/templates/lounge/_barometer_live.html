@@ -1,0 +1,3 @@
+<div id="live-barometer" data-live {% if live_updates_enabled %}hx-get="{% url 'lounge:barometer_live' %}?v={{ live_version }}" hx-trigger="every {{ live_poll_default_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"{% endif %} aria-live="polite">
+  {% include "lounge/_barometer.html" %}
+</div>
