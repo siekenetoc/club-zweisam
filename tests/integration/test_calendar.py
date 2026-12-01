@@ -52,6 +52,7 @@ def test_calendar_ics_feed_and_token_revocation(client):
         all_day=False,
     )
     token, raw = CalendarFeedToken.issue(clubroom=clubroom, user=owner)
+    assert token.token_secret == raw
     response = client.get(reverse("calendar:feed", kwargs={"token": raw}))
     assert response.status_code == 200
     assert response["Content-Type"].startswith("text/calendar")
@@ -62,11 +63,11 @@ def test_calendar_ics_feed_and_token_revocation(client):
 
 
 def test_calendar_feed_link_persists_after_navigation(client):
-    _, owner, _ = make_room()
+    clubroom, owner, _ = make_room()
     client.force_login(owner)
     response = client.post(reverse("calendar:regenerate_feed"), {"include_details": "on"})
     assert response.status_code == 302
-    raw = client.session["calendar_feed_raw"]
+    raw = CalendarFeedToken.objects.get(clubroom=clubroom, user=owner).token_secret
     feed_path = reverse("calendar:feed", kwargs={"token": raw})
 
     response = client.get(reverse("calendar:index"))
@@ -78,6 +79,31 @@ def test_calendar_feed_link_persists_after_navigation(client):
 
     response = client.get(reverse("calendar:index"), {"ansicht": "woche"})
     assert feed_path in response.content.decode()
+
+    client.logout()
+    client.force_login(owner)
+    response = client.get(reverse("calendar:index"))
+    assert feed_path in response.content.decode()
+
+
+def test_calendar_backfills_persistent_secret_from_session(client):
+    clubroom, owner, _ = make_room()
+    raw = "legacy-feed-token"
+    token = CalendarFeedToken.objects.create(
+        clubroom=clubroom,
+        user=owner,
+        token_hash=CalendarFeedToken.hash(raw),
+    )
+    client.force_login(owner)
+    session = client.session
+    session["calendar_feed_raw"] = raw
+    session.save()
+
+    response = client.get(reverse("calendar:index"))
+    assert response.status_code == 200
+    token.refresh_from_db()
+    assert token.token_secret == raw
+    assert reverse("calendar:feed", kwargs={"token": raw}) in response.content.decode()
 
 
 def test_calendar_views_and_date_prefill(client):

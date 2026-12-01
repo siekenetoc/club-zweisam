@@ -103,7 +103,7 @@
             <h2 class="text-xs uppercase tracking-widest text-stone-500">Kalender-Abo</h2>
             {% if feed_token %}<span class="chip border-emerald-400/20 bg-emerald-400/[0.06] text-emerald-200">aktiv</span>{% endif %}
           </div>
-          <p class="mt-2 max-w-2xl text-xs leading-relaxed text-stone-500">Für Thunderbird, Apple Kalender, Google Kalender und andere Apps. Der Link enthält deinen persönlichen Zugang – bitte nicht öffentlich teilen.</p>
+          <p class="mt-2 max-w-2xl text-xs leading-relaxed text-stone-500">Für Thunderbird, Apple Kalender, Google Kalender und andere Apps. Der Link bleibt gespeichert, bis du ihn erneuerst. Er enthält deinen persönlichen Zugang – bitte nicht öffentlich teilen.</p>
           {% if feed_raw %}
             {% url 'calendar:feed' token=feed_raw as feed_path %}
             <div class="mt-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] p-3">
@@ -112,7 +112,7 @@
               <a href="webcal://{{ request.get_host }}{{ feed_path }}" class="mt-2 inline-flex text-[0.68rem] text-stone-400 underline decoration-white/20 underline-offset-4 hover:text-amber-200">Als webcal öffnen</a>
             </div>
           {% elif feed_token %}
-            <p class="mt-3 text-xs leading-relaxed text-stone-500">Der Link wird nur in der Sitzung angezeigt, in der er erzeugt wurde. Erneuere ihn, wenn du ihn auf einem anderen Gerät brauchst.</p>
+            <p class="mt-3 text-xs leading-relaxed text-stone-500">Dieser Link wurde vor der Umstellung erzeugt und kann nicht rekonstruiert werden. Erneuere ihn einmal, wenn du ihn wieder sehen möchtest.</p>
           {% else %}
             <p class="mt-3 text-xs leading-relaxed text-stone-500">Noch kein Abo-Link. Erzeuge einen Link, um deinen Kalender in einer anderen App zu abonnieren.</p>
           {% endif %}

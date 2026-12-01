@@ -162,11 +162,19 @@ def index(request):
     prev_year_date = date(year - 1, month, 1)
     next_year_date = date(year + 1, month, 1)
     month_choices = [(number, date_format(date(2000, number, 1), "F")) for number in range(1, 13)]
-    token = CalendarFeedToken.objects.filter(clubroom=clubroom, user=request.user).first()
-    feed_raw = request.session.get("calendar_feed_raw", "")
-    if feed_raw and (token is None or CalendarFeedToken.hash(feed_raw) != token.token_hash):
+    token = CalendarFeedToken.objects.filter(
+        clubroom=clubroom, user=request.user, revoked_at__isnull=True
+    ).first()
+    session_raw = request.session.get("calendar_feed_raw", "")
+    if session_raw and (token is None or CalendarFeedToken.hash(session_raw) != token.token_hash):
         request.session.pop("calendar_feed_raw", None)
-        feed_raw = ""
+        session_raw = ""
+    feed_raw = ""
+    if token is not None:
+        feed_raw = token.token_secret or session_raw
+        if feed_raw and not token.token_secret:
+            token.token_secret = feed_raw
+            token.save(update_fields=["token_secret", "updated_at"])
     return render(
         request,
         "calendar/index.html",
@@ -225,12 +233,11 @@ def toggle_task(request, pk):
 def regenerate_feed(request):
     membership = _owner(request)
     include_details = request.POST.get("include_details") == "on"
-    token, raw = CalendarFeedToken.issue(
+    CalendarFeedToken.issue(
         clubroom=membership.clubroom,
         user=request.user,
         include_details=include_details,
     )
-    request.session["calendar_feed_raw"] = raw
     messages.success(request, "Neuer Kalender-Abo-Link erzeugt.")
     return redirect("calendar:index")
 

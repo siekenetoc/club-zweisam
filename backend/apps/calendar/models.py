@@ -66,6 +66,7 @@ class CalendarFeedToken(TimestampedModel):
         related_name="calendar_feed_tokens",
     )
     token_hash = models.CharField(max_length=64, unique=True)
+    token_secret = EncryptedTextField(blank=True)
     include_details = models.BooleanField(default=False)
     revoked_at = models.DateTimeField(null=True, blank=True)
 
@@ -84,6 +85,7 @@ class CalendarFeedToken(TimestampedModel):
             user=user,
             defaults={
                 "token_hash": hashlib.sha256(raw.encode()).hexdigest(),
+                "token_secret": raw,
                 "include_details": include_details,
                 "revoked_at": None,
             },
