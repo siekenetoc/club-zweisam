@@ -12,8 +12,8 @@ class DeckAdmin(admin.ModelAdmin):
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ("deck", "order", "short_text", "answer_type")
-    list_filter = ("deck", "answer_type")
+    list_display = ("deck", "order", "short_text", "answer_type", "is_active")
+    list_filter = ("deck", "answer_type", "is_active")
     search_fields = ("text",)
     ordering = ("deck__code", "order")
 

@@ -103,6 +103,8 @@ def daily_run_count(clubroom: Clubroom) -> int:
 
 def start_challenge(*, clubroom: Clubroom, challenge: Challenge, user) -> ChallengeRun:
     _require_owner(clubroom, user)
+    if not challenge.is_active:
+        raise ValidationError("Diese Challenge ist nicht mehr aktiv.")
     if challenge.requires_opt_in and not both_owners_opted_in_stage3(clubroom):
         raise ValidationError("Stufe 3 erfordert das Opt-in beider Hauptmitglieder.")
     daily_limit = getattr(settings, "PLAYBOOK_DAILY_LIMIT", 3)
@@ -124,6 +126,14 @@ def start_challenge(*, clubroom: Clubroom, challenge: Challenge, user) -> Challe
             started_by=user,
             user_a_id=user_a_id,
             user_b_id=user_b_id,
+        )
+        from apps.content_studio.services.rotation import record_usage
+
+        record_usage(
+            clubroom=clubroom,
+            content_type="playbook.challenge",
+            objects=[challenge],
+            context="playbook.start",
         )
         _audit(
             "playbook.run.start",

@@ -69,6 +69,25 @@ PROMPTS_BY_MODE = {
     MODE_CRISIS: (),
 }
 
+PROMPT_MODE_CHOICES = (
+    (MODE_TALK, MODE_LABELS[MODE_TALK]),
+    (MODE_REPAIR, MODE_LABELS[MODE_REPAIR]),
+)
+
+
+class DeepTalkPrompt(TimestampedModel):
+    mode = models.CharField(max_length=16, choices=PROMPT_MODE_CHOICES)
+    text = models.CharField(max_length=200)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["mode", "id"]
+        verbose_name = "Deep-Talk-Leitfrage"
+        verbose_name_plural = "Deep-Talk-Leitfragen"
+
+    def __str__(self) -> str:
+        return self.text
+
 
 class TalkSession(TimestampedModel):
     clubroom = models.ForeignKey(Clubroom, on_delete=models.CASCADE, related_name="talk_sessions")

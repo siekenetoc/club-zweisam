@@ -20,8 +20,37 @@ QUESTIONS = (
 )
 
 
-def question_for(day) -> str:
+def question_for(day, clubroom=None) -> str:
+    if clubroom is not None and getattr(settings, "CONTENT_ROTATION_ENABLED", True):
+        from apps.content_studio.services.rotation import pick_for_clubroom
+
+        picked = pick_for_clubroom(
+            clubroom,
+            "moments.daily_question",
+            limit=1,
+            period_key=day.isoformat(),
+            seed=day.isoformat(),
+            context="moments.daily",
+        )
+        if picked:
+            return picked[0].text
+    persisted = list(DailyQuestion.objects.filter(is_active=True))
+    if persisted:
+        return persisted[day.toordinal() % len(persisted)].text
     return QUESTIONS[day.toordinal() % len(QUESTIONS)]
+
+
+class DailyQuestion(TimestampedModel):
+    text = models.CharField(max_length=200)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "Tagesfrage"
+        verbose_name_plural = "Tagesfragen"
+
+    def __str__(self) -> str:
+        return self.text
 
 
 class DailyAnswer(TimestampedModel):
@@ -56,7 +85,20 @@ class SyncPrompt(TimestampedModel):
         return self.text
 
 
-def sync_prompt_for(day):
+def sync_prompt_for(day, clubroom=None):
+    if clubroom is not None and getattr(settings, "CONTENT_ROTATION_ENABLED", True):
+        from apps.content_studio.services.rotation import pick_for_clubroom
+
+        picked = pick_for_clubroom(
+            clubroom,
+            "moments.sync_prompt",
+            limit=1,
+            period_key=day.isoformat(),
+            seed=day.isoformat(),
+            context="moments.sync",
+        )
+        if picked:
+            return picked[0]
     prompts = list(SyncPrompt.objects.filter(is_active=True))
     return prompts[day.toordinal() % len(prompts)] if prompts else None
 

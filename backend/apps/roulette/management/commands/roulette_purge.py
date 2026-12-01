@@ -12,6 +12,7 @@ class Command(BaseCommand):
             self.style.SUCCESS(
                 "Bereinigt: "
                 f"{result['cleared_answers']} Antworten, "
-                f"{result['deleted_non_matches']} Nicht-Matches."
+                f"{result['deleted_non_matches']} Nicht-Matches, "
+                f"{result['expired_deals']} abgelaufene Deals."
             )
         )

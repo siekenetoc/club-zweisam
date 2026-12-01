@@ -41,6 +41,26 @@ PRESENCE_TOUCH_SECONDS = 30
 WAITING_SESSION_MAX_AGE = timedelta(hours=24)
 
 
+def _prompt_texts_for_session(*, clubroom, mode, session_id) -> list[str]:
+    from django.conf import settings
+
+    if not getattr(settings, "CONTENT_ROTATION_ENABLED", True):
+        return list(PROMPTS_BY_MODE.get(mode, ()))
+    from apps.content_studio.services.rotation import pick_for_clubroom
+
+    picked = pick_for_clubroom(
+        clubroom,
+        "deep_talk.prompt",
+        limit=6,
+        filters={"mode": mode},
+        seed=str(session_id),
+        context="deep_talk.start",
+    )
+    if picked:
+        return [prompt.text for prompt in picked]
+    return list(PROMPTS_BY_MODE.get(mode, ()))
+
+
 def _membership(clubroom, user, module: str = "deep_talk") -> Membership:
     membership = (
         Membership.objects.filter(clubroom=clubroom, user=user, revoked_at__isnull=True)
@@ -531,7 +551,11 @@ def open_invitation(*, invitation: TalkInvitation, user) -> TalkSession:
             TalkPrompt.objects.bulk_create(
                 [
                     TalkPrompt(session=session, text=text)
-                    for text in PROMPTS_BY_MODE[invitation.mode]
+                    for text in _prompt_texts_for_session(
+                        clubroom=session.clubroom,
+                        mode=invitation.mode,
+                        session_id=session.pk,
+                    )
                 ]
             )
             created = True
@@ -603,7 +627,14 @@ def start_spontaneous(
             return session
         session = TalkSession.objects.create(clubroom=clubroom, mode=mode, started_by=user)
         TalkPrompt.objects.bulk_create(
-            [TalkPrompt(session=session, text=text) for text in PROMPTS_BY_MODE[mode]]
+            [
+                TalkPrompt(session=session, text=text)
+                for text in _prompt_texts_for_session(
+                    clubroom=clubroom,
+                    mode=mode,
+                    session_id=session.pk,
+                )
+            ]
         )
         _ensure_participants(session, opener=user, accompanist_ids=accompanist_ids)
         _announce_feed_chat(

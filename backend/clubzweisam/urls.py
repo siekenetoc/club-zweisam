@@ -49,6 +49,7 @@ urlpatterns = [
     path("vorschlaege/", include("apps.proposals.urls")),
     path("zeitkapseln/", include("apps.capsules.urls")),
     path("datenight/", include("apps.calendar.datenight_urls")),
+    path("management/content-studio/", include("apps.content_studio.urls")),
     path("management/", include("apps.admin_panel.urls")),
     path("seite/", include("apps.pages.urls")),
     path("suche/", app_search, name="search"),

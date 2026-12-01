@@ -13,6 +13,8 @@
     </div>
   {% elif state.own and state.own.is_boundary %}
     <p class="mt-4 rounded-xl border border-stone-700 bg-stone-950/60 px-3 py-2 text-sm text-stone-300">Grenze gesetzt. Diese Antwort wird nicht aufgelöst.</p>
+  {% elif state.own and state.own_deleted %}
+    <p class="mt-4 text-sm text-stone-300">Deine Antwort wurde nach dem Rundenende gelöscht.</p>
   {% elif state.own and state.blind_guess %}
     <p class="mt-4 text-sm text-stone-300">Deine Antwort: {{ state.own_label|default:"–" }}</p>
     <p class="mt-1 text-xs text-stone-500">Dein Tipp ist gespeichert. Warte auf Antwort und Tipp deines Gegenübers.</p>

@@ -55,7 +55,7 @@ cd /docker/club-zweisam
 GIT_COMMIT=$(git rev-parse --short HEAD) docker compose -f docker-compose.yml up -d --build caddy web db redis
 ```
 
-Der Footer zeigt `v0.2.0 · <Commit> · dev|prod`. Die Semver steht in
+Der Footer zeigt `v0.2.1 · <Commit> · dev|prod`. Die Semver steht in
 `backend/VERSION` (Release: gemeinsam mit `frontend/package.json` erhöhen).
 Dev liest den Commit über den read-only `.git`-Mount aus
 `docker-compose.override.yml`; Prod über den Build-Arg `GIT_COMMIT`. Fehlt der

@@ -101,6 +101,7 @@ class Reward(TimestampedModel):
     description = models.TextField(blank=True)
     cost = models.PositiveIntegerField(default=1)
     consent_stage = models.PositiveSmallIntegerField(default=1)
+    is_active = models.BooleanField(default=True)
 
     class Meta:
         verbose_name = "Belohnung"

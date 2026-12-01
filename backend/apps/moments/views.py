@@ -39,7 +39,7 @@ def index(request):
     membership = _owner(request)
     clubroom = membership.clubroom
     day = timezone.localdate()
-    question = question_for(day)
+    question = question_for(day, clubroom)
     answers = list(DailyAnswer.objects.filter(clubroom=clubroom, date=day).select_related("user"))
     own = next((answer for answer in answers if answer.user_id == request.user.id), None)
     partner = next((answer for answer in answers if answer.user_id != request.user.id), None)
@@ -57,7 +57,7 @@ def index(request):
         created_at__day=day.day,
         created_at__year__lt=day.year,
     )[:4]
-    sync_prompt = sync_prompt_for(day)
+    sync_prompt = sync_prompt_for(day, clubroom)
     choices = list(DailyChoice.objects.filter(clubroom=clubroom, date=day).select_related("user"))
     own_choice = next((choice for choice in choices if choice.user_id == request.user.id), None)
     partner_choice = next((choice for choice in choices if choice.user_id != request.user.id), None)

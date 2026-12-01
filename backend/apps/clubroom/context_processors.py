@@ -1,6 +1,7 @@
 from apps.clubroom.permissions import GUEST, OWNER
 from apps.clubroom.services import active_membership_for
 from apps.core.permissions import is_platform_admin
+from apps.core.presence import partner_presence_for
 from apps.crisis.services import active_crisis_session
 from apps.messaging.models import Message
 
@@ -13,6 +14,7 @@ def navigation(request):
             "nav_date_night_available": False,
             "nav_preferences_available": False,
             "nav_crisis_session": None,
+            "partner_presence": None,
         }
     if request.user.is_staff:
         return {
@@ -22,6 +24,7 @@ def navigation(request):
             "nav_date_night_available": False,
             "nav_preferences_available": False,
             "nav_crisis_session": None,
+            "partner_presence": None,
         }
     membership = active_membership_for(request.user)
     unread_messages = 0
@@ -58,4 +61,5 @@ def navigation(request):
             and membership.has_module_access("preferences")
         ),
         "nav_crisis_session": crisis_session,
+        "partner_presence": partner_presence_for(membership, request.user),
     }

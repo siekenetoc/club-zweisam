@@ -118,6 +118,7 @@ INSTALLED_APPS = [
     "apps.preferences",
     "apps.proposals",
     "apps.capsules",
+    "apps.content_studio",
     "rest_framework",
     "rest_framework.authtoken",
     "apps.api",
@@ -133,6 +134,7 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "apps.core.middleware.AdminAppAccessMiddleware",
+    "apps.core.middleware.RelationshipPresenceMiddleware",
     "apps.core.middleware.RobotsHeaderMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -224,6 +226,19 @@ BING_SITE_VERIFICATION = env("BING_SITE_VERIFICATION", "")
 POINTS_DAILY_CAP = int(env("POINTS_DAILY_CAP", "10"))
 POINTS_CHALLENGE_DAILY_CAP = int(env("POINTS_CHALLENGE_DAILY_CAP", "3"))
 WISH_RETENTION_DAYS = int(env("WISH_RETENTION_DAYS", "90"))
+
+CONTENT_STUDIO_ENABLED = env_bool("CONTENT_STUDIO_ENABLED", False)
+AI_PROVIDER = (env("AI_PROVIDER", "null") or "null").strip().lower()
+AI_BASE_URL = env("AI_BASE_URL", "https://api.openai.com/v1")
+AI_API_KEY = env("AI_API_KEY", "")
+AI_MODEL = env("AI_MODEL", "")
+AI_TIMEOUT_SECONDS = int(env("AI_TIMEOUT_SECONDS", "30"))
+CONTENT_ROTATION_ENABLED = env_bool("CONTENT_ROTATION_ENABLED", True)
+CONTENT_ROTATION_COOLDOWN_DAYS = int(env("CONTENT_ROTATION_COOLDOWN_DAYS", "90"))
+ROULETTE_QUESTIONS_PER_ROUND = int(env("ROULETTE_QUESTIONS_PER_ROUND", "8"))
+
+RELATIONSHIP_PRESENCE_TTL_SECONDS = int(env("RELATIONSHIP_PRESENCE_TTL_SECONDS", "180"))
+RELATIONSHIP_PRESENCE_WRITE_SECONDS = int(env("RELATIONSHIP_PRESENCE_WRITE_SECONDS", "60"))
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

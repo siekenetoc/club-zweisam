@@ -161,15 +161,26 @@ def guest_ledgers(clubroom):
 
 def request_redemption(*, clubroom, user, reward: Reward) -> Redemption:
     _require_owner(clubroom, user)
+    if not reward.is_active:
+        raise ValidationError("Diese Belohnung ist nicht mehr aktiv.")
     ledger = get_or_create_ledger(clubroom, user)
     if ledger.balance < reward.cost:
         raise ValidationError("Nicht genügend Punkte für diese Belohnung.")
-    return Redemption.objects.create(
+    redemption = Redemption.objects.create(
         clubroom=clubroom,
         reward=reward,
         requested_by=user,
         status=REDEMPTION_REQUESTED,
     )
+    from apps.content_studio.services.rotation import record_usage
+
+    record_usage(
+        clubroom=clubroom,
+        content_type="points.reward",
+        objects=[reward],
+        context="points.redeem",
+    )
+    return redemption
 
 
 def accept_redemption(*, redemption: Redemption, user) -> Redemption:

@@ -18,26 +18,34 @@
       {% endif %}
     </div>
 
-    {% if round.is_active and live_updates_enabled %}
-      {% include "roulette/_round_live.html" %}
-    {% endif %}
+    {% if round.is_active %}
+      {% if live_updates_enabled %}
+        {% include "roulette/_round_live_trigger.html" %}
+      {% endif %}
 
-    {% include "roulette/_deal_region.html" %}
+      {% include "roulette/_deal_region.html" %}
 
-    {% if pending_release_count and round.is_active %}
-      <div id="pending-release" class="rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-4 text-sm text-amber-100">
-        {{ pending_release_count }} Match{{ pending_release_count|pluralize:"es" }} wartet auf beidseitige Freigabe. Erst danach erscheint der Inhalt unter <strong>Gemeinsamkeiten</strong>. Beende die Runde erst, wenn ihr freigegeben habt.
+      {% if pending_release_count %}
+        <div id="pending-release" class="rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-4 text-sm text-amber-100">
+          {{ pending_release_count }} Match{{ pending_release_count|pluralize:"es" }} wartet auf beidseitige Freigabe. Erst danach erscheint der Inhalt unter <strong>Gemeinsamkeiten</strong>. Beende die Runde erst, wenn ihr freigegeben habt.
+        </div>
+      {% endif %}
+
+      <div class="space-y-4">
+        {% for state in states %}
+          {% if round.mode == "blind" %}
+            {% include "roulette/_blind_question_card.html" %}
+          {% else %}
+            {% include "roulette/_question_card.html" %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="app-card-soft p-5">
+        <p class="text-sm text-stone-200">Diese Runde ist beendet.</p>
+        <p class="mt-2 text-sm text-stone-400">Nicht freigegebene Antworten wurden gelöscht. Die Fragen werden in späteren Runden erneut ausgespielt.</p>
+        <p class="mt-2 text-sm text-stone-400">Freigegebene Inhalte findest du unter <a href="{% url 'vitrine:index' %}" class="text-amber-300 underline decoration-amber-700 underline-offset-4 hover:text-amber-200">Gemeinsamkeiten</a>.</p>
       </div>
     {% endif %}
-
-    <div class="space-y-4">
-      {% for state in states %}
-        {% if round.mode == "blind" %}
-          {% include "roulette/_blind_question_card.html" %}
-        {% else %}
-          {% include "roulette/_question_card.html" %}
-        {% endif %}
-      {% endfor %}
-    </div>
   </section>
 {% endblock %}

@@ -34,6 +34,7 @@ class Challenge(TimestampedModel):
     intensity = models.PositiveSmallIntegerField(choices=CONSENT_STAGE_CHOICES, default=1)
     consent_stage = models.PositiveSmallIntegerField(choices=CONSENT_STAGE_CHOICES, default=1)
     points = models.PositiveSmallIntegerField(default=1)
+    is_active = models.BooleanField(default=True)
 
     class Meta:
         verbose_name = "Challenge"

@@ -149,3 +149,22 @@ Pitch-Kategorien und Countdown, Séparée-Dealmaking.
 - Konditionale Kapseln mit Datum/Bedingung, Empfänger-Opt-in, manuellem Override,
   Check-in-/Konflikt-Hooks und ohne Verfasser-Leak.
 - DSGVO, Audit, Feed-/Push-Regeln und Tests erweitert.
+
+## M11.3 – KI-Content-Studio
+**Status:** umgesetzt.
+- Neue App `apps.content_studio` mit `ContentBatch`, `ContentDraft` und
+  `ContentUsage`; Freigabe nur durch Superuser/`Plattform-Admin`.
+- KI-Vorschläge für Séparée-Fragen, Spielraum-Challenges, Belohnungen,
+  Tagesfragen, Gleichklang, Vorlieben und Deep-Talk-Leitfragen.
+- OpenAI-kompatibler Provider über `.env`; `NullProvider` als sicherer Default,
+  keine Clubraum-/Nutzerdaten an den Provider.
+- Content-Studio unter `/management/content-studio/` mit Erzeugen, Prüfen,
+  Bearbeiten, Einzel-/Bulk-Freigabe, Ablehnen und Deaktivieren.
+- Dedupe, Schema-Validierung, Stufe-3-Schutz und Audit für jede Publikation.
+- Clubraum-Rotation priorisiert ungesehene Inhalte; Séparée wählt pro Runde eine
+  feste Teilmenge (`ROULETTE_QUESTIONS_PER_ROUND`).
+- Neue Katalogmodelle/-felder: `RoundQuestion`, `DailyQuestion`,
+  `DeepTalkPrompt`, `is_active` für Fragen/Challenges/Rewards; bestehende Seeds
+  bleiben kompatibel.
+- Kuratiertes Paket `content_pack_v1.json` mit 20 neuen Einheiten je Content-Typ
+  (140 insgesamt), importierbar über `manage.py content_import`.

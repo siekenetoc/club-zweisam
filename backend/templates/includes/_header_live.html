@@ -2,6 +2,8 @@
 <span id="nav-unread-desktop" hx-swap-oob="outerHTML" class="ml-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white{% if not unread_count %} hidden{% endif %}">{{ unread_count }}</span>
 <span id="nav-unread-mobile" hx-swap-oob="outerHTML" class="rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white{% if not unread_count %} hidden{% endif %}">{{ unread_count }}</span>
 <span id="nav-unread-dock" hx-swap-oob="outerHTML" class="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.6rem] font-semibold text-white{% if not unread_count %} hidden{% endif %}">{{ unread_count }}</span>
+<span id="partner-presence-slot" hx-swap-oob="innerHTML">{% include "includes/_partner_presence.html" with presence_variant="desk" %}</span>
+<span id="partner-presence-slot-mobile" hx-swap-oob="innerHTML">{% include "includes/_partner_presence.html" with presence_variant="mobile" %}</span>
 <div id="crisis-banner-slot" hx-swap-oob="innerHTML">{% include "includes/_crisis_banner.html" %}</div>
 <span id="app-unread-count" hx-swap-oob="outerHTML" data-count="{{ unread_count }}" hidden></span>
 <div id="notice-toast" hx-swap-oob="innerHTML">

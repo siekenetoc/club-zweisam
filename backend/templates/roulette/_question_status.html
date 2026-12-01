@@ -16,7 +16,11 @@
   {% elif state.match %}
     <div class="mt-4 space-y-2">
       <p class="text-sm text-stone-300">Beide haben geantwortet. Die Freigabe steht aus.</p>
-      {% if state.own %}<p class="text-sm text-stone-400">Deine Antwort: {{ state.own_label|default:"Grenze gesetzt" }}</p>{% endif %}
+      {% if state.own %}
+        <p class="text-sm text-stone-400">
+          {% if state.own_deleted %}Deine Antwort wurde nach dem Rundenende gelöscht.{% else %}Deine Antwort: {{ state.own_label|default:"–" }}{% endif %}
+        </p>
+      {% endif %}
       {% if state.can_release %}
         <form method="post" action="{% url 'roulette:release' state.match.pk %}" hx-post="{% url 'roulette:release' state.match.pk %}" hx-target="#status-{{ state.question.pk }}" hx-swap="outerHTML" hx-indicator="#release-indicator-{{ state.question.pk }}" hx-disabled-elt="this">
           {% csrf_token %}
@@ -30,8 +34,10 @@
         <p class="text-xs text-stone-500">Runde beendet, ohne dass beide freigegeben haben. Inhalte bleiben verborgen.</p>
       {% endif %}
     </div>
+  {% elif state.own and state.own_deleted %}
+    <p class="mt-4 text-sm text-stone-300">Deine Antwort wurde nach dem Rundenende gelöscht.</p>
   {% elif state.own %}
-    <p class="mt-4 text-sm text-stone-300">{% if state.own.is_boundary %}Grenze gesetzt – der Inhalt wird nicht geteilt.{% else %}Deine Antwort: {{ state.own_label }}{% endif %}</p>
+    <p class="mt-4 text-sm text-stone-300">{% if state.own.is_boundary %}Grenze gesetzt – der Inhalt wird nicht geteilt.{% else %}Deine Antwort: {{ state.own_label|default:"–" }}{% endif %}</p>
     {% if round.is_active %}<p class="mt-1 text-xs text-stone-500">Warte auf die Antwort deines Gegenübers – oder ändere deine Antwort unten.</p>{% endif %}
   {% elif not round.is_active %}
     <p class="mt-4 text-sm text-stone-500">Keine Antwort gespeichert.</p>

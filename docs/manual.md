@@ -173,7 +173,30 @@ Kartenansicht, Menüs als aufklappbares mobiles Menü umgesetzt.
 - `PORTAL_BASE_URL` setzen, damit Push-Links auf die richtige Domain zeigen.
 - TLS: in Produktion ACME/Domain; in Dev Caddy-intern (siehe README).
 
-### 3.5 Push-Kanäle anlegen
+### 3.5 Content-Studio (KI-Vorschläge)
+
+Das Content-Studio unter `/management/content-studio/` ist nur für Superuser und
+Mitglieder der Gruppe **Plattform-Admin** erreichbar.
+
+1. In `.env` `CONTENT_STUDIO_ENABLED=1`, `AI_PROVIDER=openai_compatible`,
+   `AI_BASE_URL`, `AI_API_KEY` und `AI_MODEL` setzen.
+2. Im Studio Content-Typ, Anzahl und optional Kategorie/Deck/Modus wählen und
+   „Vorschläge erzeugen“.
+3. Jeden Vorschlag öffnen, Felder prüfen/bearbeiten und „Freigeben“ oder mit
+   Begründung „Ablehnen“. Erst die Freigabe schreibt in den Katalog.
+4. Stufe-3-Inhalte (Spielraum/Belohnungen) nur mit der Checkbox
+   „Stufe 3 ausdrücklich erlauben“ freigeben.
+5. Freigegebene Inhalte lassen sich im Detail deaktivieren; sie bleiben im Audit
+   nachvollziehbar.
+
+Es werden keine Clubraum-, Paar- oder Nutzerdaten an den Provider gesendet.
+Dedupe, Schema-Validierung und Audit laufen vor jeder Publikation. Für größere
+Läufe gibt es `python manage.py content_generate --type ... --count ...`.
+Kuratierte Pakete lassen sich mit
+`python manage.py content_import --approve --actor-username <admin>` importieren;
+das Standardpaket liegt unter `apps/content_studio/data/content_pack_v1.json`.
+
+### 3.6 Push-Kanäle anlegen
 
 Admin → „Benachrichtigungskanäle“ → „Hinzufügen“:
 
@@ -207,7 +230,7 @@ Test:
 docker compose exec web python manage.py push_test --channel <ID>
 ```
 
-### 3.5 Kanalkonfigurationen (JSON)
+### 3.7 Kanalkonfigurationen (JSON)
 
 **Telegram**
 
@@ -295,7 +318,10 @@ kein Passwort zurücksetzen – zuerst registrieren, nicht Passwort-Reset nutzen
 
 - **Lounge:** täglicher Check-in (Stimmung, Energie, Nähe), 3-Tage-Barometer.
 - **Séparée:** Karten beantworten; Antworten bleiben verborgen, bis beide
-  freigeben. Grenzen erscheinen nur als „Grenze respektiert“.
+  freigeben. Grenzen erscheinen nur als „Grenze respektiert“. Beendete Runden
+  zeigen keine Fragen/Antworten mehr; freigegebene Inhalte stehen unter
+  Gemeinsamkeiten. Deals verfallen nach 48 Stunden und werden beim nächsten
+  Öffnen bzw. durch `roulette_purge` geschlossen.
 - **Wünsche:** Wünsche stellen, annehmen, Alternative vorschlagen,
   verschieben, ablehnen, Grenze setzen. Keine Ketten-Wünsche.
 - **Spielraum:** Challenges in 8 Kategorien, Timer, Abbruch, Tages-Deckel.
@@ -309,6 +335,10 @@ kein Passwort zurücksetzen – zuerst registrieren, nicht Passwort-Reset nutzen
 - **Gemeinsamkeiten:** freigegebene Matches mit beiden Antworten.
 - **Zeitkapseln:** verschlüsselte Nachrichten, die bis zu einem Datum warten.
 - **Gleichklang:** tägliche Zwei-Tap-Frage mit Reveal.
+- **Präsenzpuls:** Ist der andere Haupt-User gerade in einem Beziehungsmodul
+  aktiv, erscheint oben ein zart gold/orange glühendes ClubZweisam-Zeichen mit Namen.
+  Es zeigt kein Modul und keine Inhalte; nach drei Minuten ohne Aktivität
+  verschwindet es, beim Abmelden sofort. Im Safe Mode bleibt es aus.
 
 ### 4.5 Regeln, die das System trägt
 

@@ -18,3 +18,21 @@
 
     reverse_proxy web:8000
 }
+
+# BEGIN OPENFIN HTTPS – managed by scripts/enable_https.sh
+# Managed by OpenFin – wird von scripts/enable_https.sh in die bestehende
+# Caddy-Instanz (lokal CA, root.crt bereits importiert) eingebunden.
+openfin.localhost, *.openfin.localhost {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        # Alpine.js/htmx benötigen unsafe-eval; Quill und Alpine nutzen Inline-Styles.
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    }
+
+    reverse_proxy openfin_web:8000
+}
+# END OPENFIN HTTPS

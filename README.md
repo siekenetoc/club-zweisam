@@ -4,7 +4,8 @@ Privater Kommunikations- und Spielraum für Paare. Kein Therapieersatz.
 Ein Stack, Caddy als Reverse Proxy, Django serverseitig mit Feldverschlüsselung
 für sensible Inhalte.
 
-**Status:** M0 bis M10 abgeschlossen – Freigabe durch den Nutzer ausstehend.
+**Status:** M0 bis M10 abgeschlossen – Freigabe durch den Nutzer ausstehend;
+KI-Content-Studio umgesetzt.
 
 ## Stack
 - Python 3.12, Django 5.2 LTS, Gunicorn
@@ -187,6 +188,20 @@ Umgesetzt in M10:
 - Lasttest-Skript und Security-Review (`docs/security-review.md`)
 - Betriebsdoku (`docs/operations.md`) mit Backup, Restore, Rotation und DSGVO
 
+## KI-Content-Studio
+- Plattformweite Inhalte für Séparée, Spielraum, Belohnungen, Momente, Gleichklang,
+  Vorlieben und Deep Talk lassen sich KI-gestützt vorschlagen.
+- Vorschläge landen als Draft im Content-Studio (`/management/content-studio/`) und
+  werden erst nach Prüfung und Freigabe durch Superuser bzw. `Plattform-Admin` aktiv.
+- OpenAI-kompatibler Provider über `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`,
+  `AI_MODEL`; ohne Konfiguration bleibt das Studio deaktiviert (`CONTENT_STUDIO_ENABLED=0`).
+- Es werden nur Modul-Metadaten, Stilregeln und bereits freigegebene Plattform-Beispiele
+  an den Provider gesendet, keine Clubraum-, Paar- oder Nutzerdaten.
+- Eine Clubraum-Historie (`ContentUsage`) priorisiert ungesehene Inhalte. Séparée wählt
+  pro Runde eine feste Teilmenge (`ROULETTE_QUESTIONS_PER_ROUND`, Default 8).
+- Management-Commands: `python manage.py content_generate --type roulette.question --count 8 --deck A`
+  und `python manage.py content_import --approve --actor-username <admin>` für kuratierte Pakete.
+
 ## Setup (Dev)
 ```bash
 cp .env.example .env
@@ -214,6 +229,7 @@ docker compose exec web python manage.py createsuperuser  # Verwaltung
 - Krisenmodus: <https://club-zweisam.localhost/krisenmodus/>
 - Punkte: <https://club-zweisam.localhost/punkte/>
 - Verwaltung: <https://club-zweisam.localhost/management/> (Staff) und <https://club-zweisam.localhost/admin/>
+- Content-Studio: <https://club-zweisam.localhost/management/content-studio/> (Plattform-Admin)
 - Seiten: <https://club-zweisam.localhost/seite/agb/>, `/impressum/`, `/datenschutz/`, `/partner/`, `/disclaimer/`
 - Mailhog (E-Mails): <https://mail.club-zweisam.localhost> (zusätzlich <http://localhost:8025>)
 - Admin: <https://localhost/admin/>
@@ -272,7 +288,7 @@ cd /docker/club-zweisam
 GIT_COMMIT=$(git rev-parse --short HEAD) docker compose -f docker-compose.yml up -d --build caddy web db redis
 ```
 
-Der Footer zeigt dezent `v0.2.0 · <Commit> · dev|prod`. Die Semver steht in
+Der Footer zeigt dezent `v0.2.1 · <Commit> · dev|prod`. Die Semver steht in
 `backend/VERSION` und wird bei Releases gemeinsam mit `frontend/package.json`
 erhöht. Lokal liest die Dev-Instanz den Commit über den read-only `.git`-Mount
 aus `docker-compose.override.yml`; in Produktion kommt er als Build-Arg
@@ -333,6 +349,11 @@ auf denselben Server und ein Zertifikat mit `www`-SAN.
 - Polling pausiert bei verborgenem Tab und aktivem Privacy Shield.
   Einstellbar über `LIVE_UPDATES_ENABLED`, `LIVE_POLL_DEFAULT_MS`,
   `LIVE_POLL_FAST_MS`, `LIVE_POLL_SLOW_MS`.
+- Präsenzpuls: Ist der andere Haupt-User gerade in einem Beziehungsmodul aktiv,
+  zeigt der Header ein zartes, gold/orange pulsierendes ClubZweisam-Zeichen mit Namen.
+  Gespeichert wird nur ein Zeitstempel, kein Modul und kein Inhalt; nach
+  `RELATIONSHIP_PRESENCE_TTL_SECONDS` (Default 180) verschwindet der Puls;
+  Abmelden löscht das Signal sofort. Safe Mode und Krisenmodus lösen ihn nicht aus.
 - In-Page-Bearbeitungen speichern per HTMX ohne Reload und ohne Scrollsprung;
   Flash-Meldungen werden per Out-of-Band-Swap aktualisiert. Normale
   Navigation/Neuanlage bleibt beim POST→Redirect.

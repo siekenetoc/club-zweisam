@@ -5,6 +5,7 @@ from django.views.decorators.cache import never_cache
 
 from apps.clubroom.services import active_membership_for
 from apps.core.live import fingerprint, live_response
+from apps.core.presence import partner_presence_for, presence_version
 from apps.deep_talk.models import MODE_CRISIS, TalkSession
 from apps.feed.models import EVENT_MESSAGE_CREATED, Notification
 from apps.feed.notices import link_for_event
@@ -37,11 +38,12 @@ def header_live(request):
         mode=MODE_CRISIS,
         ended_at__isnull=True,
     )
+    presence = partner_presence_for(membership, request.user)
     version = fingerprint(
         unread_messages,
         unseen_notifications,
         crisis_sessions,
-        extra=f"user:{request.user.pk}",
+        extra=f"user:{request.user.pk}:presence:{presence_version(presence)}",
     )
     notice = unseen_notifications.order_by("created_at", "id").first()
     if notice is not None and not notice.link_path:
@@ -54,6 +56,7 @@ def header_live(request):
             "unread_count": unread_messages.count(),
             "notice": notice,
             "nav_crisis_session": crisis_sessions.first(),
+            "partner_presence": presence,
         },
         version=version,
     )

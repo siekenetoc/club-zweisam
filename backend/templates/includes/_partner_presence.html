@@ -1,0 +1,26 @@
+{% if partner_presence.active %}
+  <a href="{% url 'clubroom:home' %}" class="partner-presence" aria-label="{{ partner_presence.name }} arbeitet gerade an eurer Beziehung" title="{{ partner_presence.name }} arbeitet gerade an eurer Beziehung">
+    <span class="partner-presence__mark" aria-hidden="true">
+      <svg class="h-8 w-8" viewBox="0 0 32 32" fill="none">
+        <defs>
+          <linearGradient id="cz-presence-{{ presence_variant|default:'main' }}-a" x1="5" y1="5" x2="25" y2="27" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#FFE7A8" />
+            <stop offset="0.55" stop-color="#F5B942" />
+            <stop offset="1" stop-color="#F08A7A" />
+          </linearGradient>
+          <linearGradient id="cz-presence-{{ presence_variant|default:'main' }}-b" x1="7" y1="26" x2="27" y2="6" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#FDE68A" />
+            <stop offset="1" stop-color="#F5B942" stop-opacity="0.25" />
+          </linearGradient>
+        </defs>
+        <circle cx="12.5" cy="16" r="7.5" stroke="url(#cz-presence-{{ presence_variant|default:'main' }}-a)" stroke-width="1.8" />
+        <circle cx="19.5" cy="16" r="7.5" stroke="url(#cz-presence-{{ presence_variant|default:'main' }}-b)" stroke-width="1.8" />
+        <path d="M16 9.6c1.2 1.9 1.8 4 1.8 6.4s-.6 4.5-1.8 6.4c-1.2-1.9-1.8-4-1.8-6.4s.6-4.5 1.8-6.4Z" fill="url(#cz-presence-{{ presence_variant|default:'main' }}-a)" fill-opacity="0.65" />
+      </svg>
+    </span>
+    <span class="partner-presence__text">
+      <span class="partner-presence__name">{{ partner_presence.name }}</span>
+      <span class="partner-presence__label">arbeitet an eurer Beziehung</span>
+    </span>
+  </a>
+{% endif %}

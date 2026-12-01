@@ -79,6 +79,21 @@ def _round_for_membership(pk: int, membership: Membership) -> Round:
     )
 
 
+def _round_questions(round_obj):
+    links = list(round_obj.question_links.select_related("question").order_by("order"))
+    if links:
+        return [link.question for link in links]
+    return list(round_obj.deck.questions.all())
+
+
+def _round_question_or_404(round_obj, question_id):
+    if round_obj.question_links.exists():
+        return get_object_or_404(
+            round_obj.question_links.select_related("question"), question_id=question_id
+        ).question
+    return get_object_or_404(round_obj.deck.questions.all(), pk=question_id)
+
+
 def index(request):
     membership = _membership_or_denied(request, "roulette")
     clubroom = membership.clubroom
@@ -201,7 +216,7 @@ def blind_opt_in(request):
 def guess(request, round_pk, question_id):
     membership = _membership_or_denied(request, "roulette")
     round_obj = _round_for_membership(round_pk, membership)
-    question = get_object_or_404(round_obj.deck.questions.all(), pk=question_id)
+    question = _round_question_or_404(round_obj, question_id)
     try:
         submit_guess(
             round_obj=round_obj,
@@ -225,7 +240,7 @@ def guess(request, round_pk, question_id):
 
 
 def _build_states(round_obj, user):
-    questions = list(round_obj.deck.questions.all())
+    questions = _round_questions(round_obj)
     own_answers = {answer.question_id: answer for answer in round_obj.answers.filter(user=user)}
     is_blind = round_obj.mode == MODE_BLIND
     blind_guesses = (
@@ -270,6 +285,7 @@ def _build_states(round_obj, user):
             "question": question,
             "own": own,
             "own_label": ANSWER_LABELS.get(own.answer) if own else None,
+            "own_deleted": bool(own and own.is_deleted),
             "match": match,
             "own_released": bool(match and match.released_by(user)),
             "own_locked": bool(own and answer_is_locked(own)),
@@ -468,7 +484,7 @@ def round_live(request, pk):
 def answer(request, round_pk, question_id):
     membership = _membership_or_denied(request, "roulette")
     round_obj = _round_for_membership(round_pk, membership)
-    question = get_object_or_404(round_obj.deck.questions.all(), pk=question_id)
+    question = _round_question_or_404(round_obj, question_id)
     form = AnswerForm(request.POST)
     htmx = is_htmx(request)
     if not form.is_valid():

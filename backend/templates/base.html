@@ -49,12 +49,18 @@
         </div>
       {% endif %}
       <header x-data="{ open: false, more: false }" class="sticky top-0 z-40 -mx-4 mb-6 border-b border-white/10 bg-stone-950/80 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
-        <div class="app-shell flex items-center justify-between gap-3">
-          <a href="{% url 'clubroom:home' %}" class="shrink-0 rounded-xl transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40">
-            {% include "components/logo.html" %}
-          </a>
+        <div class="app-shell grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+          <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+            <a href="{% url 'clubroom:home' %}" class="shrink-0 rounded-xl transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40">
+              {% include "components/logo.html" %}
+            </a>
+          </div>
 
-          <div class="flex items-center gap-1.5 sm:gap-2">
+          <div class="flex min-w-0 justify-center">
+            <span id="partner-presence-slot" class="hidden min-w-0 sm:inline-block" aria-live="polite">{% include "includes/_partner_presence.html" with presence_variant="desk" %}</span>
+          </div>
+
+          <div class="flex items-center justify-end gap-1.5 sm:gap-2">
             {% if user.is_authenticated %}
               <div x-data="appSearch('{% url 'search' %}')" class="relative">
                 <button type="button" x-ref="searchButton" @click="openSearch()" :aria-expanded="open ? 'true' : 'false'" aria-controls="app-search-dialog" aria-label="App durchsuchen" aria-keyshortcuts="Control+K Meta+K" title="Suchen (Strg/Cmd+K)" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent text-stone-400 transition hover:border-white/10 hover:bg-white/[0.05] hover:text-amber-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40">
@@ -116,6 +122,10 @@
               </button>
             {% endif %}
           </div>
+        </div>
+
+        <div class="app-shell mt-1 flex justify-center sm:hidden" aria-live="polite">
+          <span id="partner-presence-slot-mobile" class="min-w-0">{% include "includes/_partner_presence.html" with presence_variant="mobile" %}</span>
         </div>
 
         <nav class="app-shell relative mt-3 hidden items-center gap-1 border-t border-white/10 pt-3 lg:flex" aria-label="Hauptnavigation">

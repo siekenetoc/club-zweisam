@@ -39,7 +39,8 @@ text
 ### Django (web)
 - WSGI via Gunicorn.
 - Apps: `accounts`, `clubroom`, `roulette`, `vitrine`, `wishes`, `playbook`,
-  `feed`, `lounge`, `points`, `deep_talk`, `crisis`, `admin_panel`, `pages`, `core`.
+  `feed`, `lounge`, `points`, `deep_talk`, `crisis`, `admin_panel`, `pages`,
+  `content_studio`, `core`.
 - `core` enthält: Feldverschlüsselungs-Mixin, Audit-Base, Permissions, Crypto-Helper.
 
 ### PostgreSQL (db)
@@ -103,6 +104,31 @@ text
   ausgeschlossen; Deals enden nach 48 Stunden oder mit dem Rundenende.
 - Feed-, Push- und Audit-Metadaten enthalten nur Deal-/Runden-IDs und Status,
   niemals Inhalt, Frage oder Antwortwert.
+
+### 5b. Content-Studio und KI-Generierung
+- `apps.content_studio` erzeugt Vorschläge für Plattform-Kataloge, nie für
+  nutzergenerierte oder sensible Clubraum-Inhalte.
+- Der Provider ist OpenAI-kompatibel und über `.env` konfigurierbar; ohne
+  Konfiguration (`AI_PROVIDER=null`) werden keine externen Aufrufe gemacht.
+- An den Provider gehen nur Modul-Metadaten, Stilregeln und bereits freigegebene
+  Plattform-Beispiele. Clubraum-, Paar-, Wunsch-, Kapsel-, Check-in-, Nachrichten-
+  und Antwortdaten bleiben ausgeschlossen.
+- Vorschläge sind Drafts. Erst die Freigabe durch Superuser/`Plattform-Admin`
+  schreibt in das Zielmodell; Dedupe, Validierung und Audit laufen davor.
+- `ContentUsage` speichert pro Clubraum und Content-Typ nur Objekt-IDs,
+  Zeitstempel und optional einen Tages-Schlüssel. Damit rotieren ungesehene
+  Inhalte nach vorn, ohne Personendaten zu speichern.
+
+### 5c. Präsenzpuls
+- `User.relationship_active_at` wird von `RelationshipPresenceMiddleware` nur bei
+  aktiver Nutzung in Beziehungsmodulen gesetzt (kein Live-Polling, kein
+  Krisenmodus, keine Admin-/Account-Pfade).
+- Der Header liest das Signal über den bestehenden Header-Live-Poll und zeigt
+  ein kleines, gold/orange pulsierendes Club-Zweisam-Zeichen mit dem Namen des
+  anderen Haupt-Users. Es werden keine Modul- oder Inhaltsdaten übertragen.
+- Das Signal verfällt nach `RELATIONSHIP_PRESENCE_TTL_SECONDS` (Default 180 s).
+  Safe Mode blendet es aus; Schreibvorgänge sind auf
+  `RELATIONSHIP_PRESENCE_WRITE_SECONDS` (Default 60 s) gedrosselt.
 
 ### 6. Datenminimierung
 - Matches: Antworten bleiben bis zum Rundenende sichtbar, spätestens 30 Tage;

@@ -2,6 +2,11 @@ from django.contrib import messages
 from django.shortcuts import redirect
 
 from apps.core.permissions import is_platform_admin
+from apps.core.presence import (
+    PRESENCE_EXCLUDED_PATH_PARTS,
+    RELATIONSHIP_PATH_PREFIXES,
+    mark_relationship_activity,
+)
 
 APP_PATH_PREFIXES = (
     "/clubraum/",
@@ -51,6 +56,30 @@ class AdminAppAccessMiddleware:
                     return redirect("/management/")
                 return redirect("/admin/")
         return self.get_response(request)
+
+
+class RelationshipPresenceMiddleware:
+    """Markiert aktive Nutzung in Beziehungsmodulen, ohne Moduldetails zu speichern."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        self._mark(request)
+        return self.get_response(request)
+
+    def _mark(self, request):
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated or user.is_staff:
+            return
+        path = request.path_info
+        if path != "/" and not path.startswith(RELATIONSHIP_PATH_PREFIXES):
+            return
+        if any(part in path for part in PRESENCE_EXCLUDED_PATH_PARTS):
+            return
+        if request.headers.get("HX-Request") == "true" and request.method == "GET":
+            return
+        mark_relationship_activity(user)
 
 
 class RobotsHeaderMiddleware:

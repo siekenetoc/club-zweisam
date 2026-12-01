@@ -45,6 +45,7 @@ from apps.roulette.models import (
     DeckOptIn,
     Match,
     Round,
+    RoundQuestion,
     SecretAnswer,
     SecretDeal,
 )
@@ -148,6 +149,30 @@ def start_round(*, clubroom: Clubroom, deck: Deck, user, mode: str = MODE_CLASSI
         if active_round_for(clubroom) is not None:
             raise ValidationError("Es läuft bereits eine Runde.")
         round_obj = Round.objects.create(clubroom=clubroom, deck=deck, started_by=user, mode=mode)
+        question_limit = int(getattr(settings, "ROULETTE_QUESTIONS_PER_ROUND", 0) or 0)
+        selected_questions = []
+        if (
+            question_limit > 0
+            and deck.clubroom_id is None
+            and getattr(settings, "CONTENT_ROTATION_ENABLED", True)
+        ):
+            from apps.content_studio.services.rotation import pick_for_clubroom
+
+            selected_questions = pick_for_clubroom(
+                clubroom,
+                "roulette.question",
+                limit=question_limit,
+                filters={"deck_code": deck.code},
+                seed=str(round_obj.pk),
+                context="roulette.round",
+            )
+        if selected_questions:
+            RoundQuestion.objects.bulk_create(
+                [
+                    RoundQuestion(round=round_obj, question=question, order=index)
+                    for index, question in enumerate(selected_questions, start=1)
+                ]
+            )
         _audit(
             "roulette.round.start",
             actor=user,
@@ -270,6 +295,11 @@ def submit_answer(
         raise ValidationError("Unbekannte Antwort.")
     if question.deck_id != round_obj.deck_id:
         raise ValidationError("Diese Frage gehört nicht zum Deck der Runde.")
+    if (
+        round_obj.question_links.exists()
+        and not round_obj.question_links.filter(question=question).exists()
+    ):
+        raise ValidationError("Diese Frage gehört nicht zu dieser Runde.")
 
     with transaction.atomic():
         round_obj = Round.objects.select_for_update().get(pk=round_obj.pk)
@@ -444,7 +474,10 @@ def purge_expired_answers() -> dict[str, int]:
     ).update(status=DEAL_CANCELLED, responded_at=timezone.now())
     stale_guesses = AnswerGuess.objects.filter(created_at__lt=cutoff).delete()[0]
     stale_reveals = BlindReveal.objects.filter(created_at__lt=cutoff).delete()[0]
-    if cleared or deleted_matches or stale_guesses or stale_reveals:
+    expired_deals = SecretDeal.objects.filter(
+        status=DEAL_PROPOSED, expires_at__lte=timezone.now()
+    ).update(status=DEAL_EXPIRED, responded_at=timezone.now())
+    if cleared or deleted_matches or stale_guesses or stale_reveals or expired_deals:
         _audit(
             "roulette.purge",
             actor=None,
@@ -454,16 +487,19 @@ def purge_expired_answers() -> dict[str, int]:
             deleted_non_matches=deleted_matches,
             cleared_guesses=stale_guesses,
             cleared_reveals=stale_reveals,
+            expired_deals=expired_deals,
         )
     return {
         "cleared_answers": cleared,
         "deleted_non_matches": deleted_matches,
         "cleared_guesses": stale_guesses,
         "cleared_reveals": stale_reveals,
+        "expired_deals": expired_deals,
     }
 
 
 def deal_candidates(round_obj: Round, user):
+    resolve_expired_deals(round_obj)
     if not round_obj.is_active or round_obj.mode == MODE_BLIND:
         return {"own": [], "requested": [], "open_deal": None}
     open_deal = SecretDeal.objects.filter(round=round_obj, status=DEAL_PROPOSED).first()
@@ -525,6 +561,7 @@ def propose_deal(*, round_obj: Round, user, offered_answer_id, requested_answer_
         raise ValidationError("Im Blind-Modus gibt es keine Deals.")
     if not round_obj.is_active:
         raise ValidationError("Diese Runde ist bereits beendet.")
+    resolve_expired_deals(round_obj)
     if SecretDeal.objects.filter(round=round_obj, status=DEAL_PROPOSED).exists():
         raise ValidationError("Es gibt bereits einen offenen Deal in dieser Runde.")
     offered = SecretAnswer.objects.filter(
@@ -740,6 +777,11 @@ def submit_guess(*, round_obj: Round, question, user, guess: str):
     _require_owner(round_obj.clubroom, user)
     if round_obj.mode != MODE_BLIND:
         raise ValidationError("Tipps gibt es nur im Blind-Modus.")
+    if (
+        round_obj.question_links.exists()
+        and not round_obj.question_links.filter(question=question).exists()
+    ):
+        raise ValidationError("Diese Frage gehört nicht zu dieser Runde.")
     if guess not in ANSWER_LABELS:
         raise ValidationError("Unbekannter Tipp.")
     own = SecretAnswer.objects.filter(

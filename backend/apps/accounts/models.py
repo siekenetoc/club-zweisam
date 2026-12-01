@@ -10,6 +10,7 @@ from apps.core.crypto import EncryptedTextField
 
 class User(AbstractUser):
     is_safe_mode_active = models.BooleanField(default=False)
+    relationship_active_at = models.DateTimeField(null=True, blank=True)
     notification_queue_id = models.UUIDField(default=uuid.uuid4, editable=False)
     age_verified = models.BooleanField(default=False)
     tos_accepted_at = models.DateTimeField(null=True, blank=True)

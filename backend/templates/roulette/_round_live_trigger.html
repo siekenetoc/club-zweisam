@@ -1,0 +1,1 @@
+<div id="live-round" data-live hidden hx-get="{% url 'roulette:round_live' round.pk %}" hx-trigger="every {{ live_poll_fast_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"></div>

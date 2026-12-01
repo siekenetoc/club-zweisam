@@ -54,7 +54,9 @@ def index(request):
     membership = _membership_or_denied(request)
     clubroom = membership.clubroom
     active_run = active_run_for(clubroom)
-    challenges = Challenge.objects.all()
+    from apps.content_studio.services.rotation import ordered_for_clubroom
+
+    challenges = ordered_for_clubroom(clubroom, "playbook.challenge")
     categories = []
     for code, label in CATEGORY_CHOICES:
         items = [challenge for challenge in challenges if challenge.category == code]

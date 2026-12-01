@@ -59,7 +59,9 @@ def index(request):
         get_or_create_ledger(clubroom, owner_membership.user)
     ledgers = list(dyad_ledgers(clubroom))
     own_ledger = next((ledger for ledger in ledgers if ledger.owner_id == request.user.id), None)
-    rewards = list(Reward.objects.all())
+    from apps.content_studio.services.rotation import ordered_for_clubroom
+
+    rewards = ordered_for_clubroom(clubroom, "points.reward")
     categories = []
     for code, label in REWARD_CATEGORY_CHOICES:
         items = [reward for reward in rewards if reward.category == code]
@@ -109,7 +111,7 @@ def my_points(request):
 @require_POST
 def redeem(request, reward_id):
     membership = _owner_or_denied(request)
-    reward = get_object_or_404(Reward, pk=reward_id)
+    reward = get_object_or_404(Reward, pk=reward_id, is_active=True)
     try:
         request_redemption(clubroom=membership.clubroom, user=request.user, reward=reward)
     except ValidationError as exc:

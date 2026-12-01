@@ -92,6 +92,7 @@ class Question(TimestampedModel):
         default="choice",
     )
     match_rule = models.JSONField(default=dict, blank=True)
+    is_active = models.BooleanField(default=True)
 
     class Meta:
         verbose_name = "Frage"
@@ -145,6 +146,24 @@ class Round(TimestampedModel):
 
     def participant_answers(self, question):
         return {answer.user_id: answer for answer in self.answers.filter(question=question)}
+
+
+class RoundQuestion(models.Model):
+    round = models.ForeignKey(Round, on_delete=models.CASCADE, related_name="question_links")
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name="round_links")
+    order = models.PositiveSmallIntegerField()
+
+    class Meta:
+        ordering = ["order"]
+        constraints = [
+            models.UniqueConstraint(fields=["round", "question"], name="unique_round_question"),
+            models.UniqueConstraint(fields=["round", "order"], name="unique_round_question_order"),
+        ]
+        verbose_name = "Rundenfrage"
+        verbose_name_plural = "Rundenfragen"
+
+    def __str__(self) -> str:
+        return f"{self.round_id}: {self.question_id} ({self.order})"
 
 
 class SecretAnswer(models.Model):

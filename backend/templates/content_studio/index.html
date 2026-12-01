@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Content-Studio – Club Zweisam{% endblock %}
+
+{% block content %}
+  <section class="space-y-8">
+    <div class="rounded-md border border-amber-800 bg-amber-950/40 px-4 py-3 text-sm text-amber-200">
+      Zugriff protokolliert. KI-Vorschläge werden erst nach ausdrücklicher Freigabe veröffentlicht.
+    </div>
+
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-sm uppercase tracking-[0.3em] text-amber-500">Redaktion</p>
+        <h1 class="mt-2 text-3xl font-semibold">Content-Studio</h1>
+        <p class="mt-2 max-w-2xl text-stone-400">
+          Vorschläge je Modul erzeugen, prüfen, bearbeiten und freigeben. Es werden keine
+          Clubraum-, Paar- oder Nutzerdaten an den KI-Provider gesendet.
+        </p>
+      </div>
+      <a href="{% url 'admin_panel:dashboard' %}" class="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">Zurück zur Verwaltung</a>
+    </div>
+
+    {% if not studio_enabled %}
+      <div class="rounded-md border border-stone-700 bg-stone-900/60 px-4 py-3 text-sm text-stone-300">
+        Das Content-Studio ist deaktiviert. Setze <code class="text-amber-300">CONTENT_STUDIO_ENABLED=1</code>
+        und konfiguriere <code class="text-amber-300">AI_PROVIDER</code>, <code class="text-amber-300">AI_API_KEY</code>
+        und <code class="text-amber-300">AI_MODEL</code>.
+      </div>
+    {% endif %}
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div class="app-card-soft p-5">
+        <h2 class="text-xs uppercase tracking-widest text-stone-500">Vorschläge prüfen</h2>
+        <form method="get" class="mt-4 flex flex-wrap items-end gap-3">
+          <label class="text-sm text-stone-300">
+            Typ
+            <select name="content_type" class="mt-1 block rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm">
+              <option value="">Alle</option>
+              {% for key, adapter in content_types.items %}
+                <option value="{{ key }}" {% if key == selected_type %}selected{% endif %}>{{ adapter.label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="text-sm text-stone-300">
+            Status
+            <select name="status" class="mt-1 block rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm">
+              {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if value == selected_status %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button type="submit" class="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">Filtern</button>
+        </form>
+
+        <p class="mt-4 text-xs text-stone-500">
+          Zur Prüfung: {{ status_counts.pending|default:0 }} ·
+          Freigegeben: {{ status_counts.published|default:0 }} ·
+          Abgelehnt: {{ status_counts.rejected|default:0 }}
+        </p>
+
+        <form method="post" action="{% url 'content_studio:bulk' %}" class="mt-4">
+          {% csrf_token %}
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="text-xs uppercase tracking-widest text-stone-500">
+                <tr>
+                  <th class="py-2 pr-3">Auswahl</th>
+                  <th class="py-2 pr-3">Typ</th>
+                  <th class="py-2 pr-3">Vorschlag</th>
+                  <th class="py-2 pr-3">Status</th>
+                  <th class="py-2">Erstellt</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/10">
+                {% for draft in drafts %}
+                  <tr>
+                    <td class="py-2 pr-3">
+                      {% if draft.status == "pending" %}
+                        <input type="checkbox" name="draft_ids" value="{{ draft.pk }}" aria-label="Vorschlag {{ draft.pk }} auswählen" />
+                      {% endif %}
+                    </td>
+                    <td class="py-2 pr-3 text-stone-400">{{ draft.content_type }}</td>
+                    <td class="py-2 pr-3">
+                      <a href="{% url 'content_studio:draft' draft.pk %}" class="text-stone-100 underline decoration-white/20 underline-offset-4 hover:text-amber-300">
+                        {{ draft.payload.text|default:draft.payload.title|default:draft.dedupe_key|truncatechars:80 }}
+                      </a>
+                    </td>
+                    <td class="py-2 pr-3 text-stone-400">{{ draft.get_status_display }}</td>
+                    <td class="py-2 text-stone-500">{{ draft.created_at|date:"d.m.Y H:i" }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="5" class="py-4 text-stone-500">Keine Vorschläge für diesen Filter.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if drafts %}
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+              <button type="submit" name="action" value="approve" class="rounded-full bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Auswahl freigeben</button>
+              <button type="submit" name="action" value="reject" class="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-rose-400 hover:text-rose-300">Auswahl ablehnen</button>
+              <span class="text-xs text-stone-500">Freigabe validiert jeden Eintrag erneut.</span>
+            </div>
+          {% endif %}
+        </form>
+      </div>
+
+      <aside class="space-y-6">
+        <div class="app-card-soft p-5">
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Neue Vorschläge erzeugen</h2>
+          <form method="post" action="{% url 'content_studio:generate' %}" class="mt-4 space-y-3">
+            {% csrf_token %}
+            {% for field in generate_form %}
+              <label class="block text-sm text-stone-300">
+                {{ field.label }}
+                {{ field }}
+                {% if field.help_text %}<span class="mt-1 block text-xs text-stone-500">{{ field.help_text }}</span>{% endif %}
+                {% for error in field.errors %}<span class="mt-1 block text-xs text-rose-300">{{ error }}</span>{% endfor %}
+              </label>
+            {% endfor %}
+            <button type="submit" class="w-full rounded-full bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400" {% if not studio_enabled %}disabled{% endif %}>Vorschläge erzeugen</button>
+          </form>
+        </div>
+
+        <div class="app-card-soft p-5">
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Letzte Batches</h2>
+          <ul class="mt-3 space-y-2 text-sm">
+            {% for batch in batches %}
+              <li class="flex items-start justify-between gap-3">
+                <span class="text-stone-300">{{ batch.content_type }}<br /><span class="text-xs text-stone-500">{{ batch.created_at|date:"d.m.Y H:i" }}</span></span>
+                <span class="rounded-full border border-stone-700 px-2 py-0.5 text-xs text-stone-400">{{ batch.get_status_display }}</span>
+              </li>
+            {% empty %}
+              <li class="text-stone-500">Noch keine Läufe.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+{% endblock %}

@@ -97,7 +97,7 @@ def test_capsule_author_can_revoke_before_opening():
 def test_sync_choice_reveals_for_both(client):
     clubroom, anna, bea = make_room()
     day = timezone.localdate()
-    prompt = sync_prompt_for(day)
+    prompt = sync_prompt_for(day, clubroom)
     assert prompt is not None
 
     client.force_login(anna)

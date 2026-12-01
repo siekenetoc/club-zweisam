@@ -12,6 +12,7 @@
 ### accounts
 - `User` (AbstractUser)
   - `is_safe_mode_active: bool`
+  - `relationship_active_at: datetime | null` (letzte Aktivität in einem Beziehungsmodul)
   - `notification_queue_id: UUID` (Redis-Queue-Referenz)
   - `age_verified: bool`
   - `tos_accepted_at: datetime`
@@ -38,6 +39,11 @@
 - `Question`
   - `deck` (FK), `order`, `text`, `answer_type` (Choice)
   - `match_rule: JSONField` (Regeln pro Antwortkombination)
+  - `is_active: bool` (deaktivierte Fragen werden nicht neu ausgewählt)
+- `RoundQuestion`
+  - `round` (FK), `question` (FK), `order`
+  - fixiert die rotierende Fragenauswahl einer Runde; Altrunden ohne Einträge
+    fallen auf alle Deckfragen zurück
 - `Round`
   - `clubroom`, `deck`, `started_by`, `started_at`, `ended_at`
 - `SecretAnswer` (AuditedModel)
@@ -84,6 +90,7 @@
     Inhalt erst nach dem Öffnen.
 
 ### moments
+- `DailyQuestion`: `text`, `is_active` (Seed aus den bisherigen Tagesfragen)
 - `SyncPrompt`: `text`, `option_a`, `option_b`, `is_active` (Seed, 30 Karten)
 - `DailyChoice`: `clubroom`, `user`, `date`, `prompt`, `choice` (a/b),
   eindeutig pro Clubraum/Nutzer/Tag
@@ -106,6 +113,7 @@
 ### playbook
 - `Challenge`
   - `category`, `title`, `duration_min`, `intensity`, `consent_stage`, `points`
+  - `is_active: bool`
 - `ChallengeRun`
   - `challenge`, `clubroom`, `started_by`, `started_at`, `completed_at`
   - `user_a`, `user_b` (Hauptmitglieder zum Start, kanonisch sortiert)
@@ -146,7 +154,7 @@
   - positive Deltas werden auf 10/Tag bzw. 3/Tag aus Challenges gedeckelt
 - `Reward`
   - `category` (romantisch/neckisch/erotisch/alltag/erlebnis), `title`, `cost`,
-    `consent_stage`
+    `consent_stage`, `is_active`
 - `Redemption`
   - `clubroom`, `reward`, `requested_by`, `status`, `accepted_by`, `completed_at`
   - `refund_requested_by`, `refund_requested_at`, `refund_confirmed_by`,
@@ -168,6 +176,10 @@
   - `invited_at`, `joined_at`, `last_seen_at` (Anwesenheit für wartet/verbunden)
 - `TalkPrompt`
   - `session`, `text`, `answered: bool`
+  - Snapshot der beim Sitzungsstart gewählten Leitfragen
+- `DeepTalkPrompt`
+  - `mode` (talk/repair), `text`, `is_active`
+  - globaler Katalog für die Rotation; Krisenmodus hat keine Leitfragen
 
 ### admin_panel
 - `BreakGlassRequest`
@@ -213,6 +225,21 @@
   - `clubroom`, `user` (Opt-in für persönlichen Wochenrückblick)
 - Konduktor `next_action`: reine Lese-Logik ohne eigenes Modell; Session-Flag
   blendet die Karte für den Tag aus.
+
+### content_studio
+- `ContentBatch`
+  - `content_type`, `module`, `status`, `requested_count`, `created_count`,
+    `rejected_count`, `provider`, `model_name`, `prompt_version`, `params`,
+    `error_summary`, `created_by`
+- `ContentDraft`
+  - `batch`, `content_type`, `module`, `payload: JSONField`, `normalized_text`,
+    `dedupe_key`, `status` (pending/published/rejected/duplicate/failed)
+  - `review_note`, `reviewed_by`, `reviewed_at`, `published_model`,
+    `published_object_id`
+  - partiell eindeutig pro Content-Typ und Dedupe-Key für offene/freigegebene Drafts
+- `ContentUsage`
+  - `clubroom`, `content_type`, `object_id`, `used_at`, `period_key`, `context`
+  - keine Personendaten; dient der Wiederholungsvermeidung pro Clubraum
 
 ### core
 - `EncryptedTextField` – Feld-Mixin

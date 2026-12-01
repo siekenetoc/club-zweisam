@@ -26,6 +26,7 @@ from apps.roulette.services import (
     both_owners_opted_in,
     deal_candidates,
     deal_reveal_for,
+    end_round,
     opt_in,
     propose_deal,
     purge_expired_answers,
@@ -514,3 +515,91 @@ def test_blind_htmx_answer_returns_guess_controls(client):
     assert "Was antwortet" in content
     assert "Blind" in content
     assert "Antwort von" not in content
+
+
+def test_ended_round_hides_questions_and_answers(client):
+    clubroom, anna, _bea = make_two_owners()
+    round_obj = start_deck(clubroom, anna)
+    question = round_obj.deck.questions.get(order=1)
+    answer(round_obj, anna, order=1, value="ja")
+    end_round(round_obj=round_obj, user=anna)
+    client.force_login(anna)
+
+    response = client.get(reverse("roulette:round", kwargs={"pk": round_obj.pk}))
+    content = response.content.decode()
+
+    assert question.text not in content
+    assert "Diese Runde ist beendet." in content
+    assert "in späteren Runden erneut ausgespielt" in content
+    assert "Deine Antwort: None" not in content
+
+
+def test_deal_region_is_actionable_for_both_partners(client):
+    clubroom, anna, bea = make_two_owners()
+    round_obj = start_deck(clubroom, anna)
+    answer(round_obj, anna, value="ja")
+    answer(round_obj, bea, value="nein")
+    answer(round_obj, anna, value="vielleicht", order=2)
+    answer(round_obj, bea, value="nein", order=2)
+    candidates = deal_candidates(round_obj, anna)
+    propose_deal(
+        round_obj=round_obj,
+        user=anna,
+        offered_answer_id=candidates["own"][0]["id"],
+        requested_answer_id=candidates["requested"][1]["id"],
+    )
+
+    client.force_login(anna)
+    proposer_view = client.get(reverse("roulette:round", kwargs={"pk": round_obj.pk}))
+    assert "Deal absagen" in proposer_view.content.decode()
+
+    client.force_login(bea)
+    recipient_view = client.get(reverse("roulette:round", kwargs={"pk": round_obj.pk}))
+    content = recipient_view.content.decode()
+    assert "Annehmen" in content
+    assert "Ablehnen" in content
+
+
+def test_expired_deal_is_resolved_and_does_not_block_new_deal():
+    clubroom, anna, bea = make_two_owners()
+    round_obj = start_deck(clubroom, anna)
+    answer(round_obj, anna, value="ja")
+    answer(round_obj, bea, value="nein")
+    answer(round_obj, anna, value="vielleicht", order=2)
+    answer(round_obj, bea, value="nein", order=2)
+    candidates = deal_candidates(round_obj, anna)
+
+    deal = propose_deal(
+        round_obj=round_obj,
+        user=anna,
+        offered_answer_id=candidates["own"][0]["id"],
+        requested_answer_id=candidates["requested"][1]["id"],
+    )
+    deal.expires_at = timezone.now() - timedelta(minutes=1)
+    deal.save(update_fields=["expires_at"])
+
+    refreshed = deal_candidates(round_obj, anna)
+    deal.refresh_from_db()
+    assert deal.status == "expired"
+    assert refreshed["own"] and refreshed["requested"]
+
+    new_deal = propose_deal(
+        round_obj=round_obj,
+        user=anna,
+        offered_answer_id=refreshed["own"][0]["id"],
+        requested_answer_id=refreshed["requested"][1]["id"],
+    )
+    assert new_deal.pk != deal.pk
+
+
+def test_round_page_does_not_render_duplicate_live_status(client):
+    clubroom, anna, _bea = make_two_owners()
+    round_obj = start_deck(clubroom, anna)
+    client.force_login(anna)
+
+    response = client.get(reverse("roulette:round", kwargs={"pk": round_obj.pk}))
+    content = response.content.decode()
+    question = round_obj.deck.questions.get(order=1)
+
+    assert content.count(f'id="status-{question.pk}"') == 1
+    assert content.count('id="deal-region"') == 1

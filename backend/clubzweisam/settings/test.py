@@ -18,6 +18,11 @@ DATABASES = {
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
+CONTENT_STUDIO_ENABLED = True
+AI_PROVIDER = "null"
+CONTENT_ROTATION_ENABLED = True
+ROULETTE_QUESTIONS_PER_ROUND = 0
+
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
 CACHES = {
