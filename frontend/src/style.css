@@ -184,6 +184,27 @@
     @apply fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-stone-950/90 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl;
   }
 
+  .chat-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 70 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #0c0a09 !important;
+  }
+
+  body.chat-fullscreen-open {
+    overflow: hidden;
+  }
+
+  .chat-fullscreen .chat-composer {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)) !important;
+  }
+
   .dock-link {
     @apply flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-[0.68rem] text-stone-400 transition hover:bg-white/[0.05] hover:text-amber-200;
   }

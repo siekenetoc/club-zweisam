@@ -12,7 +12,22 @@
       <a href="{% url 'accounts:profile' %}#nachrichtenstream" class="btn-ghost">Push einstellen</a>
     </header>
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)] lg:items-start">
-      <section class="app-card-soft flex h-[calc(100dvh-27rem)] min-h-[16rem] max-h-[50rem] flex-col overflow-hidden sm:h-[calc(100dvh-28rem)] sm:min-h-[22rem]" x-data x-init="$nextTick(() => { const thread = $refs.thread; if (thread) thread.scrollTop = thread.scrollHeight; })">
+      <section
+        class="app-card-soft flex h-[calc(100dvh-27rem)] min-h-[16rem] max-h-[50rem] flex-col overflow-hidden sm:h-[calc(100dvh-28rem)] sm:min-h-[22rem]"
+        x-data="{
+          fullscreen: false,
+          toggleFullscreen() {
+            this.fullscreen = !this.fullscreen;
+            this.$nextTick(() => {
+              const thread = this.$refs.thread;
+              if (thread) thread.scrollTop = thread.scrollHeight;
+            });
+          }
+        }"
+        x-init="$nextTick(() => { const thread = $refs.thread; if (thread) thread.scrollTop = thread.scrollHeight; })"
+        x-effect="document.body.classList.toggle('chat-fullscreen-open', fullscreen)"
+        :class="fullscreen ? 'chat-fullscreen' : ''"
+      >
       <header class="flex items-center justify-between gap-3 border-b border-white/10 bg-stone-950/45 px-4 py-3 sm:px-5">
         <div class="flex min-w-0 items-center gap-3">
           <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/25 bg-gradient-to-br from-amber-400/20 via-orange-400/10 to-rose-400/10 text-sm font-semibold text-amber-200">
@@ -23,14 +38,21 @@
             <p class="text-[0.7rem] text-stone-500">Verschlüsselt gespeichert · nur für euch</p>
           </div>
         </div>
-        <span class="hidden rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[0.65rem] text-emerald-200 sm:inline-flex">privat</span>
+        <div class="flex shrink-0 items-center gap-2">
+          <span class="hidden rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[0.65rem] text-emerald-200 sm:inline-flex">privat</span>
+          <button type="button" @click="toggleFullscreen()" :aria-pressed="fullscreen ? 'true' : 'false'" :aria-label="fullscreen ? 'Vollbild verlassen' : 'Chat im Vollbild öffnen'" :title="fullscreen ? 'Vollbild verlassen' : 'Chat im Vollbild öffnen'" class="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 text-[0.68rem] text-stone-400 transition hover:border-amber-400/40 hover:text-amber-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40">
+            <svg x-show="!fullscreen" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/></svg>
+            <svg x-show="fullscreen" x-cloak class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg>
+            <span x-text="fullscreen ? 'Zurück' : 'Vollbild'">Vollbild</span>
+          </button>
+        </div>
       </header>
 
       <div id="chat-thread" x-ref="thread" data-near-bottom="1" class="flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5">
         {% include "messaging/_thread.html" %}
       </div>
 
-      <form method="post" class="border-t border-white/10 bg-stone-950/35 p-3 sm:p-4" hx-post="{% url 'messaging:index' %}" hx-target="#chat-thread" hx-swap="innerHTML" hx-on::after-request="if (event.detail.successful) this.reset()" hx-indicator="#chat-send-indicator" hx-disabled-elt="find button[type='submit']">
+      <form method="post" class="chat-composer border-t border-white/10 bg-stone-950/35 p-3 sm:p-4" hx-post="{% url 'messaging:index' %}" hx-target="#chat-thread" hx-swap="innerHTML" hx-on::after-request="if (event.detail.successful) this.reset()" hx-indicator="#chat-send-indicator" hx-disabled-elt="find button[type='submit']">
         {% csrf_token %}
         <div class="flex items-end gap-2 rounded-2xl border border-white/10 bg-stone-900/70 p-2 transition focus-within:border-amber-400/50 focus-within:ring-2 focus-within:ring-amber-400/15">
           <div class="min-w-0 flex-1">{{ form.body }}</div>

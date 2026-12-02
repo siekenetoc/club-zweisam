@@ -124,4 +124,6 @@ def test_chat_shows_partner_and_system_messages_are_protected(client):
     content = response.content.decode()
     assert "DateNight bestätigt." in content
     assert "Kurzsignale" in content
+    assert ">Vollbild</span>" in content
+    assert "chat-fullscreen" in content
     assert client.post(reverse("messaging:delete", kwargs={"pk": system.pk})).status_code == 404

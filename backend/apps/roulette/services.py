@@ -193,7 +193,7 @@ def start_round(*, clubroom: Clubroom, deck: Deck, user, mode: str = MODE_CLASSI
                 round_obj,
                 user,
                 EVENT_BLIND_ROUND_STARTED,
-                "Eine Blind-Runde wurde gestartet. Antworten bleiben verborgen, bis beide geantwortet und getippt haben.",
+                "Blind-Runde gestartet.",
                 _active_owner_ids(clubroom) - {user.id},
             )
         return round_obj
@@ -346,7 +346,7 @@ def submit_answer(
                     round_obj,
                     user,
                     EVENT_BLIND_BOUNDARY,
-                    "Eine Grenze wurde gesetzt. Diese Frage wird nicht aufgelöst.",
+                    "Grenze gesetzt.",
                     partner_ids,
                 )
             elif created and not is_boundary:
@@ -354,7 +354,7 @@ def submit_answer(
                     round_obj,
                     user,
                     EVENT_BLIND_ANSWER,
-                    "In der Blind-Runde wurde eine Antwort abgegeben.",
+                    "Blind-Antwort eingegangen.",
                     partner_ids,
                 )
             reveal = _resolve_blind(round_obj, question, user)
@@ -363,7 +363,7 @@ def submit_answer(
                     round_obj,
                     user,
                     EVENT_BLIND_REVEALED,
-                    "Die Blind-Runde ist aufgelöst. Öffnet Séparée für das Ergebnis.",
+                    "Blind-Runde aufgelöst.",
                     _active_owner_ids(round_obj.clubroom),
                 )
         return answer_obj
@@ -618,7 +618,7 @@ def propose_deal(*, round_obj: Round, user, offered_answer_id, requested_answer_
         metadata={"deal_id": deal.pk, "round_id": round_obj.pk, "status": deal.status},
         notify_user_ids=[requested.user_id],
         link_path=reverse("roulette:round", kwargs={"pk": round_obj.pk}) + "#deal-region",
-        chat_notice="Ein Séparée-Deal wurde angeboten.",
+        chat_notice="Deal angeboten.",
         chat_link_label="Zum Deal",
     )
     return deal
@@ -679,7 +679,7 @@ def respond_deal(*, deal: SecretDeal, user, action: str):
         metadata={"deal_id": deal.pk, "round_id": deal.round_id, "status": deal.status},
         notify_user_ids=[deal.proposed_by_id],
         link_path=reverse("roulette:round", kwargs={"pk": deal.round_id}) + "#deal-region",
-        chat_notice="Ein Séparée-Deal wurde beantwortet.",
+        chat_notice="Deal beantwortet.",
         chat_link_label="Zum Deal",
     )
     return deal
@@ -702,7 +702,7 @@ def cancel_deal(*, deal: SecretDeal, user):
         metadata={"deal_id": deal.pk, "round_id": deal.round_id, "status": deal.status},
         notify_user_ids=[deal.requested_answer.user_id],
         link_path=reverse("roulette:round", kwargs={"pk": deal.round_id}) + "#deal-region",
-        chat_notice="Ein Séparée-Deal wurde abgesagt.",
+        chat_notice="Deal abgesagt.",
         chat_link_label="Zur Runde",
     )
     return deal
@@ -805,7 +805,7 @@ def submit_guess(*, round_obj: Round, question, user, guess: str):
             round_obj,
             user,
             EVENT_BLIND_GUESS,
-            "In der Blind-Runde wurde ein Tipp abgegeben.",
+            "Blind-Tipp abgegeben.",
             partner_ids,
         )
     reveal = _resolve_blind(round_obj, question, user)
@@ -814,7 +814,7 @@ def submit_guess(*, round_obj: Round, question, user, guess: str):
             round_obj,
             user,
             EVENT_BLIND_REVEALED,
-            "Die Blind-Runde ist aufgelöst. Öffnet Séparée für das Ergebnis.",
+            "Blind-Runde aufgelöst.",
             _active_owner_ids(round_obj.clubroom),
         )
     return guess_obj

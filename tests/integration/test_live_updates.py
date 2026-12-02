@@ -200,6 +200,7 @@ def test_match_release_creates_chat_notice_and_notification_link():
     answer_both_and_release(clubroom, anna, bea)
 
     notice = Message.objects.filter(clubroom=clubroom, kind=KIND_SYSTEM).latest("id")
+    assert notice.body == "Gemeinsamkeit freigegeben."
     assert notice.link_path == "/gemeinsamkeiten/"
     assert notice.link_label == "Ansehen"
 

@@ -93,7 +93,7 @@ def index(request):
                 request,
                 night,
                 EVENT_DATE_NIGHT_PROPOSED,
-                "Neue DateNight vorgeschlagen. Details im DateNight-Bereich.",
+                "DateNight vorgeschlagen.",
             )
             messages.success(request, "DateNight vorgeschlagen.")
             return redirect("datenight:index")
@@ -145,9 +145,9 @@ def respond(request, pk):
             request,
             night,
             EVENT_DATE_NIGHT_ACCEPTED,
-            "DateNight bestätigt und im Kalender eingetragen.",
+            "DateNight bestätigt.",
         )
-        messages.success(request, "DateNight bestätigt und im Kalender eingetragen.")
+        messages.success(request, "DateNight bestätigt.")
     elif action == "decline":
         if night.calendar_entry_id:
             night.calendar_entry.delete()
