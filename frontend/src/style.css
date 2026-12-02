@@ -256,7 +256,11 @@
   }
 
   .partner-presence__text {
-    @apply flex min-w-0 items-baseline gap-1 text-[0.68rem] leading-tight;
+    @apply flex min-w-0 items-center gap-1.5 text-[0.68rem] leading-tight;
+  }
+
+  .partner-presence__text .live-dot {
+    @apply shrink-0;
   }
 
   .partner-presence__name {
@@ -264,7 +268,7 @@
   }
 
   .partner-presence__label {
-    @apply hidden whitespace-nowrap text-amber-200/75 sm:inline;
+    @apply whitespace-nowrap text-[0.6rem] text-amber-200/75 sm:text-[0.68rem];
   }
 
   .live-updated {

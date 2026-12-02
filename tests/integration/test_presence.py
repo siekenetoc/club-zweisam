@@ -75,6 +75,8 @@ def test_partner_presence_renders_glowing_logo_and_name(client):
     assert bea.display_label in content
     assert "arbeitet an eurer Beziehung" in content
     assert "partner-presence" in content
+    assert 'id="partner-presence-slot-mobile"' in content
+    assert 'class="live-dot"' in content
 
 
 def test_partner_presence_hidden_in_safe_mode(client):
