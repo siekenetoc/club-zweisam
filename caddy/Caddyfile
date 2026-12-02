@@ -6,7 +6,7 @@
 # TLS und ACME werden vom Host-nginx übernommen. Basic Auth schützt nur
 # App-Pfade; Landingpage, SEO-Dateien und Auth-Flows bleiben öffentlich.
 http://{$DOMAIN} {
-    @public path / /registrieren/* /anmelden/* /accounts/* /seite/* /einladung/* /static/* /robots.txt /sitemap.xml /healthz
+    @public path / /registrieren/* /anmelden/* /accounts/* /seite/* /einladung/* /kalender/feed/* /static/* /robots.txt /sitemap.xml /healthz
 
     encode zstd gzip
 
