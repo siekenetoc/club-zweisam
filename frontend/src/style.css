@@ -24,6 +24,12 @@
       var(--cz-ink);
   }
 
+  @media (max-width: 639px) {
+    body.app-bg {
+      font-weight: 500;
+    }
+  }
+
   ::selection {
     background: rgba(245, 185, 66, 0.3);
     color: #fff7e6;
