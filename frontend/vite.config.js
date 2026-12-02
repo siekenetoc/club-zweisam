@@ -8,6 +8,7 @@ const outDir = process.env.VITE_OUT_DIR || fileURLToPath(new URL("./dist", impor
 
 export default defineConfig({
   root: projectRoot,
+  base: "/static/dist/",
   build: {
     outDir,
     emptyOutDir: true,

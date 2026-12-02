@@ -204,6 +204,9 @@ def test_landing_has_public_seo_and_open_graph(client):
     assert "application/ld+json" in content
     assert content.count("<h1") == 1
     assert "Häufige Fragen" in content
+    assert "Cookie-Hinweis" in content
+    assert "cz-cookie-notice-v1" in content
+    assert reverse("pages:detail", kwargs={"slug": "datenschutz"}) in content
 
 
 def test_private_pages_are_noindex(client):
