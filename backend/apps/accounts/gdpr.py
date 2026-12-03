@@ -13,6 +13,7 @@ from apps.feed.models import (
     NotificationSubscription,
     PersonalNotificationChannel,
 )
+from apps.gratitude.models import GratitudeEntry
 from apps.lounge.models import CheckIn, WeeklyReviewOptIn
 from apps.moments.models import DailyChoice
 from apps.playbook.models import PlaybookOptIn, SecretMission
@@ -170,6 +171,14 @@ def export_user_data(user) -> dict:
                 "updated_at": answer.updated_at,
             }
             for answer in PreferenceAnswer.objects.filter(user=user).select_related("question")
+        ],
+        "gratitudes": [
+            {
+                "text": entry.text,
+                "created_at": entry.created_at,
+                "updated_at": entry.updated_at,
+            }
+            for entry in GratitudeEntry.objects.filter(author=user)
         ],
         "talk_notes": [
             {

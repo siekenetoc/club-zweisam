@@ -19,6 +19,7 @@ from apps.feed.models import (
     NotificationSubscription,
 )
 from apps.feed.notices import link_for_event
+from apps.gratitude.services import random_partner_gratitude
 from apps.lounge.forms import CheckInForm
 from apps.lounge.models import CheckIn
 from apps.lounge.services import (
@@ -93,6 +94,7 @@ def index(request):
         for channel in channels
     ]
     preference_spotlight = None
+    gratitude_spotlight = None
     if membership.role == OWNER:
         preference_spotlight = spotlight_answer(
             clubroom=clubroom,
@@ -100,6 +102,11 @@ def index(request):
             session=request.session,
             refresh=request.GET.get("vorliebe") == "neu",
         )
+        if membership.has_module_access("gratitude"):
+            gratitude_spotlight = random_partner_gratitude(
+                clubroom=clubroom,
+                user=request.user,
+            )
     next_action_key = f"lounge_next_action_dismissed_{timezone.localdate()}"
     if request.GET.get("dismiss_action") == "1":
         request.session[next_action_key] = True
@@ -140,6 +147,7 @@ def index(request):
             "has_feed": membership.has_module_access("feed"),
             "notification_channels": channel_entries,
             "preference_spotlight": preference_spotlight,
+            "gratitude_spotlight": gratitude_spotlight,
             "conductor": conductor,
             "next_capsule": next_capsule,
             "capsule_countdown": capsule_countdown,

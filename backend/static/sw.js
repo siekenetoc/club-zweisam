@@ -1,4 +1,4 @@
-const CACHE = "club-zweisam-static-v8";
+const CACHE = "club-zweisam-static-v9";
 const ASSET_DESTINATIONS = new Set(["style", "script", "image", "font"]);
 
 self.addEventListener("install", (event) => {

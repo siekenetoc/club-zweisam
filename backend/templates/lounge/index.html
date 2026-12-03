@@ -65,6 +65,20 @@
       {% include "lounge/_barometer_live.html" with live_version=barometer_version %}
     </div>
 
+    {% if gratitude_spotlight %}
+      <div class="relative overflow-hidden rounded-2xl border border-rose-400/20 bg-gradient-to-br from-rose-400/[0.10] via-amber-400/[0.04] to-transparent p-5">
+        <div class="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full border border-rose-300/15"></div>
+        <div class="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div class="min-w-0">
+            <p class="app-kicker text-[0.6rem] text-rose-300">Danke</p>
+            <p class="mt-2 text-sm text-stone-400">{{ gratitude_spotlight.intro }}</p>
+            <blockquote class="mt-2 text-xl font-medium leading-snug text-stone-50">„{{ gratitude_spotlight.text }}“</blockquote>
+          </div>
+          <a href="{% url 'gratitude:index' %}" class="shrink-0 text-xs text-rose-200 underline decoration-rose-700/60 underline-offset-4 hover:text-rose-100">Eigenes Danke schreiben →</a>
+        </div>
+      </div>
+    {% endif %}
+
     {% if nav_preferences_available %}
       <div class="app-card-soft overflow-hidden">
         <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">

@@ -152,6 +152,7 @@
                       {% if nav_modules.deep_talk %}<a href="{% url 'deep_talk:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Deep Talk</a>{% endif %}
                       {% if nav_membership %}<a href="{% url 'crisis:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Krisenmodus</a>{% endif %}
                       {% if nav_preferences_available %}<a href="{% url 'preferences:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Vorlieben</a>{% endif %}
+                      {% if nav_modules.gratitude %}<a href="{% url 'gratitude:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Danke</a>{% endif %}
                       {% if nav_date_night_available %}<a href="{% url 'datenight:index' %}" class="block rounded-lg px-2 py-1.5 text-sm font-medium text-amber-200 hover:bg-amber-400/10">DateNight</a>{% endif %}
                       {% if nav_modules.points %}<a href="{% url 'points:index' %}" class="block rounded-lg px-2 py-1.5 text-sm text-stone-300 hover:bg-white/[0.06] hover:text-amber-200">Punkte</a>{% endif %}
                     </div>
@@ -204,6 +205,7 @@
                   {% if nav_modules.roulette %}<a href="{% url 'roulette:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Séparée</a>{% endif %}
                   {% if nav_modules.deep_talk %}<a href="{% url 'deep_talk:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Deep Talk</a>{% endif %}
                   {% if nav_preferences_available %}<a href="{% url 'preferences:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Vorlieben</a>{% endif %}
+                  {% if nav_modules.gratitude %}<a href="{% url 'gratitude:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Danke</a>{% endif %}
                   {% if nav_date_night_available %}<a href="{% url 'datenight:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm font-medium text-amber-200 transition hover:bg-amber-400/10">DateNight</a>{% endif %}
                   {% if nav_modules.capsules %}<a href="{% url 'capsules:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Zeitkapseln</a>{% endif %}
                   {% if nav_modules.vitrine %}<a href="{% url 'vitrine:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Gemeinsamkeiten</a>{% endif %}

@@ -238,6 +238,15 @@ FEATURES = (
         requires_non_guest=True,
     ),
     Feature(
+        "Danke sagen",
+        "Danke-Einträge für dein Gegenüber formulieren; in der Lounge erscheint zufällig ein Danke.",
+        "gratitude:index",
+        "Nähe",
+        ("danke", "dankbar", "wertschätzung", "anerkennung", "partner", "gratitude"),
+        module="gratitude",
+        requires_owner=True,
+    ),
+    Feature(
         "Punkte",
         "Gemeinsame Punkte, Anerkennung und kleine Belohnungen.",
         "points:index",

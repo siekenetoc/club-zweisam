@@ -1,0 +1,71 @@
+{% extends "base_module.html" %}
+{% block title %}Danke – Club Zweisam{% endblock %}
+{% block module_kicker %}Danke{% endblock %}
+{% block module_title %}Danke sagen{% endblock %}
+{% block module_title_mobile %}Danke{% endblock %}
+{% block module_intro %}Halte fest, wofür du dankbar bist. Dein Gegenüber bekommt später zufällig einen deiner Danke-Einträge in der Lounge zu sehen.{% endblock %}
+{% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/><path stroke-linecap="round" d="M8.5 12.5c1.1.8 2.3 1.2 3.5 1.2s2.4-.4 3.5-1.2"/></svg>{% endblock %}
+{% block module_action %}<a href="{% url 'lounge:index' %}" class="btn-ghost">Zur Lounge</a>{% endblock %}
+{% block module_help %}{% include "includes/module_help.html" with step1="Danke-Einträge für dein Gegenüber formulieren." step2="Eigene Einträge bearbeiten, ergänzen oder löschen." step3="In der Lounge des Gegenübers erscheint zufällig ein Danke." example="Olli möchte dir Danke sagen: „Danke für deine Geduld.“" %}{% endblock %}
+{% block module_content %}
+  <div class="space-y-5">
+    <section class="app-card-soft p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Deine Danke-Einträge</h2>
+          <p class="mt-2 max-w-2xl text-sm leading-relaxed text-stone-400">
+            {% if has_entries %}Bearbeite deine Einträge oder ergänze weitere.{% else %}Die drei Vorschläge sind nur ein Startpunkt – passe sie an oder lösche sie.{% endif %}
+            Danke wird nur den anderen Hauptmitgliedern zufällig in der Lounge gezeigt. Kein Logbuch, keine Push-Nachricht.
+          </p>
+        </div>
+        <span class="chip">Nur für euch</span>
+      </div>
+    </section>
+
+    <form method="post" class="space-y-4" x-data="gratitudeForm()">
+      {% csrf_token %}
+      {{ formset.management_form }}
+      {% for error in formset.non_form_errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+
+      <div x-ref="rows" class="space-y-3">
+        {% for form in formset %}
+          <div class="app-card-soft p-4">
+            {{ form.id }}
+            <div class="flex items-start gap-3">
+              <div class="min-w-0 flex-1">
+                <label for="{{ form.text.id_for_label }}" class="form-label text-xs">Danke für …</label>
+                {{ form.text }}
+                {% for error in form.text.errors %}<p class="mt-1 text-xs text-rose-300">{{ error }}</p>{% endfor %}
+              </div>
+              {% if form.DELETE %}
+                <label class="mt-6 flex shrink-0 items-center gap-1.5 text-[0.68rem] text-stone-500">
+                  {{ form.DELETE }} <span>Entfernen</span>
+                </label>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <template x-ref="emptyForm">
+        <div class="app-card-soft p-4">
+          {{ formset.empty_form.id }}
+          <div class="flex items-start gap-3">
+            <div class="min-w-0 flex-1">
+              <label for="{{ formset.empty_form.text.id_for_label }}" class="form-label text-xs">Danke für …</label>
+              {{ formset.empty_form.text }}
+            </div>
+            <label class="mt-6 flex shrink-0 items-center gap-1.5 text-[0.68rem] text-stone-500">
+              {{ formset.empty_form.DELETE }} <span>Entfernen</span>
+            </label>
+          </div>
+        </div>
+      </template>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" @click="addRow()" class="btn-ghost text-sm">Weiteres Danke hinzufügen</button>
+        <button type="submit" class="btn-primary text-sm">Danke speichern</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

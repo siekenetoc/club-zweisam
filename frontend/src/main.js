@@ -342,6 +342,23 @@ document.addEventListener(
   true
 );
 
+Alpine.data("gratitudeForm", () => ({
+  addRow() {
+    const total = this.$el.querySelector('input[name="form-TOTAL_FORMS"]');
+    const template = this.$refs.emptyForm;
+    const rows = this.$refs.rows;
+    if (!total || !template || !rows) return;
+    const index = Number(total.value);
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = template.innerHTML.replaceAll("__prefix__", String(index));
+    const row = wrapper.firstElementChild;
+    if (!row) return;
+    rows.appendChild(row);
+    total.value = index + 1;
+    row.querySelector("textarea")?.focus();
+  },
+}));
+
 Alpine.start();
 
 (function () {

@@ -55,6 +55,7 @@ urlpatterns = [
     path("management/", include("apps.admin_panel.urls")),
     path("seite/", include("apps.pages.urls")),
     path("interesse/", include("apps.waitlist.urls")),
+    path("danke/", include("apps.gratitude.urls")),
     path("suche/", app_search, name="search"),
     path("healthz", HealthView.as_view(), name="healthz"),
     path("robots.txt", robots_txt, name="robots_txt"),

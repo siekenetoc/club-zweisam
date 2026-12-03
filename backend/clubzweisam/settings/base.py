@@ -138,6 +138,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework.authtoken",
     "apps.waitlist",
+    "apps.gratitude",
     "apps.api",
 ]
 

@@ -14,6 +14,7 @@ MODULES = (
     "moments",
     "preferences",
     "capsules",
+    "gratitude",
 )
 
 MODULE_LABELS = {
@@ -32,6 +33,7 @@ MODULE_LABELS = {
     "moments": "Momente",
     "preferences": "Vorlieben",
     "capsules": "Zeitkapseln",
+    "gratitude": "Danke",
 }
 
 OWNER = "owner"
