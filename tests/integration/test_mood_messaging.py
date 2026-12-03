@@ -50,6 +50,14 @@ def test_mood_dashboard_accepts_time_filters(client):
     }
 
 
+def test_checkin_form_explains_mood_scale(client):
+    clubroom, anna, bea = make_room()
+    client.force_login(anna)
+    response = client.get(reverse("lounge:index"))
+    assert response.status_code == 200
+    assert "1 = sehr schlecht bis 5 = sehr gut" in response.content.decode()
+
+
 def test_messages_are_encrypted_and_only_for_owners(client):
     clubroom, anna, bea = make_room()
     client.force_login(anna)

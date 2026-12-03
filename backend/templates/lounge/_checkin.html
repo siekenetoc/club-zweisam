@@ -16,6 +16,7 @@
       {% for field in form %}
         <div>
           <p class="mb-1 text-sm text-stone-300">{{ field.label }}</p>
+          {% if field.help_text %}<p class="mb-2 text-xs text-stone-500">{{ field.help_text }}</p>{% endif %}
           <div class="flex flex-wrap gap-3">
             {% for choice in field %}
               <label class="flex items-center gap-1 text-sm text-stone-300">{{ choice.tag }} {{ choice.choice_label }}</label>

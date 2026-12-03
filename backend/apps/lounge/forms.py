@@ -10,6 +10,7 @@ class CheckInForm(StyledFormMixin, forms.Form):
         label="Stimmung",
         choices=SCALE_CHOICES,
         coerce=int,
+        help_text="Skala: 1 = sehr schlecht bis 5 = sehr gut.",
         widget=forms.RadioSelect,
     )
     energy = forms.TypedChoiceField(
