@@ -38,6 +38,10 @@ def test_registration_closed_redirects_to_waitlist(client):
     assert response.status_code == 302
     assert response.url == reverse("waitlist:index")
 
+    response = client.get("/accounts/signup/")
+    assert response.status_code == 302
+    assert response.url == reverse("waitlist:index")
+
     response = client.post(
         reverse("accounts:register"),
         {

@@ -5,6 +5,7 @@ from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 from django.views.static import serve
 
+from apps.accounts.views import GatedSignupView
 from apps.core.views import HealthView, app_search
 from apps.lounge.views import mood_dashboard
 from apps.pages.sitemaps import LandingSitemap, PublicPageSitemap
@@ -15,6 +16,7 @@ sitemaps = {"landing": LandingSitemap, "pages": PublicPageSitemap}
 urlpatterns = [
     path("", include("apps.clubroom.urls")),
     path("", include("apps.accounts.urls")),
+    path("accounts/signup/", GatedSignupView.as_view(), name="account_signup"),
     path("accounts/", include("allauth.urls")),
     path("separee/", include("apps.roulette.urls")),
     path("gemeinsamkeiten/", include("apps.vitrine.urls")),
