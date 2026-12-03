@@ -23,6 +23,7 @@
           <a href="{% url 'content_studio:index' %}" class="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">Content-Studio</a>
           <a href="/admin/pages/" class="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">Seiten & Landing (Admin)</a>
           <a href="{% url 'admin_panel:messenger_setup' %}" class="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">Messenger</a>
+          <a href="{% url 'admin_panel:waitlist' %}" class="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">Warteliste ({{ waitlist_confirmed_count }})</a>
         {% endif %}
         {% if is_superuser %}
           <a href="{% url 'admin_panel:break_glass' %}" class="rounded-full bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Break-Glass</a>

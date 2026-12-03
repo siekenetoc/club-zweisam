@@ -4,6 +4,8 @@ from pathlib import Path
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 
 def _load_dotenv(path: Path) -> None:
@@ -78,6 +80,20 @@ APP_VERSION = (env("APP_VERSION") or _version_file() or "0.0.0").strip()
 GIT_COMMIT = _git_commit()
 SITE_ENV = (env("SITE_ENV") or ("dev" if DEBUG else "prod")).strip()
 
+REGISTRATION_ENABLED = env_bool("REGISTRATION_ENABLED", True)
+_launch_at_raw = (env("PLATFORM_LAUNCH_AT") or "").strip()
+PLATFORM_LAUNCH_AT = parse_datetime(_launch_at_raw) if _launch_at_raw else None
+if PLATFORM_LAUNCH_AT is not None and timezone.is_naive(PLATFORM_LAUNCH_AT):
+    PLATFORM_LAUNCH_AT = timezone.make_aware(
+        PLATFORM_LAUNCH_AT, timezone.get_current_timezone()
+    )
+WAITLIST_NOTIFICATION_EMAIL = (
+    env("WAITLIST_NOTIFICATION_EMAIL") or "info@club-zweisam.de"
+).strip()
+WAITLIST_TOKEN_TTL_DAYS = int(env("WAITLIST_TOKEN_TTL_DAYS", "7"))
+WAITLIST_PENDING_RETENTION_DAYS = int(env("WAITLIST_PENDING_RETENTION_DAYS", "30"))
+WAITLIST_RATE_LIMIT_SECONDS = int(env("WAITLIST_RATE_LIMIT_SECONDS", "60"))
+
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
 
@@ -121,6 +137,7 @@ INSTALLED_APPS = [
     "apps.content_studio",
     "rest_framework",
     "rest_framework.authtoken",
+    "apps.waitlist",
     "apps.api",
 ]
 
@@ -156,6 +173,7 @@ TEMPLATES = [
                 "apps.core.context_processors.live",
                 "apps.core.context_processors.version",
                 "apps.pages.context_processors.site_content",
+                "apps.waitlist.context_processors.prelaunch",
             ],
         },
     },

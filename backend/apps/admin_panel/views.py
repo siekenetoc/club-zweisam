@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -29,6 +29,8 @@ from apps.feed.telegram import TelegramError, discover_chats
 from apps.pages.models import LandingSection, LandingSettings, NavigationItem, StaticPage
 from apps.playbook.models import Challenge
 from apps.roulette.models import Match
+from apps.waitlist.models import WaitlistEntry
+from apps.waitlist.services import send_launch_emails, write_csv
 from apps.wishes.models import Wish
 
 
@@ -58,8 +60,51 @@ def dashboard(request):
             "pending_break_glass": pending,
             "is_superuser": request.user.is_superuser,
             "is_platform_admin": is_platform_admin(request.user),
+            "waitlist_confirmed_count": WaitlistEntry.objects.filter(
+                status=WaitlistEntry.STATUS_CONFIRMED
+            ).count(),
         },
     )
+
+
+@staff_member_required
+def waitlist_dashboard(request):
+    _platform_admin_or_denied(request)
+    if request.method == "POST" and request.POST.get("action") == "send_launch":
+        if request.POST.get("confirm") != "1":
+            messages.error(request, "Bitte den Versand bestätigen.")
+            return redirect("admin_panel:waitlist")
+        result = send_launch_emails()
+        messages.success(
+            request,
+            f"Launch-Mails: {result['sent']} versendet, {result['failed']} fehlgeschlagen, "
+            f"{result['remaining']} offen.",
+        )
+        return redirect("admin_panel:waitlist")
+    entries = WaitlistEntry.objects.all()
+    return render(
+        request,
+        "admin_panel/waitlist.html",
+        {
+            "total_count": entries.count(),
+            "pending_count": entries.filter(status=WaitlistEntry.STATUS_PENDING).count(),
+            "confirmed_count": entries.filter(status=WaitlistEntry.STATUS_CONFIRMED).count(),
+            "unsubscribed_count": entries.filter(status=WaitlistEntry.STATUS_UNSUBSCRIBED).count(),
+            "launch_pending_count": entries.filter(
+                status=WaitlistEntry.STATUS_CONFIRMED, launch_notified_at__isnull=True
+            ).count(),
+            "entries": entries[:12],
+        },
+    )
+
+
+@staff_member_required
+def waitlist_export(request):
+    _platform_admin_or_denied(request)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="club-zweisam-warteliste.csv"'
+    write_csv(response, WaitlistEntry.objects.all())
+    return response
 
 
 @staff_member_required

@@ -6,6 +6,8 @@ app_name = "admin_panel"
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("warteliste/", views.waitlist_dashboard, name="waitlist"),
+    path("warteliste/export.csv", views.waitlist_export, name="waitlist_export"),
     path("content/", views.content_overview, name="content"),
     path("content/<str:kind>/<int:pk>/", views.content_edit, name="content_edit"),
     path(

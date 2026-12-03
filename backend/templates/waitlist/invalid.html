@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Link ungültig – Club Zweisam{% endblock %}
+{% block content %}
+  <section class="mx-auto max-w-xl py-12 text-center">
+    <h1 class="text-2xl font-semibold text-stone-50">{% if expired %}Der Link ist abgelaufen.{% else %}Dieser Link ist nicht gültig.{% endif %}</h1>
+    <p class="mt-3 text-sm leading-relaxed text-stone-400">Du kannst dich erneut in die Warteliste eintragen; wir senden dir dann einen neuen Bestätigungslink.</p>
+    <a href="{% url 'waitlist:index' %}" class="btn-primary mt-6">Erneut eintragen</a>
+  </section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% if launch_countdown %}
+  <div
+    x-data="{
+      days: {{ launch_countdown.days }},
+      hours: {{ launch_countdown.hours }},
+      minutes: {{ launch_countdown.minutes }},
+      seconds: {{ launch_countdown.seconds }},
+      done: false,
+      timer: null,
+      init() {
+        const target = Date.parse('{{ platform_launch_at_iso|escapejs }}');
+        const tick = () => {
+          const remaining = Math.max(0, target - Date.now());
+          this.days = Math.floor(remaining / 86400000);
+          this.hours = Math.floor((remaining % 86400000) / 3600000);
+          this.minutes = Math.floor((remaining % 3600000) / 60000);
+          this.seconds = Math.floor((remaining % 60000) / 1000);
+          if (remaining <= 0) {
+            this.done = true;
+            clearInterval(this.timer);
+          }
+        };
+        tick();
+        this.timer = setInterval(tick, 1000);
+      },
+      destroy() {
+        clearInterval(this.timer);
+      }
+    }"
+    x-show="!done"
+    x-cloak
+    class="flex flex-wrap items-center gap-2"
+    aria-label="Countdown bis zur Freischaltung"
+  >
+    <span class="rounded-xl border border-amber-400/20 bg-amber-400/[0.07] px-2.5 py-1.5 text-center">
+      <strong class="block text-lg leading-none text-amber-200" x-text="days">{{ launch_countdown.days }}</strong>
+      <span class="text-[0.58rem] uppercase tracking-[0.16em] text-stone-500">Tage</span>
+    </span>
+    <span class="rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-center">
+      <strong class="block text-lg leading-none text-stone-100" x-text="hours">{{ launch_countdown.hours }}</strong>
+      <span class="text-[0.58rem] uppercase tracking-[0.16em] text-stone-500">Std.</span>
+    </span>
+    <span class="rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-center">
+      <strong class="block text-lg leading-none text-stone-100" x-text="minutes">{{ launch_countdown.minutes }}</strong>
+      <span class="text-[0.58rem] uppercase tracking-[0.16em] text-stone-500">Min.</span>
+    </span>
+    <span class="rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-center">
+      <strong class="block text-lg leading-none text-stone-100" x-text="seconds">{{ launch_countdown.seconds }}</strong>
+      <span class="text-[0.58rem] uppercase tracking-[0.16em] text-stone-500">Sek.</span>
+    </span>
+  </div>
+{% endif %}

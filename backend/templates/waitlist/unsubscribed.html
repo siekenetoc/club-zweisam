@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Abgemeldet – Club Zweisam{% endblock %}
+{% block content %}
+  <section class="mx-auto max-w-xl py-12 text-center">
+    <h1 class="text-2xl font-semibold text-stone-50">Du bist abgemeldet.</h1>
+    <p class="mt-3 text-sm leading-relaxed text-stone-400">Du erhältst keine weiteren Launch-Informationen. Du kannst dich jederzeit wieder eintragen.</p>
+    <a href="{% url 'waitlist:index' %}" class="btn-ghost mt-6">Zur Warteliste</a>
+  </section>
+{% endblock %}

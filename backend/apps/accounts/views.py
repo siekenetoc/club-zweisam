@@ -1,5 +1,7 @@
 import json
 
+from allauth.account.views import SignupView
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
@@ -24,6 +26,18 @@ from apps.feed.models import (
     NotificationSubscription,
     PersonalNotificationChannel,
 )
+
+
+class GatedSignupView(SignupView):
+    def dispatch(self, request, *args, **kwargs):
+        if not settings.REGISTRATION_ENABLED:
+            messages.info(
+                request,
+                "Die Registrierung ist noch geschlossen. Trag dich gern in die Warteliste ein.",
+            )
+            return redirect("waitlist:index")
+        return super().dispatch(request, *args, **kwargs)
+
 
 MESSAGE_STREAM_CHANNELS = (
     ("email", "E-Mail"),

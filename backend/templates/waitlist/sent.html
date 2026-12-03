@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Fast geschafft – Club Zweisam{% endblock %}
+{% block content %}
+  <section class="mx-auto max-w-xl py-12 text-center">
+    <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-200">
+      <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/></svg>
+    </span>
+    <h1 class="mt-5 text-2xl font-semibold text-stone-50">Fast geschafft.</h1>
+    <p class="mt-3 text-sm leading-relaxed text-stone-400">Wir haben dir eine E-Mail geschickt. Bitte bestätige dort deine Anmeldung. Ohne Bestätigung nehmen wir dich nicht in die Warteliste auf.</p>
+    <p class="mt-4 text-xs text-stone-500">Keine E-Mail erhalten? Prüfe den Spamordner oder trage dich erneut ein.</p>
+    <a href="{% url 'waitlist:index' %}" class="btn-ghost mt-6">Zurück zur Warteliste</a>
+  </section>
+{% endblock %}

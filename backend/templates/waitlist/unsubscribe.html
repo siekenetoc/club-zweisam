@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Abmelden – Club Zweisam{% endblock %}
+{% block content %}
+  <section class="mx-auto max-w-xl py-12 text-center">
+    <p class="app-kicker">Warteliste</p>
+    <h1 class="mt-3 text-2xl font-semibold text-stone-50">Von der Warteliste abmelden?</h1>
+    <p class="mt-3 text-sm leading-relaxed text-stone-400">Soll <strong class="text-stone-200">{{ email }}</strong> keine Launch-Information mehr erhalten?</p>
+    <form method="post" class="mt-6">
+      {% csrf_token %}
+      <button type="submit" class="btn-primary">Abmelden</button>
+    </form>
+  </section>
+{% endblock %}

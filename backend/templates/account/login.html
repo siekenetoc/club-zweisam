@@ -29,6 +29,10 @@
   </form>
   <div class="mt-6 flex flex-wrap justify-between gap-3 text-sm text-stone-400">
     <a href="{% url 'account_reset_password' %}" class="underline decoration-white/20 underline-offset-4 hover:text-amber-300">Passwort vergessen?</a>
-    <a href="{% url 'accounts:register' %}" class="underline decoration-white/20 underline-offset-4 hover:text-amber-300">Konto anlegen</a>
+    {% if registration_enabled %}
+      <a href="{% url 'accounts:register' %}" class="underline decoration-white/20 underline-offset-4 hover:text-amber-300">Konto anlegen</a>
+    {% else %}
+      <a href="{% url 'waitlist:index' %}" class="underline decoration-white/20 underline-offset-4 hover:text-amber-300">Auf die Warteliste</a>
+    {% endif %}
   </div>
 {% endblock %}

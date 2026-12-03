@@ -76,9 +76,20 @@
           <p class="mt-5 max-w-xl text-base leading-relaxed text-stone-400 sm:text-lg">{{ landing.hero_text }}</p>
         </div>
         <div class="flex flex-wrap gap-3">
-          {% if landing.primary_cta_label %}<a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label }}</a>{% endif %}
-          {% if landing.secondary_cta_label %}<a href="{{ landing.secondary_cta_url }}" class="btn-ghost">{{ landing.secondary_cta_label }}</a>{% endif %}
+          {% if registration_enabled %}
+            {% if landing.primary_cta_label %}<a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label }}</a>{% endif %}
+            {% if landing.secondary_cta_label %}<a href="{{ landing.secondary_cta_url }}" class="btn-ghost">{{ landing.secondary_cta_label }}</a>{% endif %}
+          {% else %}
+            <a href="{% url 'waitlist:index' %}" class="btn-primary">Interesse vormerken</a>
+            <a href="{% url 'accounts:login' %}" class="btn-ghost">Anmelden</a>
+          {% endif %}
         </div>
+        {% if not registration_enabled and launch_countdown %}
+          <div class="max-w-xl rounded-2xl border border-amber-400/15 bg-stone-950/60 p-3">
+            <p class="mb-2 text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-amber-300">Startet in</p>
+            {% include "includes/launch_countdown.html" %}
+          </div>
+        {% endif %}
         <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs text-stone-500">
           <span class="inline-flex items-center gap-2"><svg class="h-4 w-4 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/></svg>Verschlüsselt gespeichert</span>
           <span class="inline-flex items-center gap-2"><svg class="h-4 w-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3.5 19 6v5.4c0 4.3-2.8 7.5-7 9.1-4.2-1.6-7-4.8-7-9.1V6l7-2.5Z"/></svg>Consent zuerst</span>
@@ -165,7 +176,7 @@
         <h2 class="mt-3 text-2xl font-semibold text-stone-50">In drei Schritten zu eurem Raum.</h2>
       </div>
       <div class="grid gap-4 sm:grid-cols-3">
-        <div class="app-card-soft p-5"><p class="text-2xl font-semibold text-amber-300">01</p><h3 class="mt-2 font-medium text-stone-100">Registrieren</h3><p class="mt-1 text-sm text-stone-400">Ein Konto für dich, danach lädt ihr euch gegenseitig ein.</p></div>
+        <div class="app-card-soft p-5"><p class="text-2xl font-semibold text-amber-300">01</p><h3 class="mt-2 font-medium text-stone-100">{% if registration_enabled %}Registrieren{% else %}Vormerken{% endif %}</h3><p class="mt-1 text-sm text-stone-400">{% if registration_enabled %}Ein Konto für dich, danach lädt ihr euch gegenseitig ein.{% else %}Trag dich in die Warteliste ein und wir informieren dich zum Start.{% endif %}</p></div>
         <div class="app-card-soft p-5"><p class="text-2xl font-semibold text-amber-300">02</p><h3 class="mt-2 font-medium text-stone-100">Clubraum gründen</h3><p class="mt-1 text-sm text-stone-400">Eure Regeln, euer Safeword, eure Module – ihr richtet ihn gemeinsam ein.</p></div>
         <div class="app-card-soft p-5"><p class="text-2xl font-semibold text-amber-300">03</p><h3 class="mt-2 font-medium text-stone-100">Vertraute Menschen einladen</h3><p class="mt-1 text-sm text-stone-400">Auf Wunsch mit Beratung, Mediation oder einem vertrauten Dritten.</p></div>
       </div>
@@ -191,7 +202,7 @@
         </details>
         <details class="app-card-soft group p-4">
           <summary class="cursor-pointer list-none font-medium text-stone-100 [&::-webkit-details-marker]:hidden">Wie starten wir?</summary>
-          <p class="mt-2 text-sm leading-relaxed text-stone-400">Registrieren, Clubraum gründen und anschließend vertraute Menschen einladen.</p>
+          <p class="mt-2 text-sm leading-relaxed text-stone-400">{% if registration_enabled %}Registrieren, Clubraum gründen und anschließend vertraute Menschen einladen.{% else %}Auf die Warteliste, zum Start informiert werden und anschließend euren Clubraum gründen.{% endif %}</p>
         </details>
       </div>
     </section>
@@ -200,11 +211,20 @@
       <h2 class="text-2xl font-semibold text-stone-50 sm:text-3xl">Bereit für euren eigenen Raum?</h2>
       <p class="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-stone-400">Startet mit einem Konto. Danach gründet ihr euren Clubraum und entscheidet gemeinsam, wie ihr ihn gestaltet.</p>
       <div class="mt-5 flex flex-wrap justify-center gap-3">
-        {% if landing.primary_cta_label %}<a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label }}</a>{% endif %}
-        {% if landing.secondary_cta_label %}<a href="{{ landing.secondary_cta_url }}" class="btn-ghost">{{ landing.secondary_cta_label }}</a>{% endif %}
+        {% if registration_enabled %}
+          {% if landing.primary_cta_label %}<a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label }}</a>{% endif %}
+          {% if landing.secondary_cta_label %}<a href="{{ landing.secondary_cta_url }}" class="btn-ghost">{{ landing.secondary_cta_label }}</a>{% endif %}
+        {% else %}
+          <a href="{% url 'waitlist:index' %}" class="btn-primary">Interesse vormerken</a>
+          <a href="{% url 'accounts:login' %}" class="btn-ghost">Anmelden</a>
+        {% endif %}
       </div>
     </section>
   </section>
+
+  {% if not registration_enabled and not user.is_authenticated %}
+    {% include "includes/launch_notice.html" %}
+  {% endif %}
 
   <div
     x-data="{
@@ -216,6 +236,7 @@
       accept() {
         try { localStorage.setItem('cz-cookie-notice-v1', 'accepted'); }
         catch (error) {}
+        window.dispatchEvent(new CustomEvent('cz-cookie-accepted'));
         this.visible = false;
       }
     }"

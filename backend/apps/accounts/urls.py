@@ -1,12 +1,13 @@
-from allauth.account.views import LoginView, LogoutView, SignupView
+from allauth.account.views import LoginView, LogoutView
 from django.urls import path
 
 from apps.accounts import views
+from apps.accounts.views import GatedSignupView
 
 app_name = "accounts"
 
 urlpatterns = [
-    path("registrieren/", SignupView.as_view(), name="register"),
+    path("registrieren/", GatedSignupView.as_view(), name="register"),
     path("anmelden/", LoginView.as_view(), name="login"),
     path("abmelden/", LogoutView.as_view(), name="logout"),
     path("konto/", views.profile, name="profile"),

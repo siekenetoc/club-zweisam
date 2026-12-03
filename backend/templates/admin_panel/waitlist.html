@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Warteliste – Club Zweisam{% endblock %}
+
+{% block content %}
+  <section class="space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-sm uppercase tracking-[0.3em] text-amber-500">Verwaltung</p>
+        <h1 class="mt-2 text-3xl font-semibold">Warteliste</h1>
+        <p class="mt-2 text-stone-400">Interessenten für den öffentlichen Start. Nur bestätigte Einträge erhalten Launch-Mails.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="{% url 'admin_panel:waitlist_export' %}" class="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">CSV exportieren</a>
+        <a href="/admin/waitlist/waitlistentry/" class="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">Django-Admin</a>
+        <a href="{% url 'admin_panel:dashboard' %}" class="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">Zurück</a>
+      </div>
+    </div>
+
+    <dl class="grid gap-4 sm:grid-cols-4">
+      <div class="app-card-soft p-5"><dt class="text-xs uppercase tracking-widest text-stone-500">Gesamt</dt><dd class="mt-2 text-2xl font-semibold">{{ total_count }}</dd></div>
+      <div class="app-card-soft p-5"><dt class="text-xs uppercase tracking-widest text-stone-500">Unbestätigt</dt><dd class="mt-2 text-2xl font-semibold text-amber-200">{{ pending_count }}</dd></div>
+      <div class="app-card-soft p-5"><dt class="text-xs uppercase tracking-widest text-stone-500">Bestätigt</dt><dd class="mt-2 text-2xl font-semibold text-emerald-200">{{ confirmed_count }}</dd></div>
+      <div class="app-card-soft p-5"><dt class="text-xs uppercase tracking-widest text-stone-500">Abgemeldet</dt><dd class="mt-2 text-2xl font-semibold text-stone-400">{{ unsubscribed_count }}</dd></div>
+    </dl>
+
+    <div class="app-card-soft p-5">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Launch-Mails</h2>
+          <p class="mt-2 text-sm text-stone-300">{{ launch_pending_count }} bestätigte Interessenten sind noch nicht benachrichtigt.</p>
+          {% if not registration_enabled %}
+            <p class="mt-2 text-xs text-amber-300">Die Registrierung ist aktuell geschlossen. Öffne sie erst, bevor du die Launch-Mails versendest.</p>
+          {% endif %}
+          <p class="mt-2 text-xs text-stone-500">Der Versand erfolgt synchron. Bei großen Listen kann das einige Zeit dauern; der Vorgang ist idempotent und kann nach Fehlern erneut gestartet werden.</p>
+        </div>
+        <form method="post" class="flex max-w-sm flex-col items-start gap-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="send_launch" />
+          <label class="flex items-start gap-2 text-xs text-stone-400"><input type="checkbox" name="confirm" required value="1" class="mt-0.5 h-4 w-4 rounded border-stone-600 bg-stone-900 text-amber-500 focus:ring-amber-500" /> Ich habe geprüft, dass die Plattform freigeschaltet ist und die Mails jetzt versendet werden sollen.</label>
+          <button type="submit" class="btn-primary px-4 py-2 text-xs"{% if not launch_pending_count %} disabled{% endif %}>Launch-Mails senden</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-white/10">
+      <div class="border-b border-white/10 bg-white/[0.03] px-4 py-3 text-xs uppercase tracking-widest text-stone-500">Letzte Einträge</div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+          <thead class="border-b border-white/10 text-[0.62rem] uppercase tracking-wider text-stone-500">
+            <tr><th class="px-4 py-3">E-Mail</th><th class="px-4 py-3">Name</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Eingetragen</th><th class="px-4 py-3">Bestätigt</th><th class="px-4 py-3">Launch-Mail</th></tr>
+          </thead>
+          <tbody class="divide-y divide-white/5">
+            {% for entry in entries %}
+              <tr>
+                <td class="px-4 py-3 text-stone-200">{{ entry.email }}</td>
+                <td class="px-4 py-3 text-stone-300">{{ entry.name }}</td>
+                <td class="px-4 py-3"><span class="chip">{{ entry.get_status_display }}</span></td>
+                <td class="px-4 py-3 text-xs text-stone-500">{{ entry.created_at|date:"d.m.Y H:i" }}</td>
+                <td class="px-4 py-3 text-xs text-stone-500">{{ entry.confirmed_at|date:"d.m.Y H:i"|default:"–" }}</td>
+                <td class="px-4 py-3 text-xs text-stone-500">{{ entry.launch_notified_at|date:"d.m.Y H:i"|default:"–" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="px-4 py-8 text-center text-sm text-stone-500">Noch keine Einträge.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+{% endblock %}

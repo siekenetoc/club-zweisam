@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}E-Mail bestätigen – Club Zweisam{% endblock %}
+{% block content %}
+  <section class="mx-auto max-w-xl py-12 text-center">
+    <p class="app-kicker">Warteliste</p>
+    <h1 class="mt-3 text-2xl font-semibold text-stone-50">E-Mail bestätigen</h1>
+    <p class="mt-3 text-sm leading-relaxed text-stone-400">Bitte bestätige, dass <strong class="text-stone-200">{{ email }}</strong> in die Warteliste aufgenommen werden soll.</p>
+    <form method="post" class="mt-6">
+      {% csrf_token %}
+      <button type="submit" class="btn-primary">E-Mail bestätigen</button>
+    </form>
+    <p class="mt-4 text-xs text-stone-500">Mit der Bestätigung stimmst du der einmaligen Information zum Launch zu. Du kannst dich jederzeit wieder abmelden.</p>
+  </section>
+{% endblock %}

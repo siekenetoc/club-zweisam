@@ -21,6 +21,7 @@ def robots_txt(request):
             "Allow: /",
             "Disallow: /accounts/",
             "Disallow: /registrieren/",
+            "Disallow: /interesse/",
             "Disallow: /anmelden/",
             "Disallow: /konto/",
             "Disallow: /clubraum/",
