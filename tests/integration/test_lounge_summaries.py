@@ -10,6 +10,7 @@ from apps.clubroom.models import Membership
 from apps.clubroom.permissions import GUEST, OWNER
 from apps.clubroom.services import create_clubroom
 from apps.deep_talk.models import TalkNote, TalkSession
+from apps.gallery.models import Album, GalleryImage
 from apps.insights.models import STATUS_PRIVATE, STATUS_SHARED, Insight
 
 pytestmark = pytest.mark.django_db
@@ -118,3 +119,68 @@ def test_lounge_no_longer_contains_profile_configuration(client):
     assert 'id="shield-settings-pin"' in profile
     assert "Portal-Push-Kanäle" in profile
     assert "Safe Mode & letzte Ereignisse" in profile
+
+
+def test_lounge_shows_one_image_from_each_gallery(client):
+    clubroom, anna, bea = make_room()
+    album = Album.objects.create(clubroom=clubroom, title="Erinnerungen", created_by=bea)
+    own = GalleryImage.objects.create(
+        album=album,
+        image="gallery/own.webp",
+        thumb="gallery/thumbs/own.webp",
+        uploaded_by=anna,
+        caption="Unser Ausflug",
+    )
+    partner = GalleryImage.objects.create(
+        album=album,
+        image="gallery/partner.webp",
+        thumb="gallery/thumbs/partner.webp",
+        uploaded_by=bea,
+        caption="Unser Abend",
+    )
+    client.force_login(anna)
+    response = client.get(reverse("lounge:index"))
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert "Bilder aus eurem Museum" in body
+    assert f"/galerie/bild/{own.pk}/" in body
+    assert f"/galerie/bild/{partner.pk}/" in body
+    assert "Dein Bild" in body
+    assert f"Von {bea.display_label}" in body
+    assert response.context["museum_images"]["own"] == own
+    assert response.context["museum_images"]["partner"] == partner
+
+
+def test_lounge_museum_uses_placeholder_when_one_gallery_is_empty(client):
+    clubroom, anna, bea = make_room()
+    album = Album.objects.create(clubroom=clubroom, title="Nur Anna", created_by=anna)
+    GalleryImage.objects.create(
+        album=album,
+        image="gallery/own.webp",
+        thumb="gallery/thumbs/own.webp",
+        uploaded_by=anna,
+    )
+    client.force_login(anna)
+    body = client.get(reverse("lounge:index")).content.decode()
+    assert "Bilder aus eurem Museum" in body
+    assert "Noch kein Bild des Gegenübers" in body
+
+
+def test_lounge_museum_hidden_for_guest_and_without_images(client):
+    clubroom, anna, bea = make_room()
+    client.force_login(anna)
+    assert "Bilder aus eurem Museum" not in client.get(reverse("lounge:index")).content.decode()
+
+    guest = User.objects.create_user(
+        username="gast", email="gast@example.com", password="sehr-geheim-1234"
+    )
+    Membership.objects.create(clubroom=clubroom, user=guest, role=GUEST)
+    album = Album.objects.create(clubroom=clubroom, title="Gemeinsam", created_by=bea)
+    GalleryImage.objects.create(
+        album=album,
+        image="gallery/guest.webp",
+        thumb="gallery/thumbs/guest.webp",
+        uploaded_by=bea,
+    )
+    client.force_login(guest)
+    assert "Bilder aus eurem Museum" not in client.get(reverse("lounge:index")).content.decode()

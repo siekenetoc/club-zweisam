@@ -1,3 +1,5 @@
+import random
+
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
@@ -8,7 +10,10 @@ from apps.calendar.models import (
     CalendarEntry,
     DateNight,
 )
+from apps.clubroom.models import Membership
+from apps.clubroom.permissions import OWNER
 from apps.deep_talk.models import TalkNote
+from apps.gallery.models import GalleryImage
 from apps.insights.models import STATUS_SHARED, Insight
 
 
@@ -93,4 +98,42 @@ def next_date_night(*, clubroom):
         "date": entry.start_at,
         "author": entry.created_by,
         "url": reverse("calendar:index"),
+    }
+
+
+def _random_image(queryset):
+    count = queryset.count()
+    if not count:
+        return None
+    return queryset.order_by("id")[random.randrange(count)]
+
+
+def museum_memories(*, clubroom, user):
+    own = _random_image(
+        GalleryImage.objects.filter(
+            album__clubroom=clubroom,
+            uploaded_by=user,
+        ).select_related("album", "uploaded_by")
+    )
+    partner_ids = list(
+        Membership.objects.filter(
+            clubroom=clubroom,
+            revoked_at__isnull=True,
+            role=OWNER,
+        )
+        .exclude(user=user)
+        .values_list("user_id", flat=True)
+    )
+    partner = _random_image(
+        GalleryImage.objects.filter(
+            album__clubroom=clubroom,
+            uploaded_by_id__in=partner_ids,
+        ).select_related("album", "uploaded_by")
+    )
+    if own is None and partner is None:
+        return None
+    return {
+        "own": own,
+        "partner": partner,
+        "partner_user": partner.uploaded_by if partner is not None else None,
     }

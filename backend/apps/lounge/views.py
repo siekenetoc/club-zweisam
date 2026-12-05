@@ -34,6 +34,7 @@ from apps.lounge.services import (
 from apps.lounge.summaries import (
     latest_visible_insight,
     latest_visible_talk_note,
+    museum_memories,
     next_date_night,
 )
 from apps.preferences.services import spotlight_answer
@@ -83,6 +84,7 @@ def index(request):
     insight_summary = None
     talk_summary = None
     date_summary = None
+    museum_images = None
     if membership.role == OWNER:
         preference_spotlight = spotlight_answer(
             clubroom=clubroom,
@@ -101,6 +103,8 @@ def index(request):
             talk_summary = latest_visible_talk_note(clubroom=clubroom, user=request.user)
         if membership.has_module_access("calendar"):
             date_summary = next_date_night(clubroom=clubroom)
+        if membership.has_module_access("gallery"):
+            museum_images = museum_memories(clubroom=clubroom, user=request.user)
     next_action_key = f"lounge_next_action_dismissed_{timezone.localdate()}"
     if request.GET.get("dismiss_action") == "1":
         request.session[next_action_key] = True
@@ -137,6 +141,7 @@ def index(request):
             "insight_summary": insight_summary,
             "talk_summary": talk_summary,
             "date_summary": date_summary,
+            "museum_images": museum_images,
             "has_summaries": any(
                 (insight_summary, talk_summary, date_summary, gratitude_spotlight)
             ),

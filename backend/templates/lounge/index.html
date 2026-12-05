@@ -109,6 +109,53 @@
       </section>
     {% endif %}
 
+    {% if museum_images %}
+      <section class="app-card-soft p-5 sm:p-6">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p class="app-kicker text-[0.6rem] text-rose-300">Gemeinsame Erinnerungen</p>
+            <h2 class="mt-1 text-lg font-semibold text-stone-50">Bilder aus eurem Museum</h2>
+            <p class="mt-1 text-sm text-stone-400">Ein Blick in deine Galerie und in die deines Gegenübers.</p>
+          </div>
+          <a href="{% url 'gallery:index' %}" class="btn-ghost text-sm">Galerie öffnen</a>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <a href="{% if museum_images.own %}{% url 'gallery:image' museum_images.own.pk %}{% else %}{% url 'gallery:index' %}{% endif %}" class="group overflow-hidden rounded-2xl border border-white/10 bg-black/20 transition hover:border-rose-300/35">
+            <div class="aspect-[4/3] overflow-hidden bg-stone-900">
+              {% if museum_images.own %}
+                {% if museum_images.own.thumb %}<img src="{% url 'gallery:thumb' museum_images.own.pk %}" alt="{{ museum_images.own.caption|default:'Bild aus deiner Galerie' }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />{% else %}<img src="{% url 'gallery:image' museum_images.own.pk %}" alt="{{ museum_images.own.caption|default:'Bild aus deiner Galerie' }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />{% endif %}
+              {% else %}
+                <div class="flex h-full flex-col items-center justify-center gap-1 text-center text-stone-500">
+                  <span class="text-xl">＋</span>
+                  <span class="px-3 text-[0.68rem]">Noch kein Bild von dir</span>
+                </div>
+              {% endif %}
+            </div>
+            <div class="p-3">
+              <p class="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-rose-300">Dein Bild</p>
+              {% if museum_images.own.caption %}<p class="mt-1 truncate text-xs text-stone-400">{{ museum_images.own.caption }}</p>{% else %}<p class="mt-1 text-xs text-stone-500">Aus deiner Galerie</p>{% endif %}
+            </div>
+          </a>
+          <a href="{% if museum_images.partner %}{% url 'gallery:image' museum_images.partner.pk %}{% else %}{% url 'gallery:index' %}{% endif %}" class="group overflow-hidden rounded-2xl border border-white/10 bg-black/20 transition hover:border-rose-300/35">
+            <div class="aspect-[4/3] overflow-hidden bg-stone-900">
+              {% if museum_images.partner %}
+                {% if museum_images.partner.thumb %}<img src="{% url 'gallery:thumb' museum_images.partner.pk %}" alt="{{ museum_images.partner.caption|default:'Bild aus der Galerie deines Gegenübers' }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />{% else %}<img src="{% url 'gallery:image' museum_images.partner.pk %}" alt="{{ museum_images.partner.caption|default:'Bild aus der Galerie deines Gegenübers' }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />{% endif %}
+              {% else %}
+                <div class="flex h-full flex-col items-center justify-center gap-1 text-center text-stone-500">
+                  <span class="text-xl">＋</span>
+                  <span class="px-3 text-[0.68rem]">Noch kein Bild des Gegenübers</span>
+                </div>
+              {% endif %}
+            </div>
+            <div class="p-3">
+              <p class="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-rose-300">{% if museum_images.partner_user %}Von {{ museum_images.partner_user.display_label }}{% else %}Galerie deines Gegenübers{% endif %}</p>
+              {% if museum_images.partner.caption %}<p class="mt-1 truncate text-xs text-stone-400">{{ museum_images.partner.caption }}</p>{% else %}<p class="mt-1 text-xs text-stone-500">Aus der Galerie deines Gegenübers</p>{% endif %}
+            </div>
+          </a>
+        </div>
+      </section>
+    {% endif %}
+
     {% if nav_preferences_available %}
       <div class="app-card-soft overflow-hidden">
         <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
