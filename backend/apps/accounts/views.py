@@ -22,10 +22,13 @@ from apps.feed.delivery import send_via_channel
 from apps.feed.models import (
     EVENT_CHOICES,
     EVENT_MESSAGE_CREATED,
+    NotificationChannel,
     NotificationPreference,
     NotificationSubscription,
     PersonalNotificationChannel,
 )
+from apps.feed.notices import link_for_event
+from apps.lounge.services import queued_count, recent_notifications
 
 
 class GatedSignupView(SignupView):
@@ -141,6 +144,43 @@ def _notification_matrix(user, membership, stream_options):
     return columns, rows
 
 
+def _portal_notification_context(user, membership):
+    if membership is None:
+        return {
+            "portal_channels": [],
+            "safe_mode_active": user.is_safe_mode_active,
+            "queued_count": 0,
+            "recent_notifications": [],
+        }
+    channels = list(
+        NotificationChannel.objects.filter(clubroom=membership.clubroom, is_enabled=True)
+    )
+    subscriptions = {
+        subscription.channel_id: subscription
+        for subscription in NotificationSubscription.objects.filter(user=user, channel__in=channels)
+    }
+    portal_channels = [
+        {
+            "channel": channel,
+            "subscription": subscriptions.get(channel.pk),
+            "destination": (
+                subscriptions[channel.pk].destination if channel.pk in subscriptions else ""
+            ),
+        }
+        for channel in channels
+    ]
+    recent = list(recent_notifications(user))
+    for notification in recent:
+        if not notification.link_path:
+            notification.link_path = link_for_event(notification.event_type)
+    return {
+        "portal_channels": portal_channels,
+        "safe_mode_active": user.is_safe_mode_active,
+        "queued_count": queued_count(user),
+        "recent_notifications": recent,
+    }
+
+
 @login_required
 def profile(request):
     membership = (
@@ -208,6 +248,7 @@ def profile(request):
                         ("element", "Element"),
                         ("gotify", "Gotify"),
                     ],
+                    **_portal_notification_context(request.user, membership),
                 },
             )
         if action == "message_stream_save":
@@ -328,6 +369,7 @@ def profile(request):
                 ("element", "Element"),
                 ("gotify", "Gotify"),
             ],
+            **_portal_notification_context(request.user, membership),
         },
     )
 

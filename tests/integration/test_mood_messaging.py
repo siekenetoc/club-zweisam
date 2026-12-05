@@ -43,6 +43,7 @@ def test_mood_dashboard_accepts_time_filters(client):
     assert all(panel["has_data"] for panel in response.context["panels"])
     assert "Energie" in content
     assert "Nähe" in content
+    assert "Skala: 1 = sehr schlecht, 5 = sehr gut." in content
     assert {stat["label"] for stat in response.context["people"][0]["metric_stats"]} == {
         "Stimmung",
         "Energie",

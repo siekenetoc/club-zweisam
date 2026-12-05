@@ -233,6 +233,7 @@ def test_moderator_sees_status_but_no_secret_answers(client):
     client.force_login(moderator)
     content = client.get(reverse("lounge:index")).content.decode()
     assert "Stimmungs-Monitor" in content
+    assert "Skala: 1 = sehr schlecht, 5 = sehr gut." in content
     assert "Stimmung 4/5" not in content
 
 

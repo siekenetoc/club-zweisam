@@ -18,7 +18,6 @@ from apps.feed.models import (
     NotificationChannel,
     NotificationSubscription,
 )
-from apps.feed.notices import link_for_event
 from apps.gratitude.services import random_partner_gratitude
 from apps.lounge.forms import CheckInForm
 from apps.lounge.models import CheckIn
@@ -28,11 +27,14 @@ from apps.lounge.services import (
     create_check_in,
     has_weekly_review,
     next_action,
-    queued_count,
-    recent_notifications,
     set_safe_mode,
     toggle_weekly_review,
     weekly_review,
+)
+from apps.lounge.summaries import (
+    latest_visible_insight,
+    latest_visible_talk_note,
+    next_date_night,
 )
 from apps.preferences.services import spotlight_answer
 
@@ -76,25 +78,11 @@ def index(request):
     mood_data = barometer(clubroom)
     course_label, course_class = _course(mood_data)
     barometer_version = fingerprint(CheckIn.objects.filter(clubroom=clubroom))
-    channels = list(NotificationChannel.objects.filter(clubroom=clubroom, is_enabled=True))
-    subscriptions = {
-        subscription.channel_id: subscription
-        for subscription in NotificationSubscription.objects.filter(
-            user=request.user, channel__in=channels
-        )
-    }
-    channel_entries = [
-        {
-            "channel": channel,
-            "subscription": subscriptions.get(channel.pk),
-            "destination": (
-                subscriptions[channel.pk].destination if channel.pk in subscriptions else ""
-            ),
-        }
-        for channel in channels
-    ]
     preference_spotlight = None
     gratitude_spotlight = None
+    insight_summary = None
+    talk_summary = None
+    date_summary = None
     if membership.role == OWNER:
         preference_spotlight = spotlight_answer(
             clubroom=clubroom,
@@ -107,6 +95,12 @@ def index(request):
                 clubroom=clubroom,
                 user=request.user,
             )
+        if membership.has_module_access("insights"):
+            insight_summary = latest_visible_insight(clubroom=clubroom, user=request.user)
+        if membership.has_module_access("deep_talk"):
+            talk_summary = latest_visible_talk_note(clubroom=clubroom, user=request.user)
+        if membership.has_module_access("calendar"):
+            date_summary = next_date_night(clubroom=clubroom)
     next_action_key = f"lounge_next_action_dismissed_{timezone.localdate()}"
     if request.GET.get("dismiss_action") == "1":
         request.session[next_action_key] = True
@@ -122,10 +116,6 @@ def index(request):
         next_capsule = sealed_for(clubroom=clubroom, user=request.user).first()
         if next_capsule is not None:
             capsule_countdown = countdown_for(next_capsule.unlock_at)
-    notifications = list(recent_notifications(request.user))
-    for notification in notifications:
-        if not notification.link_path:
-            notification.link_path = link_for_event(notification.event_type)
     return render(
         request,
         "lounge/index.html",
@@ -141,13 +131,15 @@ def index(request):
             "barometer_version": barometer_version,
             "review_opt_in": review_opt_in,
             "review": review,
-            "notifications": notifications,
-            "queued_count": queued_count(request.user),
-            "safe_mode_active": request.user.is_safe_mode_active,
             "has_feed": membership.has_module_access("feed"),
-            "notification_channels": channel_entries,
             "preference_spotlight": preference_spotlight,
             "gratitude_spotlight": gratitude_spotlight,
+            "insight_summary": insight_summary,
+            "talk_summary": talk_summary,
+            "date_summary": date_summary,
+            "has_summaries": any(
+                (insight_summary, talk_summary, date_summary, gratitude_spotlight)
+            ),
             "conductor": conductor,
             "next_capsule": next_capsule,
             "capsule_countdown": capsule_countdown,
@@ -420,13 +412,13 @@ def notification_subscription(request):
     ).first()
     if channel is None:
         messages.error(request, "Dieser Kanal ist nicht verfügbar.")
-        return redirect("lounge:index")
+        return redirect("accounts:profile")
 
     action = request.POST.get("action")
     destination = request.POST.get("destination", "").strip()
     if len(destination) > 255:
         messages.error(request, "Ziel ist zu lang.")
-        return redirect("lounge:index")
+        return redirect("accounts:profile")
 
     subscription, _ = NotificationSubscription.objects.get_or_create(
         channel=channel, user=request.user
@@ -435,7 +427,7 @@ def notification_subscription(request):
         subscription.is_enabled = False
         subscription.save(update_fields=["is_enabled", "updated_at"])
         messages.success(request, "Push-Benachrichtigung deaktiviert.")
-        return redirect("lounge:index")
+        return redirect("accounts:profile")
 
     config = channel.get_config()
     if not destination and not config.get("default_target") and channel.provider != PROVIDER_GOTIFY:
@@ -443,14 +435,14 @@ def notification_subscription(request):
             request,
             "Für diesen Kanal wird ein Ziel benötigt (Telefonnummer, Chat-ID oder Raum-ID).",
         )
-        return redirect("lounge:index")
+        return redirect("accounts:profile")
 
     if destination:
         subscription.destination = destination
     subscription.is_enabled = True
     subscription.save(update_fields=["destination", "is_enabled", "updated_at"])
     messages.success(request, "Push-Benachrichtigung aktiviert. Nur ein Link, kein Inhalt.")
-    return redirect("lounge:index")
+    return redirect("accounts:profile")
 
 
 @login_required
@@ -481,4 +473,4 @@ def safe_mode(request):
             f"Safe Mode deaktiviert. {delivered} gepufferte Benachrichtigungen "
             "wurden ohne Inhalt zugestellt.",
         )
-    return redirect("lounge:index")
+    return redirect("accounts:profile")

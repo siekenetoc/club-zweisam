@@ -1,0 +1,16 @@
+<article id="advent-door-{{ door.pk }}" class="rounded-xl border border-white/10 bg-black/20 p-2 text-center">
+  <p class="text-[0.6rem] uppercase tracking-wider text-stone-500">Tür {{ door.day }}</p>
+  {% if error %}
+    <p class="mt-2 text-[0.65rem] leading-relaxed text-rose-300">{{ error }}</p>
+  {% elif door.opened_at %}
+    <p class="mt-1 text-xs font-medium text-stone-200">{{ door.title }}</p>
+    <p class="mt-1 text-[0.68rem] leading-relaxed text-stone-400">{{ door.content }}</p>
+  {% elif door.is_available %}
+    <form method="post" action="{% url 'calendar:advent_open' door.pk %}" hx-post="{% url 'calendar:advent_open' door.pk %}" hx-target="#advent-door-{{ door.pk }}" hx-swap="outerHTML" class="mt-2">
+      {% csrf_token %}
+      <button type="submit" class="rounded-md bg-amber-500 px-2 py-1 text-[0.65rem] font-medium text-stone-950">Öffnen</button>
+    </form>
+  {% else %}
+    <p class="mt-2 text-[0.65rem] text-stone-600">wartet</p>
+  {% endif %}
+</article>

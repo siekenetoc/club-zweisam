@@ -22,17 +22,7 @@
         </div>
         <div class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
           {% for door in calendar.doors.all %}
-            <article class="rounded-xl border border-white/10 bg-black/20 p-2 text-center">
-              <p class="text-[0.6rem] uppercase tracking-wider text-stone-500">Tür {{ door.day }}</p>
-              {% if door.opened_at %}
-                <p class="mt-1 text-xs font-medium text-stone-200">{{ door.title }}</p>
-                <p class="mt-1 text-[0.68rem] leading-relaxed text-stone-400">{{ door.content }}</p>
-              {% elif door.is_available %}
-                <form method="post" action="{% url 'calendar:advent_open' door.pk %}" class="mt-2">{% csrf_token %}<button type="submit" class="rounded-md bg-amber-500 px-2 py-1 text-[0.65rem] font-medium text-stone-950">Öffnen</button></form>
-              {% else %}
-                <p class="mt-2 text-[0.65rem] text-stone-600">wartet</p>
-              {% endif %}
-            </article>
+            {% include "calendar/_advent_door.html" with door=door %}
           {% endfor %}
         </div>
       </section>

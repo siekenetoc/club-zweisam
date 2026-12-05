@@ -256,12 +256,12 @@ def test_provider_payloads(monkeypatch, provider, config, expected_url, expected
     assert "/lounge/" in str(payload)
 
 
-def test_lounge_subscription_ui(client):
+def test_profile_subscription_ui(client):
     clubroom, anna, _ = make_room()
     channel = make_channel(clubroom, config={"bot_token": "bot", "default_target": "42"})
     client.force_login(anna)
-    content = client.get(reverse("lounge:index")).content.decode()
-    assert "Push-Benachrichtigungen" in content
+    content = client.get(reverse("accounts:profile")).content.decode()
+    assert "Portal-Push-Kanäle" in content
     assert channel.label in content
 
     response = client.post(

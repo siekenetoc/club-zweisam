@@ -50,6 +50,8 @@
       <a href="{% url 'accounts:delete' %}" class="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-300 hover:border-red-700 hover:text-red-300">Konto löschen</a>
     </div>
 
+    {% include "accounts/_privacy_shield.html" %}
+
     <form method="post" enctype="multipart/form-data" class="space-y-5 app-card-soft p-5">
       {% csrf_token %}
       <input type="hidden" name="action" value="profile_save" />
@@ -197,6 +199,8 @@
         </div>
       </form>
     </div>
+
+    {% include "accounts/_portal_notifications.html" %}
 
     {% if not user.is_staff %}
     <div id="push-kanaele" class="space-y-3">

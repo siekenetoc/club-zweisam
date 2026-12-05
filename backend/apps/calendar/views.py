@@ -17,6 +17,7 @@ from apps.calendar.models import CATEGORY_CHOICES, CalendarEntry, CalendarFeedTo
 from apps.calendar.services import countdown_for, next_pitch
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
+from apps.core.live import is_htmx
 
 
 def _owner(request):
@@ -308,11 +309,21 @@ def open_advent_door(request, pk):
     from apps.calendar.models import AdventDoor
 
     door = get_object_or_404(AdventDoor, pk=pk, calendar__clubroom=membership.clubroom)
+    error = ""
     if not door.is_available():
-        messages.error(request, "Dieses Türchen öffnet sich erst an seinem Tag.")
+        error = "Dieses Türchen öffnet sich erst an seinem Tag."
     elif door.opened_at is None:
         door.opened_at = timezone.now()
         door.opened_by = request.user
         door.save(update_fields=["opened_at", "opened_by", "updated_at"])
+    if is_htmx(request):
+        return render(
+            request,
+            "calendar/_advent_door.html",
+            {"door": door, "error": error},
+        )
+    if error:
+        messages.error(request, error)
+    else:
         messages.success(request, "Türchen geöffnet.")
     return redirect("calendar:advent")

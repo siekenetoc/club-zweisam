@@ -238,6 +238,53 @@ def test_next_pitch_and_countdown_ignore_tasks_and_past_entries():
     assert countdown["is_past"] is False
 
 
+def test_advent_door_htmx_returns_partial(client):
+    clubroom, owner, _ = make_room()
+    calendar = AdventCalendar.objects.create(
+        clubroom=clubroom,
+        title="Unser Advent",
+        start_date=timezone.localdate(),
+        length=7,
+        created_by=owner,
+    )
+    door = AdventDoor.objects.create(
+        calendar=calendar, day=1, title="Heute", content="Ein kleiner Impuls"
+    )
+    client.force_login(owner)
+    response = client.post(
+        reverse("calendar:advent_open", kwargs={"pk": door.pk}),
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    body = response.content.decode()
+    assert "<html" not in body
+    assert "Heute" in body
+    assert "Ein kleiner Impuls" in body
+    door.refresh_from_db()
+    assert door.opened_at is not None
+
+
+def test_advent_door_htmx_shows_unavailable_error(client):
+    clubroom, owner, _ = make_room()
+    calendar = AdventCalendar.objects.create(
+        clubroom=clubroom,
+        title="Unser Advent",
+        start_date=timezone.localdate(),
+        length=7,
+        created_by=owner,
+    )
+    door = AdventDoor.objects.create(
+        calendar=calendar, day=2, title="Morgen", content="Noch verborgen"
+    )
+    client.force_login(owner)
+    response = client.post(
+        reverse("calendar:advent_open", kwargs={"pk": door.pk}),
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    assert "erst an seinem Tag" in response.content.decode()
+
+
 def test_advent_calendar_opens_only_on_its_day(client):
     clubroom, owner, _ = make_room()
     calendar = AdventCalendar.objects.create(

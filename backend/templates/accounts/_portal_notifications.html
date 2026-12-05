@@ -1,0 +1,65 @@
+<div id="portal-push" class="app-card-soft p-5">
+  <h2 class="text-xs uppercase tracking-widest text-stone-500">Portal-Push-Kanäle</h2>
+  <p class="mt-2 text-sm text-stone-300">
+    Externe Pushes sind inhaltslos: nur der Hinweis auf ein neues Ereignis
+    und ein Link auf die passende Seite. Kein Titel, kein Wunsch, keine Antwort.
+    Im Safe Mode wird nicht gesendet.
+  </p>
+  <div class="mt-4 space-y-4">
+    {% for entry in portal_channels %}
+      <form method="post" action="{% url 'lounge:notification_subscription' %}" class="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3">
+        {% csrf_token %}
+        <input type="hidden" name="channel_id" value="{{ entry.channel.pk }}" />
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-sm text-stone-200">{{ entry.channel.label }}</p>
+            <p class="text-xs text-stone-500">{{ entry.channel.get_provider_display }}</p>
+          </div>
+          <span class="text-xs {% if entry.subscription and entry.subscription.is_enabled %}text-emerald-300{% else %}text-stone-500{% endif %}">
+            {% if entry.subscription and entry.subscription.is_enabled %}aktiv{% else %}inaktiv{% endif %}
+          </span>
+        </div>
+        <div>
+          <label for="destination-{{ entry.channel.pk }}" class="mb-1 block text-xs text-stone-400">Ziel (optional, falls kein Standardziel konfiguriert ist)</label>
+          <input id="destination-{{ entry.channel.pk }}" name="destination" value="{{ entry.destination }}" autocomplete="off" class="w-full rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-sm text-stone-100" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" name="action" value="enable" class="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-200 hover:border-amber-500 hover:text-amber-400">Aktivieren/Speichern</button>
+          {% if entry.subscription and entry.subscription.is_enabled %}
+            <button type="submit" name="action" value="disable" class="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-400 hover:border-red-700 hover:text-red-300">Deaktivieren</button>
+          {% endif %}
+        </div>
+      </form>
+    {% empty %}
+      <p class="text-sm text-stone-500">Keine Portal-Push-Kanäle eingerichtet. Ein Portal-Admin kann sie im Django-Admin anlegen.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="app-card-soft p-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-xs uppercase tracking-widest text-stone-500">Safe Mode & letzte Ereignisse</h2>
+      <p class="mt-2 text-sm text-stone-300">
+        {% if safe_mode_active %}Safe Mode aktiv. {{ queued_count }} Benachrichtigungen gepuffert.{% else %}Keine Inhalte, nur Ereignistypen.{% endif %}
+      </p>
+    </div>
+    <form method="post" action="{% url 'lounge:safe_mode' %}">
+      {% csrf_token %}
+      <input type="hidden" name="active" value="{% if safe_mode_active %}0{% else %}1{% endif %}" />
+      <button type="submit" class="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-200 hover:border-amber-500 hover:text-amber-400">
+        {% if safe_mode_active %}Safe Mode deaktivieren{% else %}Safe Mode aktivieren{% endif %}
+      </button>
+    </form>
+  </div>
+  <div class="mt-4 space-y-2">
+    {% for notification in recent_notifications %}
+      <a href="{{ notification.link_path|default:'/lounge/' }}" @click="window.czAckNotice({{ notification.pk }})" class="flex items-center justify-between rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-stone-300 transition hover:border-amber-400/40 hover:text-amber-200">
+        <span>{{ notification.get_event_type_display }}</span>
+        <span class="text-xs text-stone-500">{{ notification.created_at|date:"d.m. H:i" }} · Ansehen →</span>
+      </a>
+    {% empty %}
+      <p class="text-sm text-stone-500">Noch keine Zustellungen.</p>
+    {% endfor %}
+  </div>
+</div>
