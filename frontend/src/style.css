@@ -201,6 +201,10 @@
     overflow: hidden;
   }
 
+  body.gallery-lightbox-open {
+    overflow: hidden;
+  }
+
   .chat-fullscreen .chat-composer {
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)) !important;
   }

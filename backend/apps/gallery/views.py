@@ -39,6 +39,7 @@ def index(request):
     albums = list(
         Album.objects.filter(clubroom=clubroom)
         .annotate(image_count=Count("images"))
+        .select_related("created_by")
         .prefetch_related("images")
     )
     image_total = sum(album.image_count for album in albums)

@@ -342,6 +342,92 @@ document.addEventListener(
   true
 );
 
+Alpine.data("galleryLightbox", () => ({
+  open: false,
+  scope: "album",
+  albumImages: [],
+  allImages: [],
+  index: 0,
+  pageSize: 10,
+  lastFocus: null,
+
+  get list() {
+    return this.scope === "album" ? this.albumImages : this.allImages;
+  },
+
+  get current() {
+    return this.list[this.index] || null;
+  },
+
+  readImage(node) {
+    return {
+      key: node.dataset.lightboxKey || "",
+      src: node.dataset.lightboxSrc || "",
+      caption: node.dataset.lightboxCaption || "",
+      album: node.dataset.lightboxAlbum || "",
+      owner: node.dataset.lightboxOwner || "",
+      ownerName: node.dataset.lightboxOwnerName || "",
+    };
+  },
+
+  openFrom(node) {
+    const album = node.closest("[data-gallery-album]");
+    this.allImages = Array.from(document.querySelectorAll("[data-lightbox-image]")).map((item) => this.readImage(item));
+    this.albumImages = Array.from(album?.querySelectorAll("[data-lightbox-image]") || []).map((item) => this.readImage(item));
+    this.scope = "album";
+    const key = node.dataset.lightboxKey || "";
+    this.index = Math.max(0, this.albumImages.findIndex((item) => item.key === key));
+    this.lastFocus = document.activeElement;
+    this.open = true;
+    document.body.classList.add("gallery-lightbox-open");
+    this.$nextTick(() => {
+      document.querySelector("[data-lightbox-close]")?.focus({ preventScroll: true });
+    });
+  },
+
+  close() {
+    this.open = false;
+    document.body.classList.remove("gallery-lightbox-open");
+    this.$nextTick(() => this.lastFocus?.focus?.({ preventScroll: true }));
+  },
+
+  setScope(scope) {
+    const key = this.current?.key;
+    this.scope = scope;
+    const found = this.list.findIndex((item) => item.key === key);
+    this.index = found >= 0 ? found : 0;
+  },
+
+  next(delta) {
+    if (this.list.length < 2) return;
+    this.index = (this.index + delta + this.list.length) % this.list.length;
+  },
+
+  page(delta) {
+    if (!this.list.length) return;
+    this.index = Math.max(0, Math.min(this.list.length - 1, this.index + delta * this.pageSize));
+  },
+
+  onKey(event) {
+    if (!this.open) return;
+    if (event.key === "Escape") {
+      this.close();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      this.next(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      this.next(1);
+    } else if (event.key === "PageUp") {
+      event.preventDefault();
+      this.page(-1);
+    } else if (event.key === "PageDown") {
+      event.preventDefault();
+      this.page(1);
+    }
+  },
+}));
+
 Alpine.data("gratitudeForm", () => ({
   addRow() {
     const total = this.$el.querySelector('input[name="form-TOTAL_FORMS"]');

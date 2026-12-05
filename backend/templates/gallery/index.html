@@ -13,7 +13,7 @@
 {% endblock %}
 {% block module_help %}{% include "includes/module_help.html" with step1="Album anlegen und Bilder hochladen." step2="Bilder werden optimiert und geschützt ausgeliefert." step3="Nur Mitglieder mit Galerie-Zugriff sehen sie." example="Ein Urlaubsbild landet im Album „Sommer“ und bleibt außerhalb des Portals unsichtbar." %}{% endblock %}
 {% block module_content %}
-  <div class="space-y-5">
+  <div class="space-y-5" x-data="galleryLightbox()">
     <section class="grid gap-3 sm:grid-cols-3" aria-label="Galerie-Übersicht">
       <div class="app-card-soft flex items-center gap-4 p-4 sm:p-5">
         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-400/10 text-amber-300">
@@ -75,11 +75,11 @@
     </details>
 
     {% for album in albums %}
-      <article class="app-card overflow-hidden">
+      <article class="app-card overflow-hidden" data-gallery-album>
         <div class="relative isolate">
           {% with cover=album.images.all|first %}
             {% if cover %}
-              <a href="{% url 'gallery:image' cover.pk %}" target="_blank" rel="noopener" class="group/cover block aspect-[16/10] overflow-hidden bg-stone-950 sm:aspect-[21/9]" aria-label="Bild aus „{{ album.title }}“ öffnen">
+              <a href="{% url 'gallery:image' cover.pk %}" target="_blank" rel="noopener" class="group/cover block aspect-[16/10] overflow-hidden bg-stone-950 sm:aspect-[21/9]" aria-label="Bild aus „{{ album.title }}“ öffnen" data-lightbox-image data-lightbox-key="{{ cover.pk }}" data-lightbox-src="{% url 'gallery:image' cover.pk %}" data-lightbox-caption="{{ cover.caption|default:'' }}" data-lightbox-album="{{ album.title }}" data-lightbox-owner="{% if album.created_by_id == user.id %}own{% else %}partner{% endif %}" data-lightbox-owner-name="{{ album.created_by.display_label }}" @click.prevent="openFrom($el)">
                 <img src="{% url 'gallery:image' cover.pk %}" alt="{{ cover.caption|default:album.title }}" class="h-full w-full object-cover opacity-90 transition duration-700 group-hover/cover:scale-[1.03] group-hover/cover:opacity-100" loading="lazy" />
               </a>
               <form method="post" action="{% url 'gallery:delete' cover.pk %}" class="absolute right-3 top-3 z-20">
@@ -103,6 +103,7 @@
               <span>{{ album.image_count }} Bild{{ album.image_count|pluralize:"er" }}</span>
               <span class="h-1 w-1 rounded-full bg-stone-500"></span>
               <span>{{ album.created_at|date:"d.m.Y" }}</span>
+              <span class="rounded-full border px-2 py-0.5 text-[0.6rem] {% if album.created_by_id == user.id %}border-amber-400/25 bg-amber-400/10 text-amber-200{% else %}border-rose-400/25 bg-rose-400/10 text-rose-200{% endif %}">{% if album.created_by_id == user.id %}Dein Album{% else %}Von {{ album.created_by.display_label }}{% endif %}</span>
             </div>
             <h2 class="mt-2 text-2xl font-semibold text-stone-50 sm:text-3xl">{{ album.title }}</h2>
             {% if album.description %}<p class="mt-2 max-w-2xl text-sm leading-relaxed text-stone-300">{{ album.description|linebreaksbr }}</p>{% endif %}
@@ -117,7 +118,7 @@
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
               {% for image in album.images.all|slice:"1:" %}
                 <figure class="group/image relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
-                  <a href="{% url 'gallery:image' image.pk %}" target="_blank" rel="noopener" class="block aspect-square overflow-hidden" aria-label="Bild aus „{{ album.title }}“ öffnen">
+                  <a href="{% url 'gallery:image' image.pk %}" target="_blank" rel="noopener" class="block aspect-square overflow-hidden" aria-label="Bild aus „{{ album.title }}“ öffnen" data-lightbox-image data-lightbox-key="{{ image.pk }}" data-lightbox-src="{% url 'gallery:image' image.pk %}" data-lightbox-caption="{{ image.caption|default:'' }}" data-lightbox-album="{{ album.title }}" data-lightbox-owner="{% if album.created_by_id == user.id %}own{% else %}partner{% endif %}" data-lightbox-owner-name="{{ album.created_by.display_label }}" @click.prevent="openFrom($el)">
                     <img src="{% url 'gallery:thumb' image.pk %}" alt="{{ image.caption|default:album.title }}" class="h-full w-full object-cover transition duration-500 group-hover/image:scale-105" loading="lazy" />
                   </a>
                   {% if image.caption %}
@@ -174,5 +175,56 @@
         <a href="#neues-album" class="btn-primary mt-5">Erstes Album anlegen</a>
       </div>
     {% endfor %}
+    
+    <template x-teleport="body">
+      <div
+        x-show="open"
+        x-cloak
+        @keydown.window="onKey($event)"
+        @click.self="close()"
+        class="fixed inset-0 z-[90] flex items-center justify-center bg-stone-950/95 p-3 backdrop-blur-md sm:p-6"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Galerie-Lightbox"
+      >
+        <div class="relative flex h-full max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-stone-950 shadow-2xl shadow-black/70">
+          <header class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium text-stone-100" x-text="current?.album || 'Galerie'"></p>
+              <p class="mt-0.5 text-[0.62rem]" x-text="current ? (current.owner === 'own' ? 'Dein Album' : current.ownerName) : ''"></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex rounded-full border border-white/10 bg-white/[0.03] p-0.5 text-[0.62rem]">
+                <button type="button" @click="setScope('album')" :class="scope === 'album' ? 'bg-amber-400 text-stone-950' : 'text-stone-400 hover:text-stone-200'" class="rounded-full px-2.5 py-1 transition">Album</button>
+                <button type="button" @click="setScope('all')" :class="scope === 'all' ? 'bg-amber-400 text-stone-950' : 'text-stone-400 hover:text-stone-200'" class="rounded-full px-2.5 py-1 transition">Alle Bilder</button>
+              </div>
+              <span class="text-xs text-stone-500" x-text="list.length ? `${index + 1} / ${list.length}` : '0 / 0'"></span>
+              <button type="button" data-lightbox-close @click="close()" aria-label="Lightbox schließen" class="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-stone-400 transition hover:border-white/25 hover:text-stone-100">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+          </header>
+
+          <div class="relative flex min-h-0 flex-1 items-center justify-center bg-black/40">
+            <button type="button" @click="next(-1)" :disabled="list.length < 2" aria-label="Vorheriges Bild" class="absolute left-2 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-stone-950/70 text-stone-200 backdrop-blur transition hover:border-amber-300/50 hover:text-amber-200 disabled:opacity-30 sm:left-4">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></svg>
+            </button>
+            <img x-show="current" :src="current?.src || ''" :alt="current?.caption || ''" class="max-h-[calc(92dvh-10.5rem)] max-w-full object-contain" />
+            <button type="button" @click="next(1)" :disabled="list.length < 2" aria-label="Nächstes Bild" class="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-stone-950/70 text-stone-200 backdrop-blur transition hover:border-amber-300/50 hover:text-amber-200 disabled:opacity-30 sm:right-4">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-3 sm:px-5">
+            <p class="min-w-0 flex-1 truncate text-xs text-stone-400" x-text="current?.caption || (current ? 'Erinnerung aus eurem Museum' : '')"></p>
+            <div class="flex items-center gap-2">
+              <button type="button" @click="page(-1)" :disabled="index < pageSize" class="rounded-full border border-white/10 px-2.5 py-1 text-[0.65rem] text-stone-400 transition hover:border-white/25 hover:text-stone-200 disabled:opacity-30">− Seite</button>
+              <button type="button" @click="page(1)" :disabled="index + pageSize >= list.length" class="rounded-full border border-white/10 px-2.5 py-1 text-[0.65rem] text-stone-400 transition hover:border-white/25 hover:text-stone-200 disabled:opacity-30">+ Seite</button>
+              <span class="hidden text-[0.62rem] text-stone-600 sm:inline">← → · PageUp/PageDown · Esc</span>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </template>
   </div>
 {% endblock %}
