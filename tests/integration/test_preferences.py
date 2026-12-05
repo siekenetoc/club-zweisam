@@ -52,7 +52,7 @@ def test_preference_answer_is_encrypted_and_shown_to_partner(client):
     response = client.get(reverse("lounge:index"))
     spotlight = response.context["preference_spotlight"]
     assert spotlight is not None
-    assert "Was anna mag:" in spotlight["phrase"]
+    assert spotlight["headline"] == "Was anna an einem ganz normalen Tag besonders mag"
     assert "ein Auto auf Reserve" in response.content.decode()
     response = client.get(reverse("lounge:index"))
     assert response.context["preference_spotlight"]["id"] == spotlight["id"]
@@ -75,5 +75,25 @@ def test_dislike_phrase_and_no_self_spotlight(client):
 
     client.force_login(bea)
     response = client.get(reverse("lounge:index"))
-    assert "Was anna nicht mag: „laute Überraschungen“" in response.content.decode()
+    body = response.content.decode()
+    assert "Was anna auf keinen Fall mag" in body
+    assert "„laute Überraschungen“" in body
     assert response.context["preference_spotlight"]["question"] == question
+
+
+def test_plan_change_spotlight_is_grammatically_complete(client):
+    clubroom, anna, bea = make_room()
+    question = PreferenceQuestion.objects.get(key="dislike-planung")
+    PreferenceAnswer.objects.create(
+        clubroom=clubroom,
+        user=anna,
+        question=question,
+        polarity=POLARITY_DISLIKE,
+        answer="Alles",
+    )
+    client.force_login(bea)
+    response = client.get(reverse("lounge:index"))
+    body = response.content.decode()
+    assert "Was anna nicht mag, wenn sich Pläne ändern" in body
+    assert "„Alles“" in body
+    assert "Zufällig aus den Vorlieben deines Gegenübers." in body

@@ -115,8 +115,9 @@
           <div class="min-w-0">
             <p class="app-kicker text-[0.6rem] text-amber-300">Was magst du?</p>
             {% if preference_spotlight %}
-              <p class="mt-2 text-lg font-medium leading-snug text-stone-50">{{ preference_spotlight.phrase }}</p>
-              <p class="mt-1 text-xs text-stone-500">Zufällig aus den Vorlieben deines Gegenübers · {{ preference_spotlight.question.text }}</p>
+              <p class="mt-2 text-lg font-medium leading-snug text-stone-50">{{ preference_spotlight.headline }}</p>
+              <p class="mt-1 text-sm leading-relaxed text-stone-300">„{{ preference_spotlight.answer }}“</p>
+              <p class="mt-1 text-xs text-stone-500">Zufällig aus den Vorlieben deines Gegenübers.</p>
             {% else %}
               <p class="mt-2 text-sm leading-relaxed text-stone-400">Teile eine kleine Vorliebe. Dein Gegenüber bekommt sie später zufällig hier zu sehen.</p>
             {% endif %}

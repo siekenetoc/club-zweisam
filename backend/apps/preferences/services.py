@@ -15,6 +15,33 @@ from apps.preferences.models import (
 SPOTLIGHT_PREFIX = "preference_spotlight"
 SPOTLIGHT_TTL_SECONDS = 6 * 60 * 60
 
+SPOTLIGHT_HEADLINES = {
+    "like-alltag": "Was {name} an einem ganz normalen Tag besonders mag",
+    "dislike-no-go": "Was {name} auf keinen Fall mag",
+    "like-kleine-freude": "Womit {name} sich eine kleine Freude macht",
+    "dislike-nach-langem-tag": "Was {name} nach einem langen Tag gar nicht mag",
+    "like-ritual": "Welches kleine Ritual {name} mag",
+    "dislike-ueberraschung": "Was {name} bei Überraschungen nicht mag",
+    "like-essen": "Was {name} besonders gern isst",
+    "dislike-zeit-zu-zweit": "Was {name} in eurer Zeit zu zweit auf keinen Fall mag",
+    "like-zaertlichkeit": "Wie {name} Zärtlichkeit am liebsten mag",
+    "dislike-streit": "Was {name} im Streit auf keinen Fall mag",
+    "like-wochenende": "Was für {name} zu einem guten Wochenende gehört",
+    "dislike-alltag": "Was {name} im Alltag überhaupt nicht mag",
+    "like-freier-abend": "Was {name} an einem freien Abend am liebsten macht",
+    "dislike-ungeduld": "Was {name} nicht mag, wenn {name} müde ist",
+    "like-geruch": "Welcher Geruch für {name} nach Zuhause riecht",
+    "dislike-kleine-dinge": "Welche kleine Sache im Alltag {name} gar nicht mag",
+    "like-beruehrung": "Welche Berührung {name} besonders gut tut",
+    "dislike-druck": "Was {name} nicht mag, wenn es um Erwartungen geht",
+    "like-musik": "Welche Musik {name} in Stimmung bringt",
+    "dislike-gerauesche": "Welches Geräusch {name} überhaupt nicht mag",
+    "like-ort": "An welchem Ort {name} sich besonders wohl fühlt",
+    "dislike-verhalten": "Welches Verhalten {name} im Streit nicht mag",
+    "like-zeit": "Wie {name} am liebsten Zeit zu zweit verbringt",
+    "dislike-planung": "Was {name} nicht mag, wenn sich Pläne ändern",
+}
+
 
 def active_questions(clubroom=None):
     questions = PreferenceQuestion.objects.filter(is_active=True)
@@ -66,9 +93,12 @@ def partner_answers(*, clubroom, user):
     )
 
 
-def _phrase(answer: PreferenceAnswer) -> str:
+def _headline(answer: PreferenceAnswer) -> str:
+    template = SPOTLIGHT_HEADLINES.get(answer.question.key)
+    if template:
+        return template.format(name=answer.user.display_label)
     label = "nicht mag" if answer.polarity == POLARITY_DISLIKE else "mag"
-    return f"Was {answer.user.display_label} {label}: „{answer.answer}“"
+    return f"Was {answer.user.display_label} {label}:"
 
 
 def spotlight_answer(*, clubroom, user, session, refresh: bool = False):
@@ -104,6 +134,7 @@ def _spotlight_payload(answer: PreferenceAnswer) -> dict:
         "answer": answer.answer,
         "polarity": answer.polarity,
         "question": answer.question,
-        "phrase": _phrase(answer),
+        "headline": _headline(answer),
+        "phrase": f"{_headline(answer)}: „{answer.answer}“",
         "selected_at": timezone.now(),
     }
