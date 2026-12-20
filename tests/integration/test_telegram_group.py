@@ -43,7 +43,9 @@ def make_group_channel(clubroom, target="-1001234567890", categories=None, enabl
         is_enabled=enabled,
         event_categories=categories or [],
     )
-    channel.set_config({"bot_token": "group-token", "default_target": target})
+    channel.set_config(
+        {"bot_token": "group-token", "bot_username": "club2sam_bot", "default_target": target}
+    )
     channel.save()
     return channel
 
@@ -277,7 +279,9 @@ def test_owner_can_convert_existing_telegram_channel_to_group(client):
         label="Vorhandener Bot",
         is_enabled=True,
     )
-    channel.set_config({"bot_token": "existing-token", "default_target": "42"})
+    channel.set_config(
+        {"bot_token": "existing-token", "bot_username": "club2sam_bot", "default_target": "42"}
+    )
     channel.save()
     client.force_login(anna)
     body = client.get(reverse("clubroom:settings")).content.decode()
@@ -377,6 +381,45 @@ def test_owner_discovery_requires_matching_setup_code(monkeypatch, client):
     assert "Unsere Dyade" in body
     assert "Andere Dyade" not in body
     assert "group-token" not in body
+
+
+def test_owner_sees_telegram_deep_link_and_qr(client):
+    clubroom, anna, _ = make_room()
+    channel = make_group_channel(clubroom)
+    config = channel.get_config()
+    config["bot_username"] = "club2sam_bot"
+    channel.set_config(config)
+    channel.save()
+    client.force_login(anna)
+    body = client.get(reverse("clubroom:settings")).content.decode()
+    assert "https://t.me/club2sam_bot?startgroup=" in body
+    assert "In Telegram öffnen" in body
+    assert "telegram-qr" in body or "/clubraum/einstellungen/telegram-qr/" in body
+    qr = client.get(reverse("clubroom:telegram_group_qr"))
+    assert qr.status_code == 200
+    assert qr["Content-Type"].startswith("image/svg+xml")
+    assert b"<svg" in qr.content
+    assert b"group-token" not in qr.content
+
+
+def test_group_use_rotates_setup_code(client):
+    clubroom, anna, _ = make_room()
+    channel = make_group_channel(clubroom)
+    config = channel.get_config()
+    config["bot_username"] = "club2sam_bot"
+    channel.set_config(config)
+    channel.save()
+    old_code = ensure_group_setup_code(channel)
+    client.force_login(anna)
+    response = client.post(
+        reverse("clubroom:settings"),
+        {"action": "telegram_group_use", "target": "-1008888888888"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    channel.refresh_from_db()
+    assert channel.get_config()["default_target"] == "-1008888888888"
+    assert channel.get_config()["group_setup_code"] != old_code
 
 
 def test_owner_can_send_group_test_and_profile_filters_group(monkeypatch, client):

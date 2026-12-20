@@ -88,3 +88,9 @@ def discover_group_by_setup_code(token: str, code: str) -> list[dict]:
                 "username": chat.get("username", ""),
             }
     return sorted(chats.values(), key=lambda chat: chat["title"])
+
+
+def get_bot_username(token: str) -> str:
+    result = _call(token, "getMe")
+    username = (result.get("result") or {}).get("username") or ""
+    return username.strip()

@@ -180,3 +180,12 @@ def ensure_group_setup_code(channel: NotificationChannel) -> str:
         channel.set_config(config)
         channel.save(update_fields=["config", "updated_at"])
     return code
+
+
+def rotate_group_setup_code(channel: NotificationChannel) -> str:
+    config = channel.get_config()
+    code = secrets.token_urlsafe(12)
+    config["group_setup_code"] = code
+    channel.set_config(config)
+    channel.save(update_fields=["config", "updated_at"])
+    return code

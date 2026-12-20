@@ -1,12 +1,13 @@
 import logging
 import smtplib
+from io import BytesIO
 from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -48,8 +49,17 @@ from apps.core.audit import AuditEntry
 from apps.core.live import is_htmx
 from apps.feed.delivery import notification_text, send_via_channel
 from apps.feed.models import DELIVERY_GROUP, PROVIDER_TELEGRAM, NotificationChannel
-from apps.feed.routing import EVENT_CATEGORY_KEYS, ensure_group_setup_code, group_target
-from apps.feed.telegram import TelegramError, discover_group_by_setup_code
+from apps.feed.routing import (
+    EVENT_CATEGORY_KEYS,
+    ensure_group_setup_code,
+    group_target,
+    rotate_group_setup_code,
+)
+from apps.feed.telegram import (
+    TelegramError,
+    discover_group_by_setup_code,
+    get_bot_username,
+)
 from apps.pages.seo import landing_seo
 
 logger = logging.getLogger(__name__)
@@ -138,6 +148,25 @@ def clubroom_create(request):
     return render(request, "clubroom/create.html", {"form": form})
 
 
+def _bot_username_for_channel(channel):
+    config = channel.get_config()
+    username = (config.get("bot_username") or "").strip()
+    if username:
+        return username
+    token = (config.get("bot_token") or "").strip()
+    if not token:
+        return ""
+    try:
+        username = get_bot_username(token)
+    except TelegramError:
+        return ""
+    if username:
+        config["bot_username"] = username
+        channel.set_config(config)
+        channel.save(update_fields=["config", "updated_at"])
+    return username
+
+
 def _telegram_group_channel(clubroom):
     channel = NotificationChannel.objects.filter(
         clubroom=clubroom,
@@ -190,6 +219,13 @@ def _render_clubroom_settings(
         )
     group_channel = _telegram_group_channel(clubroom)
     group_setup_code = ensure_group_setup_code(group_channel) if group_channel is not None else ""
+    bot_username = _bot_username_for_channel(group_channel) if group_channel is not None else ""
+    group_start_url = (
+        f"https://t.me/{quote(bot_username)}?startgroup={quote(group_setup_code)}"
+        if bot_username and group_setup_code
+        else ""
+    )
+    group_target_value = group_target(group_channel) if group_channel is not None else None
     if group_form is None:
         group_initial = None
         if group_channel is not None:
@@ -213,6 +249,8 @@ def _render_clubroom_settings(
             "group_channel": group_channel,
             "group_form": group_form,
             "group_setup_code": group_setup_code,
+            "group_start_url": group_start_url,
+            "group_target_value": group_target_value,
             "telegram_chats": telegram_chats or [],
             "is_htmx": is_htmx(request),
         },
@@ -273,6 +311,7 @@ def clubroom_settings(request):
         if action == "telegram_group_save":
             group_form = TelegramGroupSettingsForm(request.POST)
             if group_form.is_valid():
+                effective_previous = group_target(group_channel) is not None
                 config = group_channel.get_config()
                 config["default_target"] = group_form.cleaned_data["default_target"]
                 group_channel.set_config(config)
@@ -280,6 +319,13 @@ def clubroom_settings(request):
                 group_channel.is_enabled = group_form.cleaned_data["is_enabled"]
                 group_channel.event_categories = list(group_form.cleaned_data["event_categories"])
                 group_channel.save()
+                if not group_target(group_channel):
+                    messages.warning(
+                        request,
+                        "Die Gruppe ist ohne gültige Gruppen-ID noch nicht aktiv verbunden.",
+                    )
+                elif not effective_previous:
+                    rotate_group_setup_code(group_channel)
                 AuditEntry.objects.create(
                     actor=request.user,
                     action="clubroom.telegram_group.update",
@@ -303,7 +349,8 @@ def clubroom_settings(request):
                 config["default_target"] = target
                 group_channel.set_config(config)
                 group_channel.save(update_fields=["config", "updated_at"])
-                messages.success(request, "Gruppen-Chat-ID übernommen.")
+                rotate_group_setup_code(group_channel)
+                messages.success(request, "Gruppe verbunden. Der Setup-Code wurde erneuert.")
             else:
                 messages.error(request, "Ungültige Gruppen-Chat-ID.")
             if is_htmx(request):
@@ -349,6 +396,38 @@ def clubroom_settings(request):
     else:
         form = ClubroomSettingsForm(instance=clubroom)
     return _render_clubroom_settings(request, membership, form=form)
+
+
+@login_required
+def telegram_group_qr(request):
+    membership = active_membership_for(request.user)
+    if membership is None:
+        raise Http404
+    if membership.role != OWNER:
+        raise PermissionDenied("Nur Hauptmitglieder dürfen die Gruppe konfigurieren.")
+    channel = _telegram_group_channel(membership.clubroom)
+    if channel is None:
+        raise Http404
+    code = ensure_group_setup_code(channel)
+    username = _bot_username_for_channel(channel)
+    if not username:
+        raise Http404
+    start_url = f"https://t.me/{quote(username)}?startgroup={quote(code)}"
+    import qrcode
+    from qrcode.image.svg import SvgPathImage
+
+    qr = qrcode.QRCode(
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=10,
+        border=3,
+    )
+    qr.add_data(start_url)
+    qr.make(fit=True)
+    image = qr.make_image(image_factory=SvgPathImage)
+    buffer = BytesIO()
+    image.save(buffer)
+    return HttpResponse(buffer.getvalue(), content_type="image/svg+xml")
 
 
 @login_required

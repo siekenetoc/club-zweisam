@@ -608,7 +608,8 @@ Portal-Links genutzt.
 5. Gruppe aktivieren, Ereigniskategorien (Alltag, Nähe, Erinnerungen,
    Sicherheit) wählen und **Gruppe speichern**.
 6. **Testnachricht senden** klicken. Beide Mitglieder должны die Nachricht in
-   der Gruppe sehen.
+   der Gruppe sehen. Der Setup-Code wird nach erfolgreicher Verbindung erneuert,
+   damit ein alter QR-Code nicht weiterverwendet werden kann.
 
 **Routingregeln**
 
