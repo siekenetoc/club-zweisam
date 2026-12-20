@@ -72,7 +72,7 @@
         <h2 class="text-sm font-medium text-stone-100">Gemeinsame Telegram-Gruppe</h2>
         <p class="mt-1 text-xs leading-relaxed text-stone-500">Ein gemeinsamer Stream für alle Hauptmitglieder. Der Bot-Token wird vom Plattform-Admin eingerichtet und hier nie angezeigt. Ohne aktive Gruppe werden persönliche Telegram-Konten genutzt; E-Mail-Fallback kann jedes Mitglied im Profil zusätzlich aktivieren.</p>
       </div>
-      {% if group_target_value %}
+      {% if group_connected %}
         <span class="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-[0.65rem] font-medium text-emerald-200">Gruppe verbunden</span>
       {% endif %}
     </div>
@@ -81,7 +81,7 @@
         <p class="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-amber-300">Schritt 1</p>
         <p class="mt-1 text-xs text-stone-200">Bot in eure Gruppe bringen</p>
       </div>
-      <div class="rounded-xl border {% if group_target_value %}border-emerald-400/25 bg-emerald-400/[0.06]{% else %}border-white/10 bg-white/[0.025]{% endif %} px-3 py-2.5">
+      <div class="rounded-xl border {% if group_connected %}border-emerald-400/25 bg-emerald-400/[0.06]{% else %}border-white/10 bg-white/[0.025]{% endif %} px-3 py-2.5">
         <p class="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-emerald-300">Schritt 2</p>
         <p class="mt-1 text-xs text-stone-200">Verbindung herstellen</p>
       </div>
@@ -174,7 +174,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="submit" class="btn-primary text-sm">Gruppe speichern</button>
-          {% if group_channel.delivery_mode == "group" and group_channel.is_enabled and group_target_value %}
+          {% if group_connected %}
             <button type="submit" name="action" value="telegram_group_test" class="btn-ghost text-sm">Testnachricht senden</button>
           {% endif %}
         </div>

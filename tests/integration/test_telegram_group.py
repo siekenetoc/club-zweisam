@@ -404,9 +404,18 @@ def test_owner_sees_telegram_deep_link_and_qr(client):
     assert b"group-token" not in qr.content
 
 
-def test_group_use_rotates_setup_code(client):
+def test_group_use_activates_personal_channel_and_rotates_setup_code(client):
     clubroom, anna, _ = make_room()
-    channel = make_group_channel(clubroom)
+    channel = NotificationChannel.objects.create(
+        clubroom=clubroom,
+        provider=PROVIDER_TELEGRAM,
+        label="Vorhandener Bot",
+        is_enabled=False,
+    )
+    channel.set_config(
+        {"bot_token": "group-token", "bot_username": "club2sam_bot", "default_target": "42"}
+    )
+    channel.save()
     config = channel.get_config()
     config["bot_username"] = "club2sam_bot"
     channel.set_config(config)
@@ -421,6 +430,8 @@ def test_group_use_rotates_setup_code(client):
     assert response.status_code == 200
     channel.refresh_from_db()
     assert channel.get_config()["default_target"] == "-1008888888888"
+    assert channel.delivery_mode == DELIVERY_GROUP
+    assert channel.is_enabled is True
     assert channel.get_config()["group_setup_code"] != old_code
 
 

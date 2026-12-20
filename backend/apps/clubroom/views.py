@@ -243,6 +243,12 @@ def _render_clubroom_settings(
         else ""
     )
     group_target_value = group_target(group_channel) if group_channel is not None else None
+    group_connected = bool(
+        group_channel is not None
+        and group_channel.delivery_mode == DELIVERY_GROUP
+        and group_channel.is_enabled
+        and group_target_value
+    )
     if group_form is None:
         group_initial = None
         if group_channel is not None:
@@ -269,6 +275,7 @@ def _render_clubroom_settings(
             "group_setup_code": group_setup_code,
             "group_start_url": group_start_url,
             "group_target_value": group_target_value,
+            "group_connected": group_connected,
             "telegram_chats": telegram_chats or [],
             "is_htmx": is_htmx(request),
         },
@@ -366,9 +373,20 @@ def clubroom_settings(request):
                 config = group_channel.get_config()
                 config["default_target"] = target
                 group_channel.set_config(config)
-                group_channel.save(update_fields=["config", "updated_at"])
+                group_channel.delivery_mode = DELIVERY_GROUP
+                group_channel.is_enabled = True
+                group_channel.save(
+                    update_fields=[
+                        "config",
+                        "delivery_mode",
+                        "is_enabled",
+                        "updated_at",
+                    ]
+                )
                 rotate_group_setup_code(group_channel)
-                messages.success(request, "Gruppe verbunden. Der Setup-Code wurde erneuert.")
+                messages.success(
+                    request, "Gruppe verbunden und aktiviert. Der Setup-Code wurde erneuert."
+                )
             else:
                 messages.error(request, "Ungültige Gruppen-Chat-ID.")
             if is_htmx(request):
