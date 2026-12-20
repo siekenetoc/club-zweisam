@@ -75,6 +75,7 @@ class MessengerSetupForm(forms.Form):
         ).order_by("name")
         self.fields["provider"].choices = PROVIDER_CHOICES
         self.fields["delivery_mode"].choices = DELIVERY_CHOICES
+        self.fields["delivery_mode"].widget.attrs["x-model"] = "delivery_mode"
         self._style_fields()
 
     def _style_fields(self):

@@ -1,0 +1,53 @@
+{% load static %}<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="csrf-token" content="{{ csrf_token }}" />
+    <meta name="theme-color" content="#090807" />
+    <title>{% block title %}Verwaltung{% endblock %}</title>
+    <link rel="icon" href="{% static 'brand/logo.svg' %}" type="image/svg+xml" />
+    <link rel="stylesheet" href="{% static 'dist/css/main.css' %}" />
+    <script src="{% static 'dist/js/main.js' %}" defer></script>
+  </head>
+  <body class="app-bg min-h-dvh text-stone-100 antialiased">
+    <div class="app-shell flex min-h-dvh w-full flex-col px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
+      <header class="mb-6 border-b border-white/10 pb-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <a href="{% url 'admin_panel:dashboard' %}" class="shrink-0 rounded-xl transition hover:opacity-90">
+            {% include "components/logo.html" %}
+          </a>
+          <span class="rounded-full border border-amber-400/20 bg-amber-400/[0.06] px-3 py-1.5 text-[0.65rem] font-medium uppercase tracking-[0.18em] text-amber-200">Plattform-Verwaltung</span>
+        </div>
+        <nav class="mt-4 flex flex-wrap items-center gap-1.5" aria-label="Plattform-Verwaltung">
+          <a href="{% url 'admin_panel:dashboard' %}" class="nav-pill">Dashboard</a>
+          {% if is_platform_admin %}
+            <a href="{% url 'admin_panel:content' %}" class="nav-pill">Inhalte</a>
+            <a href="{% url 'content_studio:index' %}" class="nav-pill">Content-Studio</a>
+            <a href="{% url 'admin_panel:messenger_setup' %}" class="nav-pill">Messenger</a>
+            <a href="{% url 'admin_panel:waitlist' %}" class="nav-pill">Warteliste</a>
+          {% endif %}
+          {% if user.is_superuser %}<a href="{% url 'admin_panel:break_glass' %}" class="nav-pill">Break-Glass</a>{% endif %}
+          <a href="/admin/" class="nav-pill">Django-Admin</a>
+          <form method="post" action="{% url 'accounts:logout' %}" class="ml-auto">
+            {% csrf_token %}
+            <button type="submit" class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-stone-400 transition hover:border-amber-400/40 hover:text-amber-200">Abmelden</button>
+          </form>
+        </nav>
+      </header>
+      <div class="mb-4 rounded-md border border-amber-800 bg-amber-950/40 px-4 py-3 text-sm text-amber-200">
+        <strong>Plattform-Verwaltung:</strong> App-Funktionen sind für Admin-Konten deaktiviert.
+        Für Tests bitte einen separaten Nicht-Staff-Account verwenden. Hier werden ausschließlich
+        Plattform- und Systemeinstellungen verwaltet.
+      </div>
+      {% include "includes/_flash.html" %}
+      <main class="flex-1 py-2 sm:py-4">
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="mt-8 border-t border-white/10 pt-4 text-[0.68rem] text-stone-500">
+        <p class="font-mono" data-app-version="{{ app_version }}" data-app-commit="{{ app_commit }}" data-app-environment="{{ app_environment }}">v{{ app_version }}{% if app_commit %} · {{ app_commit }}{% endif %} · {{ app_environment }}</p>
+      </footer>
+    </div>
+  </body>
+</html>

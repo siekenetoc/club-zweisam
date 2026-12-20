@@ -592,8 +592,10 @@ Portal-Links genutzt.
 
 1. Telegram-Gruppe anlegen; **Olli, Jana und den Bot** hinzufügen.
 2. Plattform-Admin legt unter `/management/messenger/` einen Telegram-Kanal mit
-   **Kanalmodus „Gemeinsame Clubraum-Gruppe“** und dem Bot-Token an. Das
-   Standardziel kann zunächst leer bleiben.
+   dem Bot-Token an (Kanalmodus „Gemeinsame Clubraum-Gruppe“). Das Standardziel
+   bleibt leer; die Gruppen-ID setzt der Owner. Existiert für den Clubraum bereits
+   ein Telegram-Bot-Kanal, kann der Owner ihn in den Clubraum-Einstellungen in den
+   Gruppenmodus übernehmen.
 3. Owner öffnet **Clubraum-Einstellungen → Gemeinsame Telegram-Gruppe**.
 4. **Chat-ID ermitteln** klicken, Gruppe auswählen und „ID übernehmen“; alternativ
    die negative Gruppen-ID manuell eintragen.
@@ -625,6 +627,11 @@ Portal-Links genutzt.
 - **Kein eingehender Chat:** Nachrichten, die du dem Bot privat schreibst, werden
   nicht an die Gruppe oder an Jana weitergeleitet. Die Gruppe ist der gemeinsame
   Empfangskanal; für direkte Kommunikation den Gruppenchat selbst nutzen.
+- **Rollen trennen:** Plattform-Admins verwalten ausschließlich die Plattform
+  (Verwaltung, Inhalte, Messenger-Bot, Warteliste, Django-Admin). Sie sind keine
+  Clubraum-Mitglieder und haben keinen Zugriff auf Profil, Lounge, Clubraum-
+  Einstellungen oder App-Suche. Für Tests ist ein separater Nicht-Staff-Account
+  zu verwenden. Die Gruppe selbst konfigurieren die Owner des Clubraums.
 
 ---
 

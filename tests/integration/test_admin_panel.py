@@ -102,6 +102,8 @@ def test_dashboard_is_staff_only_and_shows_no_content(client):
     assert "Zugriff protokolliert" in content
     assert "GEHEIMER TITEL" not in content
     assert "GEHEIMER INHALT" not in content
+    assert "/lounge/" not in content
+    assert "/konto/" not in content
 
     outsider = User.objects.create_user(
         username="out", email="out@example.com", password="sehr-geheim-1234"
@@ -314,6 +316,9 @@ def test_staff_accounts_cannot_use_app(client):
     assert client.get(reverse("clubroom:home")).url == "/management/"
     assert client.get(reverse("roulette:index")).status_code == 302
     assert client.get(reverse("clubroom:create")).status_code == 302
+    assert client.get(reverse("accounts:profile")).status_code == 302
+    assert client.get(reverse("search")).status_code == 302
+    assert client.get(reverse("accounts:profile")).url == "/management/"
 
     staff = User.objects.create_user(
         username="staff-app",
@@ -354,5 +359,6 @@ def test_staff_cannot_create_personal_push_channel(client):
     )
     assert response.status_code == 302
     assert not PersonalNotificationChannel.objects.filter(user=superuser).exists()
-    content = client.get(reverse("accounts:profile")).content.decode()
-    assert "Persönliche Push-Kanäle sind für Staff-Konten deaktiviert" in content
+    profile = client.get(reverse("accounts:profile"))
+    assert profile.status_code == 302
+    assert profile.url == "/management/"

@@ -33,6 +33,11 @@ APP_PATH_PREFIXES = (
     "/vorschlaege/",
     "/zeitkapseln/",
     "/api/",
+    "/konto/",
+    "/suche/",
+    "/accounts/password/",
+    "/accounts/email/",
+    "/accounts/social/",
 )
 
 

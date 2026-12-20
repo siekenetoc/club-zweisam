@@ -182,6 +182,15 @@ def clubroom_settings(request):
         provider=PROVIDER_TELEGRAM,
         delivery_mode=DELIVERY_GROUP,
     ).first()
+    if group_channel is None:
+        group_channel = (
+            NotificationChannel.objects.filter(
+                clubroom=clubroom,
+                provider=PROVIDER_TELEGRAM,
+            )
+            .order_by("id")
+            .first()
+        )
     group_initial = None
     if group_channel is not None:
         group_initial = {
@@ -204,6 +213,7 @@ def clubroom_settings(request):
                 config = group_channel.get_config()
                 config["default_target"] = group_form.cleaned_data["default_target"]
                 group_channel.set_config(config)
+                group_channel.delivery_mode = DELIVERY_GROUP
                 group_channel.is_enabled = group_form.cleaned_data["is_enabled"]
                 group_channel.event_categories = list(group_form.cleaned_data["event_categories"])
                 group_channel.save()

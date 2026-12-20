@@ -269,6 +269,36 @@ def test_group_channel_requires_negative_target_for_owner(monkeypatch, client):
     assert channel.get_config()["default_target"] == "-1009999999999"
 
 
+def test_owner_can_convert_existing_telegram_channel_to_group(client):
+    clubroom, anna, _ = make_room()
+    channel = NotificationChannel.objects.create(
+        clubroom=clubroom,
+        provider=PROVIDER_TELEGRAM,
+        label="Vorhandener Bot",
+        is_enabled=True,
+    )
+    channel.set_config({"bot_token": "existing-token", "default_target": "42"})
+    channel.save()
+    client.force_login(anna)
+    body = client.get(reverse("clubroom:settings")).content.decode()
+    assert "telegram_group_save" in body
+    assert "existing-token" not in body
+    response = client.post(
+        reverse("clubroom:settings"),
+        {
+            "action": "telegram_group_save",
+            "default_target": "-1005555555555",
+            "is_enabled": "on",
+            "event_categories": ["alltag"],
+        },
+    )
+    assert response.status_code == 302
+    channel.refresh_from_db()
+    assert channel.delivery_mode == DELIVERY_GROUP
+    assert channel.get_config()["bot_token"] == "existing-token"
+    assert channel.get_config()["default_target"] == "-1005555555555"
+
+
 def test_owner_can_discover_only_groups(monkeypatch, client):
     clubroom, anna, _ = make_room()
     make_group_channel(clubroom)

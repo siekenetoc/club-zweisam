@@ -1,5 +1,7 @@
 from django.conf import settings
 
+from apps.core.permissions import is_platform_admin
+
 
 def live(request):
     return {
@@ -15,4 +17,5 @@ def version(request):
         "app_version": getattr(settings, "APP_VERSION", "0.0.0"),
         "app_commit": getattr(settings, "GIT_COMMIT", "unknown"),
         "app_environment": getattr(settings, "SITE_ENV", "dev"),
+        "is_platform_admin": is_platform_admin(request.user),
     }
