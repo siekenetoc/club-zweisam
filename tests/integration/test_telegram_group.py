@@ -16,7 +16,7 @@ from apps.feed.models import (
     NotificationPreference,
     PersonalNotificationChannel,
 )
-from apps.feed.routing import EVENT_CATEGORY_BY_TYPE
+from apps.feed.routing import EVENT_CATEGORY_BY_TYPE, ensure_group_setup_code
 from apps.feed.services import record_event, unseen_notifications
 
 pytestmark = pytest.mark.django_db
@@ -299,22 +299,83 @@ def test_owner_can_convert_existing_telegram_channel_to_group(client):
     assert channel.get_config()["default_target"] == "-1005555555555"
 
 
-def test_owner_can_discover_only_groups(monkeypatch, client):
+def test_settings_htmx_save_returns_only_settings_content(client):
+    clubroom, anna, _ = make_room()
+    client.force_login(anna)
+    response = client.post(
+        reverse("clubroom:settings"),
+        {"name": "Neuer Name", "rules": "Neue Regel", "safe_word": "Anker"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    body = response.content.decode()
+    assert "<html" not in body
+    assert 'id="settings-content"' in body
+    assert "Clubraum-Einstellungen gespeichert." in body
+    clubroom.refresh_from_db()
+    assert clubroom.name == "Neuer Name"
+
+
+def test_group_settings_htmx_save_returns_partial(client):
     clubroom, anna, _ = make_room()
     make_group_channel(clubroom)
     client.force_login(anna)
+    response = client.post(
+        reverse("clubroom:settings"),
+        {
+            "action": "telegram_group_save",
+            "default_target": "-1007777777777",
+            "is_enabled": "on",
+            "event_categories": ["alltag"],
+        },
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    body = response.content.decode()
+    assert "<html" not in body
+    assert "Telegram-Gruppe gespeichert." in body
+    assert "-1007777777777" in body
+
+
+def test_owner_discovery_requires_matching_setup_code(monkeypatch, client):
+    clubroom, anna, _ = make_room()
+    channel = make_group_channel(clubroom)
+    setup_code = ensure_group_setup_code(channel)
+    client.force_login(anna)
     monkeypatch.setattr(
-        "apps.clubroom.views.discover_chats",
-        lambda token: [
-            {"id": -1001, "type": "supergroup", "title": "Dyade", "username": "dyade"},
-            {"id": 42, "type": "private", "title": "Privat", "username": ""},
-        ],
+        "apps.feed.telegram._call",
+        lambda token, method, payload=None: {
+            "result": [
+                {
+                    "message": {
+                        "text": f"/start {setup_code}",
+                        "chat": {
+                            "id": -1001,
+                            "type": "supergroup",
+                            "title": "Unsere Dyade",
+                            "username": "unsere",
+                        },
+                    }
+                },
+                {
+                    "message": {
+                        "text": "/start fremder-code",
+                        "chat": {
+                            "id": -2002,
+                            "type": "supergroup",
+                            "title": "Andere Dyade",
+                            "username": "andere",
+                        },
+                    }
+                },
+            ]
+        },
     )
     response = client.post(reverse("clubroom:settings"), {"action": "telegram_group_discover"})
     body = response.content.decode()
     assert response.status_code == 200
-    assert "Dyade" in body
-    assert "Privat" not in body
+    assert "Unsere Dyade" in body
+    assert "Andere Dyade" not in body
     assert "group-token" not in body
 
 

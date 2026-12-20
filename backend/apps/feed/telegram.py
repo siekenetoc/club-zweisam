@@ -59,3 +59,32 @@ def discover_chats(token: str) -> list[dict]:
                 "username": chat.get("username", ""),
             }
     return sorted(chats.values(), key=lambda chat: (chat["type"], chat["title"]))
+
+
+def discover_group_by_setup_code(token: str, code: str) -> list[dict]:
+    code = (code or "").strip()
+    if not code:
+        return []
+    result = _call(
+        token,
+        "getUpdates",
+        {"timeout": 0, "allowed_updates": ["message", "channel_post"]},
+    )
+    chats: dict[int, dict] = {}
+    for update in result.get("result", []):
+        for key in ("message", "channel_post"):
+            message = update.get(key) or {}
+            chat = message.get("chat") or {}
+            text = message.get("text") or ""
+            if code not in text or chat.get("type") not in {"group", "supergroup"}:
+                continue
+            chat_id = chat.get("id")
+            if chat_id is None:
+                continue
+            chats[chat_id] = {
+                "id": chat_id,
+                "type": chat.get("type", ""),
+                "title": chat.get("title") or str(chat_id),
+                "username": chat.get("username", ""),
+            }
+    return sorted(chats.values(), key=lambda chat: chat["title"])

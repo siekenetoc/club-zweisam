@@ -1,3 +1,5 @@
+import secrets
+
 from apps.feed.models import (
     DELIVERY_GROUP,
     EVENT_BLIND_ANSWER,
@@ -167,3 +169,14 @@ def dispatch_group_event(*, channel: NotificationChannel, event_type: str) -> bo
     if target is None:
         return False
     return send_via_channel(channel, target, notification_text(event_type))
+
+
+def ensure_group_setup_code(channel: NotificationChannel) -> str:
+    config = channel.get_config()
+    code = (config.get("group_setup_code") or "").strip()
+    if not code:
+        code = secrets.token_urlsafe(12)
+        config["group_setup_code"] = code
+        channel.set_config(config)
+        channel.save(update_fields=["config", "updated_at"])
+    return code

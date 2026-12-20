@@ -528,12 +528,15 @@ das nicht möchte, nutzt In-App-Benachrichtigungen, Telegram oder Gotify.
    Benachrichtigungsversand ist keine Änderung nötig. Nur für spätere eingehende
    Verarbeitung wäre `/setprivacy` → `Disable` und ein erneutes Hinzufügen nötig;
    das Portal verarbeitet derzeit keine eingehenden Telegram-Nachrichten.
-4. Gruppen-Chat-ID ermitteln: In der Gruppe den Bot ansprechen (`/start@bot`)
-   oder erwähnen. Danach:
+4. Gruppen-Chat-ID ermitteln:
+   - Owner: In den Clubraum-Einstellungen unter „Gemeinsame Telegram-Gruppe“
+     wird ein **Setup-Code** angezeigt. Bot in die Gruppe einladen und dort
+     `/start <Setup-Code>` senden. Danach **Chat-ID ermitteln** klicken; es
+     erscheint ausschließlich die Gruppe mit diesem Code, niemals die Gruppen
+     anderer Dyaden. Gruppe übernehmen.
+   - Alternativ kann der Owner die negative Gruppen-ID manuell eintragen.
    - Plattform-Admin: `/management/messenger/` → Telegram → Token → **Chat-ID
-     ermitteln** → Gruppe übernehmen.
-   - Owner: Clubraum-Einstellungen → Gemeinsame Telegram-Gruppe → **Chat-ID
-     ermitteln** → Gruppe übernehmen (nur Gruppen/Supergruppen).
+     ermitteln** (Systemeinrichtung; Gruppenziele werden vom Owner gesetzt).
    Gruppen-IDs sind negativ, z. B. `-1001234567890`.
 5. Der Plattform-Admin legt den Kanal mit **Kanalmodus „Gemeinsame
    Clubraum-Gruppe“** und Bot-Token an; der Owner setzt die Gruppen-ID,
@@ -597,8 +600,11 @@ Portal-Links genutzt.
    ein Telegram-Bot-Kanal, kann der Owner ihn in den Clubraum-Einstellungen in den
    Gruppenmodus übernehmen.
 3. Owner öffnet **Clubraum-Einstellungen → Gemeinsame Telegram-Gruppe**.
-4. **Chat-ID ermitteln** klicken, Gruppe auswählen und „ID übernehmen“; alternativ
-   die negative Gruppen-ID manuell eintragen.
+4. Den angezeigten **Setup-Code** in der Gruppe senden: `/start <Setup-Code>`.
+   Danach **Chat-ID ermitteln** klicken und die gefundene Gruppe übernehmen. Die
+   Suche ist auf Gruppen mit genau diesem clubraum-eigenen Code begrenzt und
+   zeigt keine Gruppen anderer Dyaden. Alternativ die negative Gruppen-ID
+   manuell eintragen.
 5. Gruppe aktivieren, Ereigniskategorien (Alltag, Nähe, Erinnerungen,
    Sicherheit) wählen und **Gruppe speichern**.
 6. **Testnachricht senden** klicken. Beide Mitglieder должны die Nachricht in
