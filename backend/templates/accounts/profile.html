@@ -298,7 +298,13 @@
         </div>
       </div>
       <label class="flex items-center gap-2 text-sm text-stone-300">{{ form.is_enabled }} {{ form.is_enabled.label }}</label>
-      <button type="submit" name="action" value="save" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Speichern</button>
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" name="action" value="save" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Speichern</button>
+        <button type="submit" name="action" value="save_and_test" class="rounded-md border border-amber-400/40 px-4 py-2 text-sm text-amber-200 hover:border-amber-300 hover:text-amber-100">Speichern &amp; Test senden</button>
+        {% if editing %}
+          <button type="submit" name="action" value="test" class="rounded-md border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-400">Nur Test senden</button>
+        {% endif %}
+      </div>
     </form>
     {% else %}
       <div class="rounded-lg border border-amber-800 bg-amber-950/40 p-5 text-sm text-amber-100">

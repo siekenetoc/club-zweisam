@@ -13,6 +13,7 @@ from apps.capsules.services import sealed_for
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
 from apps.core.live import fingerprint, is_htmx, live_response
+from apps.feed.delivery import notification_text, send_via_channel
 from apps.feed.models import (
     PROVIDER_GOTIFY,
     NotificationChannel,
@@ -414,6 +415,7 @@ def notification_subscription(request):
         pk=request.POST.get("channel_id"),
         clubroom=membership.clubroom,
         is_enabled=True,
+        delivery_mode="personal",
     ).first()
     if channel is None:
         messages.error(request, "Dieser Kanal ist nicht verfügbar.")
@@ -428,6 +430,15 @@ def notification_subscription(request):
     subscription, _ = NotificationSubscription.objects.get_or_create(
         channel=channel, user=request.user
     )
+    if action == "test":
+        target = destination or (channel.get_config().get("default_target") or "").strip()
+        if not target and channel.provider != PROVIDER_GOTIFY:
+            messages.error(request, "Bitte zuerst ein Ziel für den Test eintragen.")
+        elif send_via_channel(channel, target, notification_text()):
+            messages.success(request, "Testnachricht gesendet.")
+        else:
+            messages.error(request, "Testnachricht fehlgeschlagen. Logs prüfen.")
+        return redirect("accounts:profile")
     if action == "disable":
         subscription.is_enabled = False
         subscription.save(update_fields=["is_enabled", "updated_at"])

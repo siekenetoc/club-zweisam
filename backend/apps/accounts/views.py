@@ -349,6 +349,17 @@ def profile(request):
             channel.is_enabled = form.cleaned_data["is_enabled"]
             channel.set_config(form.cleaned_data["config"])
             channel.save()
+            if action == "save_and_test":
+                if send_via_channel(channel, channel.get_config().get("default_target", "")):
+                    messages.success(
+                        request, "Persönlicher Push-Kanal gespeichert. Testnachricht gesendet."
+                    )
+                else:
+                    messages.error(
+                        request,
+                        "Persönlicher Push-Kanal gespeichert, aber die Testnachricht ist fehlgeschlagen.",
+                    )
+                return redirect("accounts:profile")
             messages.success(request, "Persönlicher Push-Kanal gespeichert.")
             return redirect("accounts:profile")
     else:

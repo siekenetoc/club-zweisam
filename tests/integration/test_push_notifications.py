@@ -631,3 +631,45 @@ def test_event_pushes_link_to_matching_portal_page(monkeypatch, django_capture_o
     assert any("/nachrichten/" in text for text in texts)
     assert any("/datenight/" in text for text in texts)
     assert all("Nachricht" not in text or "Neues Ereignis" in text for text in texts)
+
+
+def test_profile_save_and_test_personal_telegram_channel(monkeypatch, client):
+    clubroom, anna, _ = make_room()
+    calls = []
+    monkeypatch.setattr("apps.feed.delivery._http_json", lambda *args, **kwargs: calls.append(args))
+    client.force_login(anna)
+    response = client.post(
+        reverse("accounts:profile"),
+        {
+            "action": "save_and_test",
+            "provider": PROVIDER_TELEGRAM,
+            "label": "Mein Telegram",
+            "default_target": "4242",
+            "telegram_bot_token": "123:secret",
+            "is_enabled": "on",
+        },
+        follow=True,
+    )
+    assert response.status_code == 200
+    assert len(calls) == 1
+    assert calls[0][2]["chat_id"] == "4242"
+    assert "Testnachricht gesendet" in response.content.decode()
+    assert PersonalNotificationChannel.objects.filter(user=anna, label="Mein Telegram").exists()
+
+
+def test_profile_portal_channel_test_button(monkeypatch, client):
+    clubroom, anna, _ = make_room()
+    channel = make_channel(clubroom)
+    subscribe(channel, anna)
+    calls = []
+    monkeypatch.setattr("apps.feed.delivery._http_json", lambda *args, **kwargs: calls.append(args))
+    client.force_login(anna)
+    response = client.post(
+        reverse("lounge:notification_subscription"),
+        {"action": "test", "channel_id": channel.pk, "destination": "99"},
+        follow=True,
+    )
+    assert response.status_code == 200
+    assert len(calls) == 1
+    assert calls[0][2]["chat_id"] == "99"
+    assert "Testnachricht gesendet" in response.content.decode()
