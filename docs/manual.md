@@ -521,7 +521,7 @@ das nicht möchte, nutzt In-App-Benachrichtigungen, Telegram oder Gotify.
    Telegram-Spezialkonto („Pseudo-Person“), keine Gruppe. Ein Privatchat mit dem
    Bot ist nur für den jeweiligen Nutzer sichtbar.
 2. Für die Dyade eine **Telegram-Gruppe** manuell anlegen (Bots können keine
-   Gruppen erstellen). Olli, Jana und den Bot als Mitglieder hinzufügen.
+   Gruppen erstellen). Die Hauptmitglieder und den Bot als Mitglieder hinzufügen.
 3. Der Bot muss nicht Admin sein, um in die Gruppe zu schreiben. Die Meldung
    „Kein Zugriff auf Nachrichten“ bedeutet Privacy-Mode: Der Bot liest keine
    normalen Gruppennachrichten, kann aber weiterhin senden. Für den
@@ -587,13 +587,13 @@ Clubraum-Ziel und wird nicht pro Nutzer abonniert.
 
 ### 7.8 Gemeinsame Telegram-Gruppe für die Dyade
 
-Die gemeinsame Gruppe ist der bevorzugte Stream, wenn Olli und Jana denselben
+Die gemeinsame Gruppe ist der bevorzugte Stream, wenn die Hauptmitglieder denselben
 Informationsstand teilen wollen. Sie wird ausschließlich für **generische**
 Portal-Links genutzt.
 
 **Einrichtung**
 
-1. Telegram-Gruppe anlegen; **Olli, Jana und den Bot** hinzufügen.
+1. Telegram-Gruppe anlegen; **die Hauptmitglieder und den Bot** hinzufügen.
 2. Plattform-Admin legt unter `/management/messenger/` einen Telegram-Kanal mit
    dem Bot-Token an (Kanalmodus „Gemeinsame Clubraum-Gruppe“). Das Standardziel
    bleibt leer; die Gruppen-ID setzt der Owner. Existiert für den Clubraum bereits
@@ -632,7 +632,7 @@ Portal-Links genutzt.
 - **Safe Mode:** Fallback-E-Mails werden gepuffert; der gemeinsame Gruppenstream
   bleibt ein gemeinsamer Ereignisstream.
 - **Kein eingehender Chat:** Nachrichten, die du dem Bot privat schreibst, werden
-  nicht an die Gruppe oder an Jana weitergeleitet. Die Gruppe ist der gemeinsame
+  nicht an die Gruppe oder an das andere Hauptmitglied weitergeleitet. Die Gruppe ist der gemeinsame
   Empfangskanal; für direkte Kommunikation den Gruppenchat selbst nutzen.
 - **Rollen trennen:** Plattform-Admins verwalten ausschließlich die Plattform
   (Verwaltung, Inhalte, Messenger-Bot, Warteliste, Django-Admin). Sie sind keine

@@ -6,7 +6,7 @@
 {% block module_intro %}Halte fest, wofür du dankbar bist. Dein Gegenüber bekommt später zufällig einen deiner Danke-Einträge in der Lounge zu sehen.{% endblock %}
 {% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/><path stroke-linecap="round" d="M8.5 12.5c1.1.8 2.3 1.2 3.5 1.2s2.4-.4 3.5-1.2"/></svg>{% endblock %}
 {% block module_action %}<a href="{% url 'lounge:index' %}" class="btn-ghost">Zur Lounge</a>{% endblock %}
-{% block module_help %}{% include "includes/module_help.html" with step1="Danke-Einträge für dein Gegenüber formulieren." step2="Eigene Einträge bearbeiten, ergänzen oder löschen." step3="In der Lounge des Gegenübers erscheint zufällig ein Danke." example="Olli möchte dir Danke sagen: „Danke für deine Geduld.“" %}{% endblock %}
+{% block module_help %}{% include "includes/module_help.html" with step1="Danke-Einträge für dein Gegenüber formulieren." step2="Eigene Einträge bearbeiten, ergänzen oder löschen." step3="In der Lounge des Gegenübers erscheint zufällig ein Danke." example="Dein Gegenüber möchte dir Danke sagen: „Danke für deine Geduld.“" %}{% endblock %}
 {% block module_content %}
   <div class="space-y-5">
     <section class="app-card-soft p-5">

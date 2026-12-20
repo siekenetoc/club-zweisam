@@ -104,7 +104,7 @@
           {% endif %}
           <div class="min-w-0 flex-1">
             <p class="text-xs font-medium text-stone-200">1 · Bot in eure Gruppe bringen</p>
-            <p class="mt-1 text-xs leading-relaxed text-stone-500">Öffne eure Telegram-Gruppe mit Olli, Jana und dem Bot. Scanne den QR-Code oder öffne Telegram direkt auf dem Handy; wähle dort eure Gruppe aus. Telegram fügt den Bot hinzu und sendet den Startcode.</p>
+            <p class="mt-1 text-xs leading-relaxed text-stone-500">Öffne eure Telegram-Gruppe mit {{ group_owner_label }} sowie dem Bot. Scanne den QR-Code oder öffne Telegram direkt auf dem Handy; wähle dort eure Gruppe aus. Telegram fügt den Bot hinzu und sendet den Startcode.</p>
             <div class="mt-3 flex flex-wrap items-center gap-2">
               {% if group_start_url %}
                 <a href="{{ group_start_url }}" target="_blank" rel="noopener" class="btn-primary text-xs">In Telegram öffnen</a>

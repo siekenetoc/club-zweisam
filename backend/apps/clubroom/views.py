@@ -185,6 +185,22 @@ def _telegram_group_channel(clubroom):
     return channel
 
 
+def _group_owner_label(clubroom) -> str:
+    names = [
+        membership.user.display_label
+        for membership in Membership.objects.filter(
+            clubroom=clubroom, revoked_at__isnull=True, role=OWNER
+        ).select_related("user")
+    ]
+    if not names:
+        return "den Hauptmitgliedern"
+    if len(names) == 1:
+        return names[0]
+    if len(names) == 2:
+        return f"{names[0]} und {names[1]}"
+    return f"{', '.join(names[:-1])} und {names[-1]}"
+
+
 def _render_clubroom_settings(
     request,
     membership,
@@ -218,6 +234,7 @@ def _render_clubroom_settings(
             }
         )
     group_channel = _telegram_group_channel(clubroom)
+    group_owner_label = _group_owner_label(clubroom)
     group_setup_code = ensure_group_setup_code(group_channel) if group_channel is not None else ""
     bot_username = _bot_username_for_channel(group_channel) if group_channel is not None else ""
     group_start_url = (
@@ -248,6 +265,7 @@ def _render_clubroom_settings(
             "module_count": len(MODULES),
             "group_channel": group_channel,
             "group_form": group_form,
+            "group_owner_label": group_owner_label,
             "group_setup_code": group_setup_code,
             "group_start_url": group_start_url,
             "group_target_value": group_target_value,

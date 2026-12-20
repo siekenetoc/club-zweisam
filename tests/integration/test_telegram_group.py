@@ -384,7 +384,7 @@ def test_owner_discovery_requires_matching_setup_code(monkeypatch, client):
 
 
 def test_owner_sees_telegram_deep_link_and_qr(client):
-    clubroom, anna, _ = make_room()
+    clubroom, anna, bea = make_room()
     channel = make_group_channel(clubroom)
     config = channel.get_config()
     config["bot_username"] = "club2sam_bot"
@@ -392,6 +392,8 @@ def test_owner_sees_telegram_deep_link_and_qr(client):
     channel.save()
     client.force_login(anna)
     body = client.get(reverse("clubroom:settings")).content.decode()
+    assert f"mit {anna.display_label} und {bea.display_label} sowie dem Bot" in body
+    assert "Olli, Jana" not in body
     assert "https://t.me/club2sam_bot?startgroup=" in body
     assert "In Telegram öffnen" in body
     assert "telegram-qr" in body or "/clubraum/einstellungen/telegram-qr/" in body
