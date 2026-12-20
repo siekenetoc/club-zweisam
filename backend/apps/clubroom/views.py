@@ -12,7 +12,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.clubroom.forms import ClubroomForm, ClubroomSettingsForm, InvitationForm
+from apps.clubroom.forms import (
+    ClubroomForm,
+    ClubroomSettingsForm,
+    InvitationForm,
+    TelegramGroupSettingsForm,
+)
 from apps.clubroom.models import (
     ClubroomRolePermission,
     Invitation,
@@ -40,6 +45,10 @@ from apps.clubroom.services import (
     send_invitation_email,
 )
 from apps.core.audit import AuditEntry
+from apps.feed.delivery import notification_text, send_via_channel
+from apps.feed.models import DELIVERY_GROUP, PROVIDER_TELEGRAM, NotificationChannel
+from apps.feed.routing import EVENT_CATEGORY_KEYS, group_target
+from apps.feed.telegram import TelegramError, discover_chats
 from apps.pages.seo import landing_seo
 
 logger = logging.getLogger(__name__)
@@ -136,7 +145,9 @@ def clubroom_settings(request):
     if membership.role != OWNER:
         raise PermissionDenied("Nur Hauptmitglieder dürfen den Clubraum bearbeiten.")
     clubroom = membership.clubroom
-    if request.method == "POST" and request.POST.get("action") == "roles":
+    action = request.POST.get("action", "") if request.method == "POST" else ""
+
+    if action == "roles":
         ensure_role_permissions(clubroom)
         changed = 0
         for role, _ in ROLE_CHOICES:
@@ -166,7 +177,89 @@ def clubroom_settings(request):
         messages.success(request, "Rollen- und Modulzugriffe gespeichert.")
         return redirect("clubroom:settings")
 
-    if request.method == "POST":
+    group_channel = NotificationChannel.objects.filter(
+        clubroom=clubroom,
+        provider=PROVIDER_TELEGRAM,
+        delivery_mode=DELIVERY_GROUP,
+    ).first()
+    group_initial = None
+    if group_channel is not None:
+        group_initial = {
+            "default_target": group_channel.get_config().get("default_target", ""),
+            "is_enabled": group_channel.is_enabled,
+            "event_categories": group_channel.event_categories or list(EVENT_CATEGORY_KEYS),
+        }
+    group_form = TelegramGroupSettingsForm(initial=group_initial)
+    telegram_chats = []
+
+    if action.startswith("telegram_group_"):
+        if group_channel is None:
+            messages.error(
+                request, "Der Plattform-Admin muss zuerst den Telegram-Bot-Kanal anlegen."
+            )
+            return redirect("clubroom:settings")
+        if action == "telegram_group_save":
+            group_form = TelegramGroupSettingsForm(request.POST)
+            if group_form.is_valid():
+                config = group_channel.get_config()
+                config["default_target"] = group_form.cleaned_data["default_target"]
+                group_channel.set_config(config)
+                group_channel.is_enabled = group_form.cleaned_data["is_enabled"]
+                group_channel.event_categories = list(group_form.cleaned_data["event_categories"])
+                group_channel.save()
+                AuditEntry.objects.create(
+                    actor=request.user,
+                    action="clubroom.telegram_group.update",
+                    target_type="clubroom.clubroom",
+                    target_id=str(clubroom.pk),
+                    metadata={"channel_id": group_channel.pk, "enabled": group_channel.is_enabled},
+                )
+                messages.success(request, "Telegram-Gruppe gespeichert.")
+                return redirect("clubroom:settings")
+        elif action == "telegram_group_use":
+            target = (request.POST.get("target") or "").strip()
+            try:
+                valid = int(target) < 0
+            except (TypeError, ValueError):
+                valid = False
+            if valid:
+                config = group_channel.get_config()
+                config["default_target"] = target
+                group_channel.set_config(config)
+                group_channel.save(update_fields=["config", "updated_at"])
+                messages.success(request, "Gruppen-Chat-ID übernommen.")
+            else:
+                messages.error(request, "Ungültige Gruppen-Chat-ID.")
+            return redirect("clubroom:settings")
+        elif action == "telegram_group_discover":
+            token = (group_channel.get_config().get("bot_token") or "").strip()
+            discover_error = False
+            try:
+                telegram_chats = [
+                    chat
+                    for chat in discover_chats(token)
+                    if chat.get("type") in {"group", "supergroup"}
+                ]
+            except TelegramError as exc:
+                discover_error = True
+                messages.error(request, f"Chat-ID-Ermittlung fehlgeschlagen: {exc}")
+            if not telegram_chats and not discover_error:
+                messages.warning(
+                    request,
+                    "Keine Gruppen gefunden. Bot in die Gruppe einladen, dort /start senden "
+                    "oder den Bot erwähnen. Der Privacy-Mode ist für den Versand nicht nötig.",
+                )
+        elif action == "telegram_group_test":
+            target = group_target(group_channel)
+            if target is None:
+                messages.error(request, "Bitte zuerst eine gültige Gruppen-Chat-ID speichern.")
+            elif send_via_channel(group_channel, target, notification_text()):
+                messages.success(request, "Testnachricht in die Gruppe gesendet.")
+            else:
+                messages.error(request, "Testnachricht fehlgeschlagen. Logs prüfen.")
+            return redirect("clubroom:settings")
+
+    if request.method == "POST" and not action.startswith("telegram_group_"):
         form = ClubroomSettingsForm(request.POST, instance=clubroom)
         if form.is_valid():
             form.save()
@@ -206,6 +299,9 @@ def clubroom_settings(request):
             "clubroom": clubroom,
             "role_rows": role_rows,
             "module_count": len(MODULES),
+            "group_channel": group_channel,
+            "group_form": group_form,
+            "telegram_chats": telegram_chats,
         },
     )
 

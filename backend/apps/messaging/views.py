@@ -41,9 +41,9 @@ def _message_queryset(clubroom):
 
 
 def _news_queryset(user):
-    return Notification.objects.filter(user=user, delivered_at__isnull=False).exclude(
-        event_type=EVENT_MESSAGE_CREATED
-    )
+    return Notification.objects.filter(
+        user=user, delivered_at__isnull=False, inapp_suppressed=False
+    ).exclude(event_type=EVENT_MESSAGE_CREATED)
 
 
 def _build_context(request, membership, form=None):

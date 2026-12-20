@@ -32,6 +32,7 @@ def header_live(request):
         user=request.user,
         delivered_at__isnull=False,
         seen_at__isnull=True,
+        inapp_suppressed=False,
     ).exclude(event_type=EVENT_MESSAGE_CREATED)
     crisis_sessions = TalkSession.objects.filter(
         clubroom=clubroom,

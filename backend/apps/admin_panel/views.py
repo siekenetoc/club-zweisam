@@ -208,6 +208,7 @@ def messenger_setup(request):
                 channel = NotificationChannel(created_by=request.user)
             channel.clubroom = form.cleaned_data["clubroom"]
             channel.provider = form.cleaned_data["provider"]
+            channel.delivery_mode = form.cleaned_data["delivery_mode"]
             channel.label = form.cleaned_data["label"]
             channel.is_enabled = form.cleaned_data["is_enabled"]
             channel.set_config(form.cleaned_data["config"])

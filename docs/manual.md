@@ -32,7 +32,7 @@ Zentrale Module:
 
 | Modul | Zweck |
 |---|---|
-| Lounge | Täglicher Check-in, 3-Tage-Barometer, Wochenrückblick (Opt-in), Push-Einstellungen |
+| Lounge | Täglicher Check-in, 3-Tage-Barometer, Wochenrückblick (Opt-in), Zusammenfassungen |
 | Séparée | Geheime Antworten auf Karten, Match erst nach beidseitiger Freigabe |
 | Gemeinsamkeiten | Freigegebene Séparée-Matches mit Antworten |
 | Wünsche | Wünsche stellen, beantworten, bestätigen |
@@ -206,23 +206,32 @@ Admin → „Benachrichtigungskanäle“ → „Hinzufügen“:
 - Konfiguration als JSON eintragen
 - aktivieren und speichern
 
-Danach sieht jedes Clubraum-Mitglied den Kanal in der Lounge unter
-„Push-Benachrichtigungen“ und kann ihn selbst aktivieren. Ohne Abonnement wird
-nichts gesendet. Kanäle können im Assistenten über **Löschen** entfernt werden;
-damit werden auch alle Abonnements dieses Kanals gelöscht.
+Dabei wird zwischen zwei Kanalmodi unterschieden:
+
+- **Persönlicher Kanal (Standard):** Jedes Clubraum-Mitglied sieht den Kanal im
+  Profil unter `/konto/` → „Portal-Push-Kanäle“ und aktiviert ihn selbst.
+  Ohne Abonnement wird nichts gesendet. Kanäle können im Assistenten über
+  **Löschen** entfernt werden; damit werden auch alle Abonnements gelöscht.
+- **Gemeinsame Clubraum-Gruppe:** Der Plattform-Admin legt den Telegram-Bot-Kanal
+  mit Token an. Die Hauptmitglieder konfigurieren in den Clubraum-Einstellungen
+  Gruppen-Chat-ID, Aktivierung, Ereigniskategorien und Test. Es gibt ein
+  gemeinsames Ziel und keinen per-user-Abo-Zwang; der Stream wird einmal pro
+  Ereignis bedient. Details in Abschnitt 7.8.
 
 Zusätzlich können Nutzer in ihrem eigenen Profil unter `/konto/` **persönliche
 Telegram- oder WhatsApp-Kanäle** anlegen, ohne auf einen Portal-Admin zu warten.
+Diese persönlichen Kanäle sind für private/user-spezifische Inhalte gedacht.
 Weitere Anbieter (Signal, Element, Gotify) bleiben wegen der externen
 Server-URLs und der zentralen Konfiguration beim Portal-Admin.
 
-Inhalte der Push-Nachricht sind immer gleich und inhaltslos:
+Inhalte der gemeinsamen Push-Nachrichten sind immer gleich und inhaltslos:
 
 ```text
 Club Zweisam: Neues Ereignis im Portal. https://<portal>/lounge/
 ```
 
 Kein Ereignistyp, kein Name, kein Wunschtext, keine Antwort, kein Match.
+Persönliche/user-abhängige URLs dürfen niemals in den Gruppenstream gelangen.
 
 Test:
 
@@ -237,6 +246,11 @@ docker compose exec web python manage.py push_test --channel <ID>
 ```json
 {"bot_token": "123456:ABC...", "default_target": "-1001234567890"}
 ```
+
+Für einen gemeinsamen Gruppenkanal zusätzlich `delivery_mode: "group"` setzen;
+der Owner setzt die Gruppen-ID in den Clubraum-Einstellungen. Der Bot-Token
+bleibt ausschließlich beim Plattform-Admin und wird dort verschlüsselt
+gespeichert.
 
 **Gotify**
 
@@ -443,7 +457,7 @@ Django-Admin unter „Benachrichtigungskanäle“ editierbar.
 
 | Messenger | Backend-Assistent | Extern noch nötig |
 |---|---|---|
-| Telegram | Ja: Token + Chat-ID | Bot bei @BotFather, Gruppe, Bot einladen |
+| Telegram | Ja: Token + Chat-ID; Gruppenmodus für Clubräume | Bot bei @BotFather, Gruppe, Bot einladen |
 | Gotify | Ja: URL + App-Token | Gotify-Server selbst betreiben |
 | Signal | Ja: API-URL + Nummer | signal-cli-REST betreiben, Nummer registrieren/verknüpfen |
 | Element | Ja: Homeserver + Token + Raum | Matrix-Konto, Raum, Token |
@@ -461,16 +475,21 @@ das nicht möchte, nutzt In-App-Benachrichtigungen, Telegram oder Gotify.
 ### 7.1 Gemeinsamer Ablauf
 
 1. Portal-Admin öffnet `/management/messenger/`.
-2. Messenger wählen, Clubraum und Bezeichnung eintragen.
-3. Standardziel eintragen (Telefonnummer, Chat-ID oder Raum-ID) oder leer
-   lassen, wenn jeder Nutzer sein eigenes Ziel in der Lounge setzt.
+2. Messenger, Clubraum, **Kanalmodus** und Bezeichnung wählen.
+3. Bei persönlichem Kanal Standardziel eintragen (Telefonnummer, Chat-ID oder
+   Raum-ID) oder leer lassen, wenn jeder Nutzer sein eigenes Ziel im Profil
+   setzt. Bei Gruppenmodus (`group`, nur Telegram) bleibt das Ziel zunächst
+   leer; der Owner setzt die Gruppen-Chat-ID.
 4. Zugangsdaten eintragen, „Kanal aktiv“ setzen.
 5. Optional „Nach dem Speichern Testnachricht senden“ aktivieren.
 6. Speichern; bei Fehlern Logs prüfen.
-7. Nutzer öffnet Lounge → Push-Benachrichtigungen, aktiviert den Kanal und
-   trägt ggf. sein Ziel ein.
-8. Test mit `push_test` oder einem echten Ereignis (z. B. Check-in).
-9. Bei Safe Mode: keine Zustellung, bis deaktiviert.
+7. Bei persönlichem Kanal öffnet der Nutzer Profil → Portal-Push-Kanäle,
+   aktiviert den Kanal und trägt ggf. sein Ziel ein.
+8. Bei Gruppenmodus konfiguriert der Owner die Gruppe in den
+   Clubraum-Einstellungen (siehe 7.8).
+9. Test mit `push_test` oder einem echten Ereignis (z. B. Check-in).
+10. Bei Safe Mode: persönliche Zustellungen werden gepuffert, bis deaktiviert;
+    der gemeinsame Gruppenstream bleibt unabhängig davon ein Ereignisstream.
 
 ### 7.2 WhatsApp Cloud API – Schritt für Schritt
 
@@ -487,9 +506,9 @@ das nicht möchte, nutzt In-App-Benachrichtigungen, Telegram oder Gotify.
    Phone Number ID, Access Token, Template-Name, Sprache und Graph-API-Version
    eintragen.
 8. Standardziel als internationale Nummer (`+49...`) eintragen oder Nutzer
-   ihr Ziel selbst in der Lounge setzen lassen.
+   ihr Ziel selbst im Profil unter „Portal-Push-Kanäle“ setzen lassen.
 9. „Kanal aktiv“ setzen, speichern, Testnachricht senden.
-10. Nutzer abonnieren den Kanal in der Lounge.
+10. Nutzer abonnieren den Kanal im Profil unter „Portal-Push-Kanäle“.
 11. Ohne Template sendet das System eine Textnachricht; diese ist nur innerhalb
     des 24-Stunden-Kundenfensters zuverlässig. Das Template ist der stabile Weg.
 12. Datenschutz: Meta sieht Metadaten und den generischen Text; niemals
@@ -498,19 +517,29 @@ das nicht möchte, nutzt In-App-Benachrichtigungen, Telegram oder Gotify.
 
 ### 7.3 Telegram Bot
 
-1. Bei `@BotFather` einen Bot anlegen, Token kopieren.
-2. Bot in die gewünschte Gruppe einladen.
-3. Gruppe manuell in Telegram anlegen (Bots können keine Gruppen erstellen),
-   Bot `@<BotName>` als Mitglied hinzufügen und dort eine Nachricht senden oder
-   den Bot erwähnen. Bei aktivierter Privacy-Mode in BotFather `/setprivacy` →
-   `Disable` setzen und den Bot neu hinzufügen.
-   Für einen schnellen Test reicht der Privatchat: Bot öffnen, „Start“ drücken,
-   Nachricht senden; die Chat-ID ist dann positiv.
-4. `/management/messenger/` → Telegram → Token eintragen → **Chat-ID
-   ermitteln** → gefundene Gruppe übernehmen (ID ist negativ, z. B.
-   `-1001234567890`). Alternativ die numerische ID manuell eintragen.
-5. Speichern und Testnachricht senden; Nutzer abonnieren.
-6. Telegram-Bots sind nicht Ende-zu-Ende-verschlüsselt; nur inhaltslose Pings.
+1. Bei `@BotFather` einen Bot anlegen und den Token kopieren. Der Bot ist ein
+   Telegram-Spezialkonto („Pseudo-Person“), keine Gruppe. Ein Privatchat mit dem
+   Bot ist nur für den jeweiligen Nutzer sichtbar.
+2. Für die Dyade eine **Telegram-Gruppe** manuell anlegen (Bots können keine
+   Gruppen erstellen). Olli, Jana und den Bot als Mitglieder hinzufügen.
+3. Der Bot muss nicht Admin sein, um in die Gruppe zu schreiben. Die Meldung
+   „Kein Zugriff auf Nachrichten“ bedeutet Privacy-Mode: Der Bot liest keine
+   normalen Gruppennachrichten, kann aber weiterhin senden. Für den
+   Benachrichtigungsversand ist keine Änderung nötig. Nur für spätere eingehende
+   Verarbeitung wäre `/setprivacy` → `Disable` und ein erneutes Hinzufügen nötig;
+   das Portal verarbeitet derzeit keine eingehenden Telegram-Nachrichten.
+4. Gruppen-Chat-ID ermitteln: In der Gruppe den Bot ansprechen (`/start@bot`)
+   oder erwähnen. Danach:
+   - Plattform-Admin: `/management/messenger/` → Telegram → Token → **Chat-ID
+     ermitteln** → Gruppe übernehmen.
+   - Owner: Clubraum-Einstellungen → Gemeinsame Telegram-Gruppe → **Chat-ID
+     ermitteln** → Gruppe übernehmen (nur Gruppen/Supergruppen).
+   Gruppen-IDs sind negativ, z. B. `-1001234567890`.
+5. Der Plattform-Admin legt den Kanal mit **Kanalmodus „Gemeinsame
+   Clubraum-Gruppe“** und Bot-Token an; der Owner setzt die Gruppen-ID,
+   aktiviert die Gruppe, wählt Kategorien und sendet eine Testnachricht.
+6. Telegram-Bots sind nicht Ende-zu-Ende-verschlüsselt; nur generische Links,
+   keine Clubraum-Inhalte und keine user-spezifischen URLs.
 
 ### 7.4 Signal
 
@@ -547,9 +576,55 @@ das nicht möchte, nutzt In-App-Benachrichtigungen, Telegram oder Gotify.
 
 ### 7.7 Ziel pro Nutzer
 
-`default_target` im Kanal gilt für alle Abonnenten. Ein Nutzer kann in der
-Lounge ein eigenes Ziel eintragen (Telefonnummer, Chat-ID, Raum-ID). Dieses Ziel
-wird verschlüsselt gespeichert und ist im DSGVO-Export enthalten.
+`default_target` im persönlichen Kanal gilt für alle Abonnenten. Ein Nutzer kann
+im Profil unter „Portal-Push-Kanäle“ ein eigenes Ziel eintragen
+(Telefonnummer, Chat-ID, Raum-ID). Dieses Ziel wird verschlüsselt gespeichert
+und ist im DSGVO-Export enthalten. Ein gemeinsamer Gruppenkanal hat dagegen ein
+Clubraum-Ziel und wird nicht pro Nutzer abonniert.
+
+### 7.8 Gemeinsame Telegram-Gruppe für die Dyade
+
+Die gemeinsame Gruppe ist der bevorzugte Stream, wenn Olli und Jana denselben
+Informationsstand teilen wollen. Sie wird ausschließlich für **generische**
+Portal-Links genutzt.
+
+**Einrichtung**
+
+1. Telegram-Gruppe anlegen; **Olli, Jana und den Bot** hinzufügen.
+2. Plattform-Admin legt unter `/management/messenger/` einen Telegram-Kanal mit
+   **Kanalmodus „Gemeinsame Clubraum-Gruppe“** und dem Bot-Token an. Das
+   Standardziel kann zunächst leer bleiben.
+3. Owner öffnet **Clubraum-Einstellungen → Gemeinsame Telegram-Gruppe**.
+4. **Chat-ID ermitteln** klicken, Gruppe auswählen und „ID übernehmen“; alternativ
+   die negative Gruppen-ID manuell eintragen.
+5. Gruppe aktivieren, Ereigniskategorien (Alltag, Nähe, Erinnerungen,
+   Sicherheit) wählen und **Gruppe speichern**.
+6. **Testnachricht senden** klicken. Beide Mitglieder должны die Nachricht in
+   der Gruppe sehen.
+
+**Routingregeln**
+
+- **Gruppe aktiv + Kategorie aktiv:** genau eine generische Nachricht in die
+  Gruppe. Keine zusätzlichen persönlichen Telegram-Nachrichten. Der Auslöser
+  einer Aktion sieht die Meldung ebenfalls in der Gruppe.
+- **Keine Gruppe konfiguriert, Gruppe deaktiviert oder Kategorie abgewählt:**
+  generische Nachrichten gehen an die persönlichen Telegram-Ziele der aktiven
+  Mitglieder. Dann entsteht bewusst eine Nachricht pro Nutzer, damit jedes
+  Mitglied seine eigene Benachrichtigung erhält.
+- **E-Mail-Fallback:** Jedes aktive Clubraum-Mitglied kann im Profil unter
+  **Benachrichtigungen** den Schalter „Gemeinsame Benachrichtigungen zusätzlich
+  per E-Mail erhalten“ setzen. Dann kommt die Nachricht über den Telegram-Weg
+  (Gruppe oder persönliches Konto) **und** per E-Mail. Ohne Telegram-Weg kommt
+  die E-Mail allein. Der Schalter ist unabhängig von der E-Mail-Matrix.
+  Auslöser erhalten keine zusätzliche Fallback-E-Mail.
+- **Inhalt:** Gruppen-, persönliche Telegram- und Fallback-E-Mail-Nachrichten
+  enthalten nur den statischen Portal-Link. Persönliche/user-spezifische URLs
+  bleiben dem persönlichen Pfad vorbehalten.
+- **Safe Mode:** Fallback-E-Mails werden gepuffert; der gemeinsame Gruppenstream
+  bleibt ein gemeinsamer Ereignisstream.
+- **Kein eingehender Chat:** Nachrichten, die du dem Bot privat schreibst, werden
+  nicht an die Gruppe oder an Jana weitergeleitet. Die Gruppe ist der gemeinsame
+  Empfangskanal; für direkte Kommunikation den Gruppenchat selbst nutzen.
 
 ---
 
@@ -562,11 +637,29 @@ wird verschlüsselt gespeichert und ist im DSGVO-Export enthalten.
 - **Login verweigert:** E-Mail noch nicht bestätigt; Link erneut anfordern.
 - **Kein Push:** Kanal aktiv? Abonnement aktiv? Ziel vorhanden? `push_test`
   ausführen; Logs auf „Push-Zustellung fehlgeschlagen“ prüfen.
+- **Kein Gruppen-Push:** Kanalmodus `group`? Gruppe aktiv? Gültige negative
+  Gruppen-ID? Kategorie aktiv? Bot in der Gruppe? Testnachricht senden.
+- **Keine persönliche Telegram-Nachricht, obwohl ein Kanal existiert:** Ist eine
+  gemeinsame Gruppe aktiv? Dann ist sie für generische Ereignisse exklusiv;
+  persönliche Telegram-Konten werden nur ohne aktive Gruppenroute genutzt.
+- **Kein E-Mail-Fallback:** Profil-Schalter gesetzt? Nutzer nicht Auslöser?
+  Safe Mode aus? E-Mail-Adresse bestätigt? Logs prüfen. Der Fallback funktioniert
+  auch ohne Telegram-Weg.
+- **E-Mail trotz Gruppenmodus:** Profil-Schalter „zusätzlich per E-Mail“ ist
+  absichtlich additiv; keine Doppelung mit der normalen E-Mail-Matrix prüfen.
+- **Doppelte persönliche Telegram-Nachrichten:** gewollt, wenn keine Gruppe aktiv
+  ist und mehrere persönliche Ziele/Abos existieren; in der Gruppe darf es nur
+  eine Meldung pro Ereignis geben.
 - **WhatsApp:** Vorlage genehmigt? Token gültig? Empfänger im Testmodus?
   24-Stunden-Fenster beachten.
 - **Telegram „chat not found“:** Als Ziel wurde ein Gruppenname statt der
   numerischen Chat-ID verwendet. Bot in die Gruppe einladen, Nachricht senden,
   „Chat-ID ermitteln“ nutzen; Gruppen-IDs sind negativ.
+- **Telegram „Kein Zugriff auf Nachrichten“:** Privacy-Mode des Bots; für
+  ausgehende Portal-Nachrichten irrelevant. Eingehende Nachrichten werden vom
+  Portal derzeit nicht verarbeitet.
+- **Bot schreibt nicht in die Gruppe:** Bot muss Mitglied sein; Gruppen-ID
+  negativ; Kanal aktiv; Testbutton prüfen. Bot-Token niemals in Chat/Logs.
 - **Signal:** API erreichbar? Nummer registriert? `insecure_tls` nur bei
   selbstsigniertem Zertifikat.
 - **Element:** Raum unverschlüsselt? Bot im Raum? Token gültig?
@@ -911,8 +1004,16 @@ wurden.
 - In-App: Ereignis erscheint im Portal.
 - E-Mail: standardmäßig aus; nur bei expliziter Auswahl.
 - Telegram/WhatsApp/Signal/Element/Gotify: nur bei aktivem Kanal/Abonnement.
-- Externe Pushes enthalten nur einen Link, keinen Inhalt.
-- Safe Mode puffert Zustellungen.
+- **Gemeinsame Telegram-Gruppe:** wird in den Clubraum-Einstellungen verwaltet,
+  nicht in der per-user-Matrix. Sie erhält generische Ereignisse einmal.
+- **E-Mail-Fallback:** Profil-Schalter „Gemeinsame Benachrichtigungen zusätzlich
+  per E-Mail erhalten“; unabhängig von der E-Mail-Matrix; gilt für alle aktiven
+  Clubraum-Mitglieder und ist zusätzlich zu Gruppe oder persönlichem Telegram.
+  Auslöser erhalten keine Fallback-E-Mail.
+- Externe Pushes enthalten nur einen Link, keinen Inhalt; Gruppen und
+  Fallback-E-Mails niemals user-spezifische URLs.
+- Safe Mode puffert persönliche Zustellungen/Fallback-E-Mails; der gemeinsame
+  Gruppenstream bleibt ein Ereignisstream.
 
 ### 18.2 Zeitkapseln und Deals
 

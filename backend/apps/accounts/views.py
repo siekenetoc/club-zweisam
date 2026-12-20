@@ -20,6 +20,7 @@ from apps.accounts.notification_forms import (
 from apps.clubroom.models import Membership
 from apps.feed.delivery import send_via_channel
 from apps.feed.models import (
+    DELIVERY_PERSONAL,
     EVENT_CHOICES,
     EVENT_MESSAGE_CREATED,
     NotificationChannel,
@@ -68,6 +69,7 @@ def _message_stream_options(user, membership):
                 is_enabled=True,
                 channel__is_enabled=True,
                 channel__clubroom_id=membership.clubroom_id,
+                channel__delivery_mode=DELIVERY_PERSONAL,
             ).values_list("channel__provider", flat=True)
         )
     preferences = {}
@@ -153,7 +155,11 @@ def _portal_notification_context(user, membership):
             "recent_notifications": [],
         }
     channels = list(
-        NotificationChannel.objects.filter(clubroom=membership.clubroom, is_enabled=True)
+        NotificationChannel.objects.filter(
+            clubroom=membership.clubroom,
+            is_enabled=True,
+            delivery_mode=DELIVERY_PERSONAL,
+        )
     )
     subscriptions = {
         subscription.channel_id: subscription
@@ -267,6 +273,11 @@ def profile(request):
                         defaults={"enabled": option["key"] in selected},
                     )
                 messages.success(request, "Nachrichtenstream-Einstellungen gespeichert.")
+            return redirect("accounts:profile")
+        if action == "shared_email_fallback_save":
+            request.user.shared_email_fallback = request.POST.get("shared_email_fallback") == "on"
+            request.user.save(update_fields=["shared_email_fallback"])
+            messages.success(request, "E-Mail-Fallback gespeichert.")
             return redirect("accounts:profile")
         if action == "notification_matrix_save":
             valid_events = {value for value, _ in EVENT_CHOICES}

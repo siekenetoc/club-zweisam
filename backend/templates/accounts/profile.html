@@ -198,6 +198,18 @@
           <button type="submit" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-400">Matrix speichern</button>
         </div>
       </form>
+      <form method="post" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/15 bg-amber-400/[0.04] p-4">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="shared_email_fallback_save" />
+        <label class="flex items-start gap-3 text-sm text-stone-300">
+          <input type="checkbox" name="shared_email_fallback" {% if user.shared_email_fallback %}checked{% endif %} class="mt-0.5 h-4 w-4 rounded border-white/20 bg-stone-900 accent-amber-400 focus:ring-amber-400/40" />
+          <span>
+            <span class="block font-medium text-stone-200">Gemeinsame Benachrichtigungen zusätzlich per E-Mail erhalten.</span>
+            <span class="mt-1 block text-xs leading-relaxed text-stone-500">Gilt für alle Clubräume. Funktioniert zusätzlich zur Telegram-Gruppe oder zum persönlichen Telegram-Konto; unabhängig von der E-Mail-Matrix. Bei fehlendem Telegram-Weg ist die E-Mail der alleinige externe Kanal.</span>
+          </span>
+        </label>
+        <button type="submit" class="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-200 hover:border-amber-500 hover:text-amber-400">Fallback speichern</button>
+      </form>
     </div>
 
     {% include "accounts/_portal_notifications.html" %}

@@ -47,6 +47,7 @@ def export_user_data(user) -> dict:
             "last_login": user.last_login,
             "age_verified": user.age_verified,
             "tos_accepted_at": user.tos_accepted_at,
+            "shared_email_fallback": user.shared_email_fallback,
         },
         "memberships": [
             {

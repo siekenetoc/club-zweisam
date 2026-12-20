@@ -85,6 +85,13 @@
       </div>
 
       <div>
+        <label for="{{ form.delivery_mode.id_for_label }}" class="mb-1 block text-sm text-stone-300">{{ form.delivery_mode.label }}</label>
+        {{ form.delivery_mode }}
+        <p class="mt-1 text-xs text-stone-500">Persönlich: Abonnenten in Profil/Lounge. Gruppe: ein gemeinsamer Clubraum-Stream ohne persönliche URLs.</p>
+        {% for error in form.delivery_mode.errors %}<p class="mt-1 text-xs text-red-300">{{ error }}</p>{% endfor %}
+      </div>
+
+      <div>
         <label for="{{ form.default_target.id_for_label }}" class="mb-1 block text-sm text-stone-300">{{ form.default_target.label }}</label>
         {{ form.default_target }}
         <p class="mt-1 text-xs text-stone-500">Ziel kann auch pro Nutzer in der Lounge gesetzt werden.</p>

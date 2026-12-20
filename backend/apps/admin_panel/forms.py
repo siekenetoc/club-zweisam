@@ -21,6 +21,9 @@ class MessengerSetupForm(forms.Form):
         label="Clubraum",
     )
     provider = forms.ChoiceField(label="Messenger", choices=[])
+    delivery_mode = forms.ChoiceField(
+        label="Kanalmodus", choices=[], required=False, initial="personal"
+    )
     label = forms.CharField(label="Bezeichnung", max_length=80)
     default_target = forms.CharField(
         label="Standardziel (Telefonnummer, Chat-ID, Raum-ID; optional)",
@@ -65,12 +68,13 @@ class MessengerSetupForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         from apps.clubroom.models import Clubroom
-        from apps.feed.models import PROVIDER_CHOICES
+        from apps.feed.models import DELIVERY_CHOICES, PROVIDER_CHOICES
 
         self.fields["clubroom"].queryset = Clubroom.objects.filter(
             deleted_at__isnull=True
         ).order_by("name")
         self.fields["provider"].choices = PROVIDER_CHOICES
+        self.fields["delivery_mode"].choices = DELIVERY_CHOICES
         self._style_fields()
 
     def _style_fields(self):
@@ -86,6 +90,7 @@ class MessengerSetupForm(forms.Form):
     def clean(self):
         cleaned = super().clean()
         provider = cleaned.get("provider")
+        delivery_mode = cleaned.get("delivery_mode") or "personal"
         config = {}
         target = (cleaned.get("default_target") or "").strip()
         if target:
@@ -146,6 +151,21 @@ class MessengerSetupForm(forms.Form):
             )
         if cleaned.get("insecure_tls"):
             config["insecure_tls"] = True
+        if delivery_mode == "group" and provider != "telegram":
+            self.add_error(
+                "delivery_mode",
+                "Der Gruppenmodus ist derzeit nur für Telegram verfügbar.",
+            )
+        if delivery_mode == "group" and target:
+            try:
+                if int(target) >= 0:
+                    self.add_error(
+                        "default_target",
+                        "Für den Gruppenmodus muss die Chat-ID negativ sein.",
+                    )
+            except ValueError:
+                self.add_error("default_target", "Ungültige Gruppen-Chat-ID.")
+        cleaned["delivery_mode"] = delivery_mode
         cleaned["config"] = config
         return cleaned
 
@@ -156,6 +176,7 @@ def initial_from_channel(channel):
         "channel_id": channel.pk,
         "clubroom": channel.clubroom_id,
         "provider": channel.provider,
+        "delivery_mode": channel.delivery_mode,
         "label": channel.label,
         "default_target": config.get("default_target", ""),
         "is_enabled": channel.is_enabled,

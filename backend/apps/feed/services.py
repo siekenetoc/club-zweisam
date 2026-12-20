@@ -10,6 +10,7 @@ from apps.feed.models import (
     sanitize_metadata,
 )
 from apps.feed.notices import CHAT_NOTICE_EVENTS, CHAT_NOTICE_TEXT, link_for_event
+from apps.feed.routing import active_group_channel, dispatch_group_event
 from apps.messaging.services import post_system_message
 
 
@@ -80,6 +81,11 @@ def notify_members(
 ) -> int:
     now = timezone.now()
     link_path = link_path or link_for_event(event_type)
+    group_channel = active_group_channel(clubroom, event_type)
+    if group_channel is not None:
+        transaction.on_commit(
+            lambda: dispatch_group_event(channel=group_channel, event_type=event_type)
+        )
     notifications = []
     memberships = clubroom.memberships.filter(revoked_at__isnull=True).select_related("user")
     if user_ids is not None:
@@ -87,15 +93,21 @@ def notify_members(
     for membership in memberships:
         if exclude_user is not None and membership.user_id == exclude_user.id:
             continue
-        if not notification_allowed(membership.user, clubroom, event_type, "inapp"):
+        user = membership.user
+        inapp_allowed = notification_allowed(user, clubroom, event_type, "inapp")
+        email_fallback = bool(user.shared_email_fallback and (user.email or "").strip())
+        if not inapp_allowed and not email_fallback:
             continue
-        queued = membership.user.is_safe_mode_active
+        queued = user.is_safe_mode_active
         notifications.append(
             Notification(
-                user=membership.user,
+                user=user,
                 clubroom=clubroom,
                 event_type=event_type,
                 queued_during_safe_mode=queued,
+                external_suppressed=group_channel is not None,
+                shared_email_fallback=email_fallback,
+                inapp_suppressed=not inapp_allowed,
                 delivered_at=None if queued else now,
                 link_path=link_path,
             )
@@ -123,9 +135,9 @@ def deliver_queued_notifications(user) -> int:
 
 
 def delivered_notifications(user, limit: int = 10):
-    return Notification.objects.filter(user=user, delivered_at__isnull=False).order_by(
-        "-created_at", "-id"
-    )[:limit]
+    return Notification.objects.filter(
+        user=user, delivered_at__isnull=False, inapp_suppressed=False
+    ).order_by("-created_at", "-id")[:limit]
 
 
 def unseen_notifications(user, limit: int = 10):
@@ -133,6 +145,7 @@ def unseen_notifications(user, limit: int = 10):
         user=user,
         delivered_at__isnull=False,
         seen_at__isnull=True,
+        inapp_suppressed=False,
     ).order_by("created_at", "id")[:limit]
 
 
@@ -146,4 +159,6 @@ def mark_notification_seen(*, user, notification_id) -> bool:
 
 
 def queued_notification_count(user) -> int:
-    return Notification.objects.filter(user=user, delivered_at__isnull=True).count()
+    return Notification.objects.filter(
+        user=user, delivered_at__isnull=True, inapp_suppressed=False
+    ).count()

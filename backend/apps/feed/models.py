@@ -170,6 +170,13 @@ PROVIDER_CHOICES = (
     (PROVIDER_GOTIFY, "Gotify"),
 )
 
+DELIVERY_PERSONAL = "personal"
+DELIVERY_GROUP = "group"
+DELIVERY_CHOICES = (
+    (DELIVERY_PERSONAL, "Persönlicher Kanal"),
+    (DELIVERY_GROUP, "Gemeinsame Clubraum-Gruppe"),
+)
+
 
 class NotificationChannel(TimestampedModel):
     clubroom = models.ForeignKey(
@@ -177,6 +184,10 @@ class NotificationChannel(TimestampedModel):
     )
     provider = models.CharField(max_length=16, choices=PROVIDER_CHOICES)
     label = models.CharField(max_length=80)
+    delivery_mode = models.CharField(
+        max_length=16, choices=DELIVERY_CHOICES, default=DELIVERY_PERSONAL
+    )
+    event_categories = models.JSONField(default=list, blank=True)
     config = EncryptedTextField(blank=True)
     is_enabled = models.BooleanField(default=False)
     created_by = models.ForeignKey(
@@ -194,7 +205,12 @@ class NotificationChannel(TimestampedModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["clubroom", "label"], name="unique_channel_label_per_clubroom"
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["clubroom"],
+                condition=models.Q(delivery_mode="group"),
+                name="unique_group_channel_per_clubroom",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -339,6 +355,9 @@ class Notification(TimestampedModel):
     )
     event_type = models.CharField(max_length=48, choices=EVENT_CHOICES)
     queued_during_safe_mode = models.BooleanField(default=False)
+    external_suppressed = models.BooleanField(default=False)
+    shared_email_fallback = models.BooleanField(default=False)
+    inapp_suppressed = models.BooleanField(default=False)
     delivered_at = models.DateTimeField(null=True, blank=True)
     link_path = models.CharField(max_length=255, blank=True)
     seen_at = models.DateTimeField(null=True, blank=True)

@@ -6,6 +6,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.clubroom.models import Clubroom
 from apps.clubroom.permissions import INVITABLE_ROLE_CHOICES, ROLE_LABELS
+from apps.feed.routing import EVENT_CATEGORY_CHOICES, EVENT_CATEGORY_KEYS
 
 INPUT_CLASSES = (
     "w-full rounded-md border border-stone-700 bg-stone-900 px-3 py-2 "
@@ -139,3 +140,46 @@ class ClubroomSettingsForm(StyledFormMixin, forms.ModelForm):
         if commit:
             clubroom.save()
         return clubroom
+
+
+class TelegramGroupSettingsForm(StyledFormMixin, forms.Form):
+    default_target = forms.CharField(
+        label="Gruppen-Chat-ID",
+        max_length=255,
+        required=False,
+        help_text="Negative Telegram-Gruppen-ID, z. B. -1001234567890. Kann über „Chat-ID ermitteln“ gefunden werden.",
+    )
+    is_enabled = forms.BooleanField(label="Gruppe aktiv", required=False)
+    event_categories = forms.MultipleChoiceField(
+        label="Ereigniskategorien",
+        choices=EVENT_CATEGORY_CHOICES,
+        required=True,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Mindestens eine Kategorie ist erforderlich; zum Deaktivieren den Schalter „Gruppe aktiv“ ausschalten.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound and not self.initial.get("event_categories"):
+            self.initial["event_categories"] = list(EVENT_CATEGORY_KEYS)
+        self._style_fields()
+        self.fields["event_categories"].widget.attrs["class"] = "mt-2 grid gap-2 sm:grid-cols-2"
+
+    def clean_default_target(self):
+        value = (self.cleaned_data.get("default_target") or "").strip()
+        if not value:
+            return value
+        try:
+            if int(value) >= 0:
+                raise forms.ValidationError("Die Gruppen-Chat-ID muss negativ sein.")
+        except ValueError as exc:
+            raise forms.ValidationError("Ungültige Gruppen-Chat-ID.") from exc
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("is_enabled") and not cleaned.get("default_target"):
+            self.add_error(
+                "default_target", "Für eine aktive Gruppe ist eine Chat-ID erforderlich."
+            )
+        return cleaned

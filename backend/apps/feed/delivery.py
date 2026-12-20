@@ -10,6 +10,7 @@ from django.conf import settings
 from django.core.mail import send_mail
 
 from apps.feed.models import (
+    DELIVERY_PERSONAL,
     EVENT_BLIND_ANSWER,
     EVENT_BLIND_BOUNDARY,
     EVENT_BLIND_GUESS,
@@ -275,10 +276,13 @@ def send_via_channel(channel, destination: str, text: str | None = None) -> bool
         return False
 
 
-def _send_email(notification, text: str) -> int:
+def _send_email(notification, text: str, force: bool = False) -> int:
     address = (notification.user.email or "").strip()
-    if not address or not notification_allowed(
-        notification.user, notification.clubroom, notification.event_type, "email"
+    if not address or (
+        not force
+        and not notification_allowed(
+            notification.user, notification.clubroom, notification.event_type, "email"
+        )
     ):
         return 0
     try:
@@ -299,38 +303,46 @@ def dispatch_notification(notification) -> int:
     if notification.delivered_at is None or notification.clubroom_id is None:
         return 0
     text = notification_text(notification.event_type)
-    sent = _send_email(notification, text)
-    for channel in PersonalNotificationChannel.objects.filter(
-        user_id=notification.user_id, is_enabled=True
-    ):
-        if not notification_allowed(
-            notification.user, notification.clubroom, notification.event_type, channel.provider
+    sent = 0
+    normal_email_sent = 0
+    if not notification.external_suppressed:
+        normal_email_sent = _send_email(notification, text)
+        sent += normal_email_sent
+        for channel in PersonalNotificationChannel.objects.filter(
+            user_id=notification.user_id, is_enabled=True
         ):
-            continue
-        target = (channel.get_config().get("default_target") or "").strip()
-        if target or channel.provider == PROVIDER_GOTIFY:
-            if send_via_channel(channel, target, text):
-                sent += 1
-    channels = NotificationChannel.objects.filter(
-        clubroom_id=notification.clubroom_id, is_enabled=True
-    )
-    for channel in channels:
-        if not notification_allowed(
-            notification.user, notification.clubroom, notification.event_type, channel.provider
-        ):
-            continue
-        subscriptions = NotificationSubscription.objects.filter(
-            channel=channel, user_id=notification.user_id, is_enabled=True
+            if not notification_allowed(
+                notification.user, notification.clubroom, notification.event_type, channel.provider
+            ):
+                continue
+            target = (channel.get_config().get("default_target") or "").strip()
+            if target or channel.provider == PROVIDER_GOTIFY:
+                if send_via_channel(channel, target, text):
+                    sent += 1
+        channels = NotificationChannel.objects.filter(
+            clubroom_id=notification.clubroom_id,
+            is_enabled=True,
+            delivery_mode=DELIVERY_PERSONAL,
         )
-        defaults = channel.get_config().get("default_target", "")
-        targets = set()
-        for subscription in subscriptions:
-            target = (subscription.destination or "").strip() or (defaults or "").strip()
-            if target:
-                targets.add(target)
-            elif channel.provider == PROVIDER_GOTIFY:
-                targets.add("")
-        for target in targets:
-            if send_via_channel(channel, target, text):
-                sent += 1
+        for channel in channels:
+            if not notification_allowed(
+                notification.user, notification.clubroom, notification.event_type, channel.provider
+            ):
+                continue
+            subscriptions = NotificationSubscription.objects.filter(
+                channel=channel, user_id=notification.user_id, is_enabled=True
+            )
+            defaults = channel.get_config().get("default_target", "")
+            targets = set()
+            for subscription in subscriptions:
+                target = (subscription.destination or "").strip() or (defaults or "").strip()
+                if target:
+                    targets.add(target)
+                elif channel.provider == PROVIDER_GOTIFY:
+                    targets.add("")
+            for target in targets:
+                if send_via_channel(channel, target, text):
+                    sent += 1
+    if notification.shared_email_fallback and not normal_email_sent:
+        sent += _send_email(notification, text, force=True)
     return sent
