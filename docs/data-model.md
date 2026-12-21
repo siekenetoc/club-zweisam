@@ -208,9 +208,22 @@
   - Bearbeitung nur Super-Admin oder Gruppe „Plattform-Admin"
 
 ### calendar
-- `AdventCalendar` / `AdventDoor`
-  - Kalender mit 7/24 Türchen, Startdatum, verschlüsseltem Türinhalt
-  - Tür nur ab `start_date + day - 1`; Öffnung durch Owner wird geteilt
+- `SurprisePrompt`
+  - Katalog aus Aufgabenfamilien (`family_key`) mit `category`, `themes`, `title`,
+    `text`, `is_active`; verwaltbar im Django-Admin und Content-Studio
+    (`calendar.surprise_prompt`).
+- `SurpriseEvent` / `SurpriseDoor`
+  - Systemgesteuerte Events (`weekend`, `theme_week`, `advent`) mit Zeitraum,
+    Thema, Status (`active`/`completed`/`cancelled`) und `is_system`.
+  - Höchstens ein aktives Event pro Clubraum; Legacy-Adventskalender werden als
+    abgeschlossene Historie (`is_system=False`) übernommen.
+  - Türchen enthalten verschlüsselten Inhalt, Kategorie, Familien-Snapshot,
+    Öffnungs-/Überspring-/Benachrichtigungszeitpunkt; Tür ab
+    `start_date + day - 1`, Öffnung durch ein Hauptmitglied wird geteilt.
+  - Nutzung je Clubraum via `content_studio.ContentUsage` mit
+    `content_type="calendar.surprise_prompt"`; keine identische Variante zweimal.
+- `SurprisePause`
+  - Pausiert Überraschungen clubraumweit, sobald ein Hauptmitglied pausiert.
 - `CalendarEntry.category` (date/abenteuer/ritual/alltag/erholung/gespraech)
   - Deep-Talk-Annahme erzeugt „Deep Talk“ mit Kategorie „Gespräch“
 - `DateNight.category`, `DateNight.calendar_entry` (verknüpfter Kalendereintrag)

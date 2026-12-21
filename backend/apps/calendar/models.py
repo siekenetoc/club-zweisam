@@ -150,53 +150,205 @@ class DateNight(TimestampedModel):
         return f"DateNight: {self.motto}"
 
 
-class AdventCalendar(TimestampedModel):
-    clubroom = models.ForeignKey(
-        Clubroom, on_delete=models.CASCADE, related_name="advent_calendars"
-    )
-    title = models.CharField(max_length=160)
-    start_date = models.DateField()
-    length = models.PositiveSmallIntegerField(default=7)
-    created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="advent_calendars"
-    )
+KIND_WEEKEND = "weekend"
+KIND_THEME_WEEK = "theme_week"
+KIND_ADVENT = "advent"
+KIND_CHOICES = (
+    (KIND_WEEKEND, "Wochenend-Überraschung"),
+    (KIND_THEME_WEEK, "Themenwoche"),
+    (KIND_ADVENT, "Adventskalender"),
+)
+
+STATUS_ACTIVE = "active"
+STATUS_COMPLETED = "completed"
+STATUS_CANCELLED = "cancelled"
+EVENT_STATUS_CHOICES = (
+    (STATUS_ACTIVE, "Aktiv"),
+    (STATUS_COMPLETED, "Abgeschlossen"),
+    (STATUS_CANCELLED, "Pausiert"),
+)
+
+PROMPT_CATEGORY_SECRET = "geheimnis"
+PROMPT_CATEGORY_MEMORY = "erinnerung"
+PROMPT_CATEGORY_BOUNDARY = "grenze"
+PROMPT_CATEGORY_APPRECIATION = "wertschaetzung"
+PROMPT_CATEGORY_CURIOSITY = "neugier"
+PROMPT_CATEGORY_RITUAL = "ritual"
+PROMPT_CATEGORY_GRATITUDE = "dankbarkeit"
+PROMPT_CATEGORY_LIGHTNESS = "leichtigkeit"
+PROMPT_CATEGORY_CHOICES = (
+    (PROMPT_CATEGORY_SECRET, "Geheimnis"),
+    (PROMPT_CATEGORY_MEMORY, "Erinnerung"),
+    (PROMPT_CATEGORY_BOUNDARY, "Grenze"),
+    (PROMPT_CATEGORY_APPRECIATION, "Wertschätzung"),
+    (PROMPT_CATEGORY_CURIOSITY, "Neugier"),
+    (PROMPT_CATEGORY_RITUAL, "Gemeinsames Ritual"),
+    (PROMPT_CATEGORY_GRATITUDE, "Dankbarkeit"),
+    (PROMPT_CATEGORY_LIGHTNESS, "Leichtigkeit"),
+)
+PROMPT_CATEGORY_KEYS = tuple(key for key, _ in PROMPT_CATEGORY_CHOICES)
+PROMPT_CATEGORY_LABELS = dict(PROMPT_CATEGORY_CHOICES)
+
+THEME_NAEHE = "naehe"
+THEME_ERINNERUNG = "erinnerung"
+THEME_NEUGIER = "neugier"
+THEME_GRENZEN = "grenzen"
+THEME_GESTEN = "gesten"
+THEME_CHOICES = (
+    (THEME_NAEHE, "Woche der Nähe"),
+    (THEME_ERINNERUNG, "Woche der Erinnerungen"),
+    (THEME_NEUGIER, "Woche der Neugier"),
+    (THEME_GRENZEN, "Woche der Grenzen"),
+    (THEME_GESTEN, "Woche der kleinen Gesten"),
+)
+THEME_KEYS = tuple(key for key, _ in THEME_CHOICES)
+THEME_LABELS = dict(THEME_CHOICES)
+
+
+class SurprisePrompt(TimestampedModel):
+    family_key = models.CharField(max_length=80, db_index=True)
+    category = models.CharField(max_length=24, choices=PROMPT_CATEGORY_CHOICES)
+    themes = models.JSONField(default=list, blank=True)
+    title = models.CharField(max_length=120)
+    text = models.CharField(max_length=400, unique=True)
+    is_active = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ["start_date", "id"]
-        verbose_name = "Adventskalender"
-        verbose_name_plural = "Adventskalender"
+        ordering = ["family_key", "id"]
+        verbose_name = "Überraschungs-Aufgabe"
+        verbose_name_plural = "Überraschungs-Aufgaben"
 
     def __str__(self) -> str:
         return self.title
 
 
-class AdventDoor(TimestampedModel):
-    calendar = models.ForeignKey(AdventCalendar, on_delete=models.CASCADE, related_name="doors")
+class SurpriseEvent(TimestampedModel):
+    clubroom = models.ForeignKey(Clubroom, on_delete=models.CASCADE, related_name="surprise_events")
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES, default=KIND_WEEKEND)
+    theme = models.CharField(max_length=32, blank=True)
+    title = models.CharField(max_length=160)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    status = models.CharField(max_length=12, choices=EVENT_STATUS_CHOICES, default=STATUS_ACTIVE)
+    is_system = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="surprise_events",
+    )
+
+    class Meta:
+        ordering = ["start_date", "id"]
+        verbose_name = "Überraschungs-Event"
+        verbose_name_plural = "Überraschungs-Events"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["clubroom"],
+                condition=models.Q(status=STATUS_ACTIVE),
+                name="unique_active_surprise_event_per_clubroom",
+            ),
+            models.UniqueConstraint(
+                fields=["clubroom", "kind", "start_date"],
+                condition=models.Q(is_system=True),
+                name="unique_system_surprise_event",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.title
+
+    @property
+    def theme_label(self) -> str:
+        if self.kind == KIND_WEEKEND:
+            return PROMPT_CATEGORY_LABELS.get(self.theme, "")
+        if self.kind == KIND_THEME_WEEK:
+            return THEME_LABELS.get(self.theme, self.theme)
+        return "Adventszeit"
+
+    @property
+    def accent_name(self) -> str:
+        if self.kind == KIND_ADVENT:
+            return "advent"
+        if self.kind == KIND_WEEKEND:
+            return "weekend"
+        return "theme"
+
+    def door_date(self, day):
+        return self.start_date + timedelta(days=day - 1)
+
+
+class SurpriseDoor(TimestampedModel):
+    event = models.ForeignKey(SurpriseEvent, on_delete=models.CASCADE, related_name="doors")
     day = models.PositiveSmallIntegerField()
     title = models.CharField(max_length=120)
     content = EncryptedTextField()
+    category = models.CharField(max_length=24, choices=PROMPT_CATEGORY_CHOICES, blank=True)
+    prompt_family = models.CharField(max_length=80, blank=True)
+    source_prompt = models.ForeignKey(
+        SurprisePrompt,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="doors",
+    )
     opened_at = models.DateTimeField(null=True, blank=True)
     opened_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
-        related_name="opened_advent_doors",
+        related_name="opened_surprise_doors",
     )
+    skipped_at = models.DateTimeField(null=True, blank=True)
+    skipped_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="skipped_surprise_doors",
+    )
+    notified_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["day"]
         constraints = [
-            models.UniqueConstraint(fields=["calendar", "day"], name="unique_advent_door_day")
+            models.UniqueConstraint(fields=["event", "day"], name="unique_surprise_door_day")
         ]
-        verbose_name = "Adventskalender-Türchen"
-        verbose_name_plural = "Adventskalender-Türchen"
+        verbose_name = "Überraschungs-Türchen"
+        verbose_name_plural = "Überraschungs-Türchen"
 
     def __str__(self) -> str:
-        return f"{self.calendar.title} – Tür {self.day}"
+        return f"{self.event.title} – Tür {self.day}"
+
+    @property
+    def available_on(self):
+        return self.event.door_date(self.day)
 
     def is_available(self, today=None):
         from django.utils import timezone
 
         today = today or timezone.localdate()
-        return today >= self.calendar.start_date + timedelta(days=self.day - 1)
+        return today >= self.available_on
+
+
+class SurprisePause(TimestampedModel):
+    clubroom = models.ForeignKey(Clubroom, on_delete=models.CASCADE, related_name="surprise_pauses")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="surprise_pauses",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["clubroom", "user"], name="unique_surprise_pause_per_user"
+            )
+        ]
+        verbose_name = "Überraschungs-Pause"
+        verbose_name_plural = "Überraschungs-Pausen"
+
+    def __str__(self) -> str:
+        return f"{self.clubroom} · {self.user}"

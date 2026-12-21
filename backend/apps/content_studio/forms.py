@@ -16,7 +16,7 @@ class GenerateContentForm(forms.Form):
         label="Kategorie (optional)",
         max_length=32,
         required=False,
-        help_text="Nur für Spielraum/Belohnungen, z. B. naehe oder romantisch.",
+        help_text="Nur für Spielraum/Belohnungen/Überraschungs-Aufgaben, z. B. naehe oder erinnerung.",
     )
     deck_code = forms.ChoiceField(
         label="Séparée-Deck (optional)",

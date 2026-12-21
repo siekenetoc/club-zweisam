@@ -5,7 +5,7 @@
 {% block module_title_mobile %}Kalender{% endblock %}
 {% block module_intro %}Termine, kleine Aufgaben und gemeinsame Vorhaben. Tippe auf einen Tag, um direkt einen Eintrag vorzubereiten.{% endblock %}
 {% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path stroke-linecap="round" d="M7 3v4M17 3v4M3 10h18M8 14h2M14 14h2M8 18h2M14 18h2"/></svg>{% endblock %}
-{% block module_action %}<div class="flex flex-wrap gap-2"><a href="{% url 'calendar:advent' %}" class="btn-ghost">Adventskalender</a><a href="{% url 'datenight:index' %}" class="btn-ghost">Aktivität pitchen</a><a href="#eintrag" class="btn-primary">Neuer Eintrag</a></div>{% endblock %}
+{% block module_action %}<div class="flex flex-wrap gap-2"><a href="{% url 'calendar:surprises' %}" class="btn-ghost">Überraschungen</a><a href="{% url 'datenight:index' %}" class="btn-ghost">Aktivität pitchen</a><a href="#eintrag" class="btn-primary">Neuer Eintrag</a></div>{% endblock %}
 {% block module_help %}{% include "includes/module_help.html" with step1="Termin oder Aufgabe anlegen." step2="Tage, Wochen, Monate oder Agenda durchblättern." step3="DateNight und ICS-Abo bleiben verbunden." example="Ein Klick auf ein Datum öffnet den Tag und füllt das Formular mit diesem Datum vor." %}{% endblock %}
 {% block module_content %}
   <div class="space-y-5">

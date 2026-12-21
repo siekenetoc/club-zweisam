@@ -5,6 +5,7 @@ from apps.content_studio.adapters.catalog import (
     PointsRewardAdapter,
     PreferenceQuestionAdapter,
     RouletteQuestionAdapter,
+    SurprisePromptAdapter,
     SyncPromptAdapter,
 )
 
@@ -15,5 +16,6 @@ __all__ = [
     "PointsRewardAdapter",
     "PreferenceQuestionAdapter",
     "RouletteQuestionAdapter",
+    "SurprisePromptAdapter",
     "SyncPromptAdapter",
 ]

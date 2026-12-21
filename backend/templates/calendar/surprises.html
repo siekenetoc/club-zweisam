@@ -1,0 +1,91 @@
+{% extends "base_module.html" %}
+{% block title %}Überraschungen – Club Zweisam{% endblock %}
+{% block module_kicker %}Kalender{% endblock %}
+{% block module_title %}Kleine Türchen für euch.{% endblock %}
+{% block module_title_mobile %}Überraschungen{% endblock %}
+{% block module_intro %}Ab und zu öffnet das System ein gemeinsames Türchen-Event – freiwillig, leise und ohne Punktedruck.{% endblock %}
+{% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h16M6 20V8.5L12 4l6 4.5V20M10 20v-5h4v5"/><circle cx="14.5" cy="13" r="0.7" fill="currentColor"/></svg>{% endblock %}
+{% block module_action %}<a href="{% url 'calendar:index' %}" class="btn-ghost">Kalender</a>{% endblock %}
+{% block module_help %}{% include "includes/module_help.html" with step1="Das System startet Überraschungen selbst – am Wochenende, als Themenwoche oder im Advent." step2="Jedes Türchen öffnet sich erst an seinem Tag und wird beim ersten Klick für euch beide sichtbar." step3="Passt es gerade nicht? Markiert das Türchen mit „Heute nicht“ und es bleibt ohne Folge." example="Zwei kleine Aufgaben am Wochenende oder 24 Türchen im Advent – nie zwei Events gleichzeitig." %}{% endblock %}
+{% block module_content %}
+  <div class="space-y-6">
+    <section class="app-card-soft p-5">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="max-w-2xl">
+          <p class="app-kicker">System-Überraschung</p>
+          <h2 class="mt-2 text-lg font-semibold text-stone-100">Überraschungen sind standardmäßig aktiv</h2>
+          <p class="mt-1 text-sm leading-relaxed text-stone-400">
+            Ihr müsst nichts anlegen. Wenn ihr möchtet, pausiert ihr Überraschungen für euch – dann startet erst wieder etwas, wenn beide fortsetzen.
+          </p>
+        </div>
+        {% if state.owner_ids|length >= 2 and state.ready %}
+          <form method="post" action="{% url 'calendar:surprise_pause' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-ghost">Überraschungen pausieren</button>
+          </form>
+        {% endif %}
+      </div>
+
+      {% if not ready %}
+        <div class="mt-4 rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-stone-300">
+          {% if state.owner_ids|length < 2 %}
+            <p>Überraschungen starten, sobald ihr beide als Hauptmitglieder im Clubraum seid.</p>
+          {% elif user_paused %}
+            <p>Überraschungen sind pausiert. Neue Türchen starten erst, wenn beide wieder möchten.</p>
+            <form method="post" action="{% url 'calendar:surprise_pause' %}" class="mt-3">
+              {% csrf_token %}
+              <button type="submit" class="btn-primary">Für mich fortsetzen</button>
+            </form>
+          {% else %}
+            <p>Überraschungen sind gerade pausiert. Neue Türchen starten erst, wenn beide wieder möchten.</p>
+          {% endif %}
+        </div>
+      {% elif active_event %}
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4">
+          <div>
+            <p class="text-xs uppercase tracking-[0.2em] text-amber-300/80">{{ active_event.get_kind_display }}</p>
+            <h3 class="mt-1 text-base font-semibold text-stone-100">{{ active_event.title }}</h3>
+            <p class="text-xs text-stone-500">
+              {{ active_event.start_date|date:"d.m.Y" }} – {{ active_event.end_date|date:"d.m.Y" }}
+              {% if active_event.theme_label %} · {{ active_event.theme_label }}{% endif %}
+            </p>
+          </div>
+          <span class="chip">Ein Türchen pro Tag</span>
+        </div>
+        <div class="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+          {% for door in active_event.doors.all %}
+            {% include "calendar/_surprise_door.html" with door=door error="" just_opened=False paused=paused can_open=ready %}
+          {% endfor %}
+        </div>
+      {% elif ready %}
+        <div class="mt-5 rounded-xl border border-dashed border-white/10 bg-black/10 px-4 py-6 text-center text-sm text-stone-400">
+          Gerade wartet kein Türchen. Am Wochenende, in einer Themenwoche oder im Advent kann wieder eines auftauchen.
+        </div>
+      {% endif %}
+    </section>
+
+    {% for event in history %}
+      <section class="app-card-soft p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs uppercase tracking-[0.2em] text-stone-500">{{ event.get_kind_display }}</p>
+            <h2 class="mt-1 text-lg font-semibold text-stone-100">{{ event.title }}</h2>
+            <p class="text-xs text-stone-500">
+              {{ event.start_date|date:"d.m.Y" }} – {{ event.end_date|date:"d.m.Y" }}
+              {% if event.theme_label %} · {{ event.theme_label }}{% endif %}
+            </p>
+          </div>
+        </div>
+        <div class="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+          {% for door in event.doors.all %}
+            {% include "calendar/_surprise_door.html" with door=door error="" just_opened=False paused=True can_open=False %}
+          {% endfor %}
+        </div>
+      </section>
+    {% empty %}
+      {% if not active_event %}
+        <p class="text-sm text-stone-500">Noch keine vergangenen Türchen.</p>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endblock %}

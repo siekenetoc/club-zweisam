@@ -36,6 +36,7 @@ from apps.feed.models import (
     EVENT_MISSION_PROPOSED,
     EVENT_ROUND_ENDED,
     EVENT_ROUND_STARTED,
+    EVENT_SURPRISE_READY,
     EVENT_TALK_ACCEPTED,
     EVENT_TALK_CANCELLED,
     EVENT_TALK_DECLINED,
@@ -102,6 +103,7 @@ EVENT_CATEGORY_BY_TYPE = {
             EVENT_TALK_CANCELLED,
             EVENT_TALK_STARTED,
             EVENT_TALK_ENDED,
+            EVENT_SURPRISE_READY,
         )
     },
     **{

@@ -168,3 +168,13 @@ Pitch-Kategorien und Countdown, Séparée-Dealmaking.
   bleiben kompatibel.
 - Kuratiertes Paket `content_pack_v1.json` mit 20 neuen Einheiten je Content-Typ
   (140 insgesamt), importierbar über `manage.py content_import`.
+
+## M11.4 – Systemgesteuerte Überraschungs-Türchen
+**Status:** umgesetzt.
+- Manuelle Adventskalender durch System-Events ersetzt: Wochenend-Überraschung,
+  monatliche 7-Tage-Themenwoche und Adventskalender (1.–24.12.), nie parallel.
+- Kuratierter Aufgabenpool mit Familien/Varianten, Wiederholungsschutz pro
+  Clubraum, Pausen durch Hauptmitglieder, Überspringen und inhaltslose Hinweise.
+- Content-Studio-Typ `calendar.surprise_prompt` und Inhaltslücken-Hinweis im
+  Plattform-Admin-Dashboard; nächtlicher Cron `ensure_surprise_events`.
+- Verspieltes Türchen-Design mit Öffnungsanimation und `prefers-reduced-motion`.

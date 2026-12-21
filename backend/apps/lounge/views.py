@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.calendar.services import countdown_for
+from apps.calendar.surprises import ensure_events_for_clubroom
 from apps.capsules.services import sealed_for
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
@@ -73,6 +74,8 @@ def _course(mood_data):
 def index(request):
     membership = _membership_or_denied(request)
     clubroom = membership.clubroom
+    if membership.role == OWNER and membership.has_module_access("calendar"):
+        ensure_events_for_clubroom(clubroom)
     today_check_in = check_in_today(clubroom, request.user)
     can_write = membership.can_write_module("lounge")
     review_opt_in = has_weekly_review(clubroom, request.user)

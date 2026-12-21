@@ -21,6 +21,7 @@ from apps.admin_panel.services import (
     request_break_glass,
     use_break_glass,
 )
+from apps.calendar.surprises import content_gaps
 from apps.clubroom.models import Clubroom, Membership
 from apps.core.permissions import is_platform_admin
 from apps.feed.delivery import send_via_channel
@@ -47,6 +48,7 @@ def _platform_admin_or_denied(request):
 @staff_member_required
 def dashboard(request):
     pending = BreakGlassRequest.objects.filter(approved_at__isnull=True).count()
+    is_platform_admin_user = is_platform_admin(request.user)
     return render(
         request,
         "admin_panel/dashboard.html",
@@ -59,7 +61,8 @@ def dashboard(request):
             "challenge_count": Challenge.objects.count(),
             "pending_break_glass": pending,
             "is_superuser": request.user.is_superuser,
-            "is_platform_admin": is_platform_admin(request.user),
+            "is_platform_admin": is_platform_admin_user,
+            "surprise_content_gaps": content_gaps() if is_platform_admin_user else [],
             "waitlist_confirmed_count": WaitlistEntry.objects.filter(
                 status=WaitlistEntry.STATUS_CONFIRMED
             ).count(),

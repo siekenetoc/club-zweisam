@@ -13,8 +13,23 @@ from django.views.decorators.http import require_POST
 
 from apps.calendar.forms import CalendarEntryForm
 from apps.calendar.ics import build_ics
-from apps.calendar.models import CATEGORY_CHOICES, CalendarEntry, CalendarFeedToken
+from apps.calendar.models import (
+    CATEGORY_CHOICES,
+    STATUS_ACTIVE,
+    STATUS_COMPLETED,
+    CalendarEntry,
+    CalendarFeedToken,
+    SurpriseDoor,
+    SurpriseEvent,
+)
 from apps.calendar.services import countdown_for, next_pitch
+from apps.calendar.surprises import (
+    ensure_events_for_clubroom,
+    open_door,
+    skip_door,
+    surprise_state,
+)
+from apps.calendar.surprises import toggle_surprise_pause as toggle_surprise_pause_service
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
 from apps.core.live import is_htmx
@@ -265,65 +280,107 @@ def feed(request, token):
 
 
 @login_required
-def advent_calendars(request):
+def surprises(request):
     membership = _owner(request)
-    from apps.calendar.forms import AdventCalendarForm
-    from apps.calendar.models import AdventCalendar
-    from apps.calendar.services import create_advent_calendar
-
-    form = AdventCalendarForm()
-    if request.method == "POST":
-        form = AdventCalendarForm(request.POST)
-        if form.is_valid():
-            try:
-                create_advent_calendar(
-                    clubroom=membership.clubroom,
-                    user=request.user,
-                    title=form.cleaned_data["title"],
-                    start_date=form.cleaned_data["start_date"],
-                    length=int(form.cleaned_data["length"]),
-                )
-            except ValueError as exc:
-                messages.error(request, str(exc))
-            else:
-                messages.success(request, "Adventskalender angelegt.")
-                return redirect("calendar:advent")
+    clubroom = membership.clubroom
+    today = timezone.localdate()
+    ensure_events_for_clubroom(clubroom, today=today)
+    state = surprise_state(clubroom)
+    active_event = (
+        SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_ACTIVE)
+        .prefetch_related("doors")
+        .first()
+    )
+    history = list(
+        SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_COMPLETED)
+        .prefetch_related("doors")
+        .order_by("-start_date", "-id")[:12]
+    )
     return render(
         request,
-        "calendar/advent.html",
+        "calendar/surprises.html",
         {
-            "clubroom": membership.clubroom,
-            "form": form,
-            "calendars": AdventCalendar.objects.filter(
-                clubroom=membership.clubroom
-            ).prefetch_related("doors"),
-            "today": timezone.localdate(),
+            "clubroom": clubroom,
+            "active_event": active_event,
+            "history": history,
+            "state": state,
+            "paused": state["is_paused"],
+            "ready": state["ready"],
+            "user_paused": request.user.id in state["paused_user_ids"],
+            "today": today,
         },
     )
 
 
 @login_required
 @require_POST
-def open_advent_door(request, pk):
+def open_surprise_door(request, pk):
     membership = _owner(request)
-    from apps.calendar.models import AdventDoor
-
-    door = get_object_or_404(AdventDoor, pk=pk, calendar__clubroom=membership.clubroom)
-    error = ""
-    if not door.is_available():
-        error = "Dieses Türchen öffnet sich erst an seinem Tag."
-    elif door.opened_at is None:
-        door.opened_at = timezone.now()
-        door.opened_by = request.user
-        door.save(update_fields=["opened_at", "opened_by", "updated_at"])
+    door = get_object_or_404(
+        SurpriseDoor.objects.select_related("event", "event__clubroom"),
+        pk=pk,
+        event__clubroom=membership.clubroom,
+    )
+    was_opened = door.opened_at is not None
+    error = open_door(door=door, user=request.user)
+    door.refresh_from_db()
+    context = {
+        "door": door,
+        "error": error,
+        "just_opened": not error and not was_opened,
+        "paused": surprise_state(membership.clubroom)["is_paused"],
+        "can_open": not error and door.event.status == STATUS_ACTIVE,
+    }
     if is_htmx(request):
-        return render(
-            request,
-            "calendar/_advent_door.html",
-            {"door": door, "error": error},
-        )
+        return render(request, "calendar/_surprise_door.html", context)
     if error:
         messages.error(request, error)
     else:
         messages.success(request, "Türchen geöffnet.")
-    return redirect("calendar:advent")
+    return redirect("calendar:surprises")
+
+
+@login_required
+@require_POST
+def skip_surprise_door(request, pk):
+    membership = _owner(request)
+    door = get_object_or_404(
+        SurpriseDoor.objects.select_related("event", "event__clubroom"),
+        pk=pk,
+        event__clubroom=membership.clubroom,
+    )
+    error = skip_door(door=door, user=request.user)
+    door.refresh_from_db()
+    context = {
+        "door": door,
+        "error": error,
+        "just_opened": False,
+        "paused": surprise_state(membership.clubroom)["is_paused"],
+        "can_open": not error and door.event.status == STATUS_ACTIVE,
+    }
+    if is_htmx(request):
+        return render(request, "calendar/_surprise_door.html", context)
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, "Türchen übersprungen.")
+    return redirect("calendar:surprises")
+
+
+@login_required
+@require_POST
+def surprise_pause(request):
+    membership = _owner(request)
+    try:
+        paused = toggle_surprise_pause_service(
+            clubroom=membership.clubroom,
+            user=request.user,
+        )
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        if paused:
+            messages.success(request, "Überraschungen pausiert.")
+        else:
+            messages.success(request, "Überraschungen wieder aktiv.")
+    return redirect("calendar:surprises")

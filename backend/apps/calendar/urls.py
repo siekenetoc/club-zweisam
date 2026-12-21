@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from apps.calendar import views
 
@@ -10,6 +11,22 @@ urlpatterns = [
     path("eintrag/<int:pk>/erledigt/", views.toggle_task, name="toggle_task"),
     path("abo/erneuern/", views.regenerate_feed, name="regenerate_feed"),
     path("feed/<str:token>.ics", views.feed, name="feed"),
-    path("adventskalender/", views.advent_calendars, name="advent"),
-    path("adventskalender/tuer/<int:pk>/", views.open_advent_door, name="advent_open"),
+    path("ueberraschungen/", views.surprises, name="surprises"),
+    path("ueberraschungen/tuer/<int:pk>/", views.open_surprise_door, name="surprise_open"),
+    path(
+        "ueberraschungen/tuer/<int:pk>/ueberspringen/",
+        views.skip_surprise_door,
+        name="surprise_skip",
+    ),
+    path("ueberraschungen/pause/", views.surprise_pause, name="surprise_pause"),
+    path(
+        "adventskalender/",
+        RedirectView.as_view(pattern_name="calendar:surprises", permanent=False),
+        name="advent",
+    ),
+    path(
+        "adventskalender/tuer/<int:pk>/",
+        RedirectView.as_view(pattern_name="calendar:surprises", permanent=False),
+        name="advent_open",
+    ),
 ]

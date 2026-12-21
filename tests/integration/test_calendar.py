@@ -5,7 +5,12 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.calendar.models import AdventCalendar, AdventDoor, CalendarEntry, CalendarFeedToken
+from apps.calendar.models import (
+    CalendarEntry,
+    CalendarFeedToken,
+    SurpriseDoor,
+    SurpriseEvent,
+)
 from apps.calendar.services import countdown_for, next_pitch
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
@@ -238,21 +243,32 @@ def test_next_pitch_and_countdown_ignore_tasks_and_past_entries():
     assert countdown["is_past"] is False
 
 
-def test_advent_door_htmx_returns_partial(client):
-    clubroom, owner, _ = make_room()
-    calendar = AdventCalendar.objects.create(
+def make_surprise_event(clubroom, start_date, length=2):
+    return SurpriseEvent.objects.create(
         clubroom=clubroom,
-        title="Unser Advent",
-        start_date=timezone.localdate(),
-        length=7,
-        created_by=owner,
+        kind="weekend",
+        title="Kleine Überraschung",
+        start_date=start_date,
+        end_date=start_date + timezone.timedelta(days=length - 1),
+        status="active",
+        is_system=True,
     )
-    door = AdventDoor.objects.create(
-        calendar=calendar, day=1, title="Heute", content="Ein kleiner Impuls"
+
+
+def test_surprise_door_htmx_returns_partial(client):
+    clubroom, owner, _ = make_room()
+    today = timezone.localdate()
+    event = make_surprise_event(clubroom, today)
+    door = SurpriseDoor.objects.create(
+        event=event,
+        day=1,
+        title="Heute",
+        content="Ein kleiner Impuls",
+        category="erinnerung",
     )
     client.force_login(owner)
     response = client.post(
-        reverse("calendar:advent_open", kwargs={"pk": door.pk}),
+        reverse("calendar:surprise_open", kwargs={"pk": door.pk}),
         HTTP_HX_REQUEST="true",
     )
     assert response.status_code == 200
@@ -260,50 +276,41 @@ def test_advent_door_htmx_returns_partial(client):
     assert "<html" not in body
     assert "Heute" in body
     assert "Ein kleiner Impuls" in body
+    assert "Türchen 1 öffnen" not in body
     door.refresh_from_db()
     assert door.opened_at is not None
 
 
-def test_advent_door_htmx_shows_unavailable_error(client):
+def test_surprise_door_htmx_shows_unavailable_error(client):
     clubroom, owner, _ = make_room()
-    calendar = AdventCalendar.objects.create(
-        clubroom=clubroom,
-        title="Unser Advent",
-        start_date=timezone.localdate(),
-        length=7,
-        created_by=owner,
-    )
-    door = AdventDoor.objects.create(
-        calendar=calendar, day=2, title="Morgen", content="Noch verborgen"
-    )
+    today = timezone.localdate()
+    event = make_surprise_event(clubroom, today)
+    door = SurpriseDoor.objects.create(event=event, day=2, title="Morgen", content="Noch verborgen")
     client.force_login(owner)
     response = client.post(
-        reverse("calendar:advent_open", kwargs={"pk": door.pk}),
+        reverse("calendar:surprise_open", kwargs={"pk": door.pk}),
         HTTP_HX_REQUEST="true",
     )
     assert response.status_code == 200
-    assert "erst an seinem Tag" in response.content.decode()
+    body = response.content.decode()
+    assert "erst an seinem Tag" in body
+    assert "Noch verborgen" not in body
 
 
-def test_advent_calendar_opens_only_on_its_day(client):
+def test_surprise_door_opens_only_on_its_day(client):
     clubroom, owner, _ = make_room()
-    calendar = AdventCalendar.objects.create(
-        clubroom=clubroom,
-        title="Unser Advent",
-        start_date=timezone.localdate(),
-        length=7,
-        created_by=owner,
+    today = timezone.localdate()
+    event = make_surprise_event(clubroom, today)
+    first = SurpriseDoor.objects.create(
+        event=event, day=1, title="Heute", content="Ein kleiner Impuls"
     )
-    first = AdventDoor.objects.create(
-        calendar=calendar, day=1, title="Heute", content="Ein kleiner Impuls"
+    second = SurpriseDoor.objects.create(
+        event=event, day=2, title="Morgen", content="Noch verborgen"
     )
-    second = AdventDoor.objects.create(
-        calendar=calendar, day=2, title="Morgen", content="Noch verborgen"
-    )
-    assert first.is_available()
-    assert not second.is_available()
+    assert first.is_available(today)
+    assert not second.is_available(today)
     client.force_login(owner)
-    response = client.post(reverse("calendar:advent_open", kwargs={"pk": first.pk}))
+    response = client.post(reverse("calendar:surprise_open", kwargs={"pk": first.pk}))
     assert response.status_code == 302
     first.refresh_from_db()
     assert first.opened_at is not None

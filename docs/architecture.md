@@ -72,6 +72,8 @@ text
   - `roulette.Boundary` – gesetzte Grenzen
   - `wishes.Wish` – wenn `is_private=True`
   - `wishes.FantasyWish` – ungeteilte Fantasien
+  - `calendar.SurpriseDoor.content` – Inhalt eines Überraschungs-Türchens bis
+    zur Öffnung und danach at-rest
 - Rotation: Schlüssel-Version im Feldnamen (z.B. `encrypted_v1`), Migration
   bei Rotation möglich.
 

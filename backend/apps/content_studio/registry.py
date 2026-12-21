@@ -5,6 +5,7 @@ from apps.content_studio.adapters import (
     PointsRewardAdapter,
     PreferenceQuestionAdapter,
     RouletteQuestionAdapter,
+    SurprisePromptAdapter,
     SyncPromptAdapter,
 )
 
@@ -16,6 +17,7 @@ _ADAPTERS = (
     SyncPromptAdapter(),
     PreferenceQuestionAdapter(),
     DeepTalkPromptAdapter(),
+    SurprisePromptAdapter(),
 )
 
 CONTENT_TYPES = {adapter.key: adapter for adapter in _ADAPTERS}

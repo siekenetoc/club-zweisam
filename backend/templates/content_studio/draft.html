@@ -49,6 +49,8 @@
               {% if draft.payload.deck_code %}Deck {{ draft.payload.deck_code }} · {% endif %}
               {% if draft.payload.category %}Kategorie {{ draft.payload.category }} · {% endif %}
               {% if draft.payload.mode %}Modus {{ draft.payload.mode }} · {% endif %}
+              {% if draft.payload.family_key %}Familie {{ draft.payload.family_key }} · {% endif %}
+              {% if draft.payload.themes %}Themen {{ draft.payload.themes|join:", " }} · {% endif %}
               {% if draft.payload.consent_stage %}Stufe {{ draft.payload.consent_stage }}{% endif %}
             </p>
           </div>

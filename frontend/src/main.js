@@ -32,6 +32,63 @@ Alpine.data("challengeTimer", (startedAt, durationMinutes) => ({
   },
 }));
 
+Alpine.data("surpriseDoor", () => ({
+  opening: false,
+  error: "",
+  timer: null,
+
+  handleClick(event) {
+    if (this.opening) {
+      event.preventDefault();
+      return;
+    }
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      return;
+    }
+    event.preventDefault();
+    this.opening = true;
+    this.error = "";
+    const form = event.currentTarget.form;
+    this.timer = window.setTimeout(() => {
+      this.timer = null;
+      if (!form) {
+        this.opening = false;
+        return;
+      }
+      if (typeof form.requestSubmit === "function") {
+        form.requestSubmit();
+      } else {
+        form.submit();
+      }
+    }, 760);
+  },
+
+  handleAfterRequest(event) {
+    if (event.detail && event.detail.successful === false) {
+      this.reset();
+      this.error = "Das Türchen konnte nicht geöffnet werden. Bitte versuche es erneut.";
+    }
+  },
+
+  reset() {
+    if (this.timer) {
+      window.clearTimeout(this.timer);
+      this.timer = null;
+    }
+    this.opening = false;
+  },
+
+  destroy() {
+    if (this.timer) {
+      window.clearTimeout(this.timer);
+    }
+  },
+}));
+
 Alpine.data("appSearch", (endpoint) => ({
   open: false,
   query: "",
@@ -44,7 +101,6 @@ Alpine.data("appSearch", (endpoint) => ({
   savedScroll: 0,
   shortcutHandler: null,
   escapeHandler: null,
-
   init() {
     this.shortcutHandler = (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {

@@ -362,3 +362,95 @@ class DeepTalkPromptAdapter(BaseAdapter):
         from apps.deep_talk.models import DeepTalkPrompt
 
         return DeepTalkPrompt.objects.create(is_active=True, **payload)
+
+
+DEFAULT_THEME_BY_CATEGORY = {
+    "geheimnis": "neugier",
+    "erinnerung": "erinnerung",
+    "grenze": "grenzen",
+    "wertschaetzung": "naehe",
+    "neugier": "neugier",
+    "ritual": "gesten",
+    "dankbarkeit": "gesten",
+    "leichtigkeit": "gesten",
+}
+
+
+class SurprisePromptAdapter(BaseAdapter):
+    key = "calendar.surprise_prompt"
+    module = "calendar"
+    label = "Überraschungs-Aufgabe"
+    target_label = "calendar.surpriseprompt"
+    default_count = 8
+    max_count = 20
+    requires_explicit_approval = True
+    instructions = (
+        "Formuliere eine kurze, freiwillige Aufgabe für ein Paar, die zu einem gemeinsamen "
+        "Gespräch oder einer kleinen Geste einlädt. Immer als Einladung formulieren, nie als "
+        "Pflicht oder Test. Besonders bei Geheimnis und Grenze nur so viel abfragen, wie sich "
+        "gut anfühlt; keine Diagnosen, keine Schuldzuweisung, kein Druck. Varianten derselben "
+        "family_key sollen dieselbe Grundidee anders formulieren, nicht identisch sein."
+    )
+    schema_description = (
+        '{"family_key": "slug", "category": "geheimnis|erinnerung|grenze|wertschaetzung|'
+        'neugier|ritual|dankbarkeit|leichtigkeit", "themes": ["naehe|erinnerung|neugier|'
+        'grenzen|gesten"], "title": "Kurzer Titel", "text": "Aufgabe"}'
+    )
+
+    def validate(self, payload, options=None):
+        from apps.calendar.models import PROMPT_CATEGORY_KEYS, THEME_KEYS
+
+        payload = super().validate(payload, options)
+        category = str(payload.get("category") or "").strip().lower()
+        if category not in PROMPT_CATEGORY_KEYS:
+            raise ValidationError("Unbekannte Kategorie.")
+        title = clean_text(payload.get("title"), field="title", min_length=2, max_length=120)
+        text = clean_text(payload.get("text"), field="text", min_length=15, max_length=400)
+        raw_themes = payload.get("themes")
+        if isinstance(raw_themes, str):
+            raw_themes = [part.strip() for part in raw_themes.split(",") if part.strip()]
+        if raw_themes is None:
+            raw_themes = []
+        if not isinstance(raw_themes, list):
+            raise ValidationError("themes muss eine Liste sein.")
+        themes = []
+        for raw_theme in raw_themes:
+            theme = str(raw_theme or "").strip().lower()
+            if not theme:
+                continue
+            if theme not in THEME_KEYS:
+                raise ValidationError(f"Unbekanntes Thema: {theme}.")
+            if theme not in themes:
+                themes.append(theme)
+        if not themes:
+            themes = [DEFAULT_THEME_BY_CATEGORY[category]]
+        family_source = str(payload.get("family_key") or "").strip().lower()
+        family_key = slugify(family_source)[:80]
+        if not family_key:
+            family_key = slugify(title)[:80] or category
+        return {
+            "family_key": family_key,
+            "category": category,
+            "themes": themes,
+            "title": title,
+            "text": text,
+        }
+
+    def normalize(self, payload) -> str:
+        return normalize_text(payload["text"])
+
+    def active_queryset(self):
+        from apps.calendar.models import SurprisePrompt
+
+        return SurprisePrompt.objects.filter(is_active=True)
+
+    def filter_queryset(self, queryset, filters):
+        category = (filters or {}).get("category")
+        if category:
+            queryset = queryset.filter(category=category)
+        return queryset
+
+    def publish(self, payload, actor=None):
+        from apps.calendar.models import SurprisePrompt
+
+        return SurprisePrompt.objects.create(is_active=True, **payload)

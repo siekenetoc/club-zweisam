@@ -55,7 +55,7 @@ cd /docker/club-zweisam
 GIT_COMMIT=$(git rev-parse --short HEAD) docker compose -f docker-compose.yml up -d --build caddy web db redis
 ```
 
-Der Footer zeigt `v0.2.1 · <Commit> · dev|prod`. Die Semver steht in
+Der Footer zeigt `v0.2.2 · <Commit> · dev|prod`. Die Semver steht in
 `backend/VERSION` (Release: gemeinsam mit `frontend/package.json` erhöhen).
 Dev liest den Commit über den read-only `.git`-Mount aus
 `docker-compose.override.yml`; Prod über den Build-Arg `GIT_COMMIT`. Fehlt der
@@ -114,6 +114,22 @@ docker compose exec web python manage.py audit_verify        # Hash-Chain
 ```
 
 Per Cron/systemd täglich einplanen. `AuditEntry` wird nie gelöscht.
+
+## Überraschungs-Events
+
+```bash
+docker compose exec web python manage.py ensure_surprise_events
+```
+
+Täglich (z. B. kurz nach Mitternacht) per Cron/systemd einplanen. Der Befehl
+schließt abgelaufene Events ab, startet fällige Wochenend-, Themenwochen- oder
+Advents-Events (nie parallel), versendet neutrale Hinweise für neue Türchen und
+meldet Inhaltslücken, wenn der freigegebene Aufgabenpool für ein Event nicht
+reicht. Die Seite `/kalender/ueberraschungen/` und der Lounge-Konduktor ziehen
+die aktuelle Periode zusätzlich beim Aufruf nach, falls der Cron-Lauf ausfällt.
+Fehlende Aufgaben lassen sich im Content-Studio unter dem Typ
+„Überraschungs-Aufgabe“ erzeugen, prüfen und freigeben; Plattform-Admins sehen
+offene Lücken im Verwaltungs-Dashboard.
 
 ## Schlüsselrotation
 

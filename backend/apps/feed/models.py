@@ -51,6 +51,7 @@ EVENT_TALK_DECLINED = "talk.declined"
 EVENT_TALK_CANCELLED = "talk.cancelled"
 EVENT_TALK_STARTED = "talk.started"
 EVENT_TALK_ENDED = "talk.ended"
+EVENT_SURPRISE_READY = "surprise.ready"
 
 EVENT_CHOICES = (
     (EVENT_CLUBROOM_CREATED, "Clubraum gegründet"),
@@ -99,6 +100,7 @@ EVENT_CHOICES = (
     (EVENT_TALK_CANCELLED, "Deep Talk abgesagt"),
     (EVENT_TALK_STARTED, "Deep Talk gestartet"),
     (EVENT_TALK_ENDED, "Deep Talk beendet"),
+    (EVENT_SURPRISE_READY, "Überraschung wartet"),
 )
 
 SENSITIVE_METADATA_KEYS = frozenset(

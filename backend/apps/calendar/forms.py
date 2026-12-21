@@ -48,13 +48,3 @@ class CalendarEntryForm(StyledFormMixin, forms.ModelForm):
         if start and end and end < start:
             self.add_error("end_at", "Das Ende muss nach dem Beginn liegen.")
         return cleaned
-
-
-class AdventCalendarForm(StyledFormMixin, forms.Form):
-    title = forms.CharField(label="Titel", max_length=160)
-    start_date = forms.DateField(label="Startdatum", widget=forms.DateInput(attrs={"type": "date"}))
-    length = forms.ChoiceField(label="Länge", choices=((7, "7 Türchen"), (24, "24 Türchen")))
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._style_fields()

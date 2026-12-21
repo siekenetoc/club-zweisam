@@ -164,6 +164,17 @@ def next_action(*, clubroom, user, now=None):
             "url": reverse("capsules:index"),
             "icon": "capsule",
         }
+    from apps.calendar.surprises import openable_door_for
+
+    surprise_door = openable_door_for(clubroom=clubroom, user=user, today=day)
+    if surprise_door is not None:
+        return {
+            "key": "surprise",
+            "title": "Ein Türchen wartet",
+            "text": "Eine kleine Überraschung für euch beide.",
+            "url": reverse("calendar:surprises"),
+            "icon": "calendar",
+        }
     if not DailyAnswer.objects.filter(clubroom=clubroom, user=user, date=day).exists():
         return {
             "key": "daily_question",

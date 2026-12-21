@@ -1,0 +1,71 @@
+<article id="surprise-door-{{ door.pk }}"
+         class="surprise-door surprise-door--{{ door.event.accent_name }} surprise-door--{% if error %}error{% elif door.skipped_at %}skipped{% elif door.opened_at %}opened{% elif can_open and door.is_available %}available{% else %}future{% endif %}{% if just_opened %} surprise-door--reveal{% endif %}{% if not can_open and not door.opened_at %} surprise-door--quiet{% endif %}"
+         data-surprise-door
+         x-data="surpriseDoor"
+         x-bind:class="{ 'is-opening': opening }"
+         x-bind:aria-busy="opening ? 'true' : 'false'">
+  {% if error %}
+    <div class="surprise-door__error" role="alert">
+      <span class="surprise-door__number surprise-door__number--small">{{ door.day }}</span>
+      <p class="mt-2 text-[0.68rem] leading-relaxed text-rose-300">{{ error }}</p>
+    </div>
+  {% elif door.skipped_at %}
+    <div class="surprise-door__state">
+      <span class="surprise-door__number surprise-door__number--small">{{ door.day }}</span>
+      <p class="mt-2 text-[0.65rem] text-stone-500">übersprungen</p>
+    </div>
+  {% elif door.opened_at %}
+    <div class="surprise-door__content">
+      <div class="flex items-center justify-between gap-2">
+        <span class="rounded-full bg-amber-400/15 px-2 py-0.5 text-[0.6rem] font-medium uppercase tracking-wider text-amber-200">Tür {{ door.day }}</span>
+        {% if door.category %}<span class="hidden rounded-full bg-white/[0.06] px-2 py-0.5 text-[0.58rem] text-stone-400 sm:inline">{{ door.get_category_display }}</span>{% endif %}
+      </div>
+      <p class="mt-2 text-xs font-semibold leading-snug text-stone-100">{{ door.title }}</p>
+      <p class="mt-1.5 text-[0.68rem] leading-relaxed text-stone-300">{{ door.content }}</p>
+    </div>
+  {% elif can_open and door.is_available %}
+    <form method="post"
+          action="{% url 'calendar:surprise_open' door.pk %}"
+          hx-post="{% url 'calendar:surprise_open' door.pk %}"
+          hx-target="#surprise-door-{{ door.pk }}"
+          hx-swap="outerHTML"
+          class="surprise-door__form"
+          x-on:htmx:after-request="handleAfterRequest($event)">
+      {% csrf_token %}
+      <button type="submit"
+              class="surprise-door__button"
+              aria-label="Türchen {{ door.day }} öffnen"
+              x-on:click="handleClick($event)">
+        <span class="surprise-door__frame" aria-hidden="true">
+          <span class="surprise-door__light"></span>
+          <span class="surprise-door__leaf">
+            <span class="surprise-door__number">{{ door.day }}</span>
+            <span class="surprise-door__handle"></span>
+            <span class="surprise-door__sparkles"><span></span><span></span><span></span><span></span></span>
+          </span>
+        </span>
+        <span class="mt-1.5 block text-[0.62rem] font-medium uppercase tracking-[0.18em] text-amber-200/80">Öffnen</span>
+      </button>
+      <p class="mt-1 text-center text-[0.62rem] leading-snug text-rose-300" x-show="error" x-text="error" role="alert"></p>
+    </form>
+    <form method="post"
+          action="{% url 'calendar:surprise_skip' door.pk %}"
+          hx-post="{% url 'calendar:surprise_skip' door.pk %}"
+          hx-target="#surprise-door-{{ door.pk }}"
+          hx-swap="outerHTML"
+          class="mt-1 text-center">
+      {% csrf_token %}
+      <button type="submit" class="surprise-door__skip">Heute nicht</button>
+    </form>
+  {% else %}
+    <div class="surprise-door__sealed" aria-label="Türchen {{ door.day }} wartet">
+      <span class="surprise-door__frame" aria-hidden="true">
+        <span class="surprise-door__leaf">
+          <span class="surprise-door__number">{{ door.day }}</span>
+          <span class="surprise-door__handle"></span>
+        </span>
+      </span>
+      <p class="mt-1.5 text-[0.62rem] text-stone-600">{% if door.event.status == "active" %}wartet{% else %}nicht geöffnet{% endif %}</p>
+    </div>
+  {% endif %}
+</article>

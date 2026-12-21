@@ -1123,7 +1123,7 @@ Vor einem Produktiv-Deploy:
 10. Keine Kapsel-/Deal-Inhalte in Logbuch, Push oder Audit-Metadaten suchen.
 
 
-## 22. Flüsterpost und Adventskalender
+## 22. Flüsterpost und Überraschungen
 
 ### 22.1 Flüsterpost
 
@@ -1137,13 +1137,43 @@ Spielraums:
 
 Ablehnung ist neutral und beendet den Auftrag. Es gibt keine Wiederholungsflut.
 
-### 22.2 Adventskalender
+### 22.2 Systemgesteuerte Überraschungen
 
-Unter `/kalender/adventskalender/` kann ein gemeinsamer Kalender mit 7 oder 24
-Türchen angelegt werden. Jedes Türchen ist nur an seinem Tag ab dem Startdatum
-öffnungsbereit. Der Inhalt ist verschlüsselt und wird nach dem Öffnen für beide
-Hauptmitglieder sichtbar. Es gibt keine Punkte, keine Streaks und keinen Zwang,
-alle Türchen zu öffnen.
+Unter `/kalender/ueberraschungen/` startet das System selbstständig gemeinsame
+Türchen-Events – Hauptmitglieder legen keine Kalender mehr an. Es läuft nie
+mehr als ein Event gleichzeitig:
+
+- **Wochenend-Überraschung:** Samstag und Sonntag, zwei Aufgaben zu einem
+  Mikro-Thema.
+- **7-Tage-Themenwoche:** Montag bis Sonntag, höchstens einmal pro Kalendermonat
+  und nie im Dezember. Die Themen sind Nähe, Erinnerungen, Neugier, Grenzen und
+  kleine Gesten.
+- **Adventskalender:** automatisch vom 1. bis 24. Dezember mit 24 Aufgaben und
+  Vorrang vor allen anderen Events.
+
+Die Überraschungen sind standardmäßig aktiv. Beide Hauptmitglieder müssen im
+Clubraum vorhanden sein; jedes Hauptmitglied kann die Überraschungen für sich
+pausieren. Ein laufendes Event wird beim Pausieren beendet, neue Events starten
+erst wieder, wenn niemand mehr pausiert hat. Mit „Heute nicht“ lässt sich ein
+einzelnes verfügbares Türchen überspringen – ohne Folge, ohne Punktabzug und
+ohne dass der Inhalt verraten wird.
+
+Jedes Türchen ist wie eine kleine Tür gestaltet und bis zu seinem Tag
+versiegelt. Beim ersten Öffnen durch ein Hauptmitglied spielt eine kurze
+Öffnungsanimation (Türgriff, aufschwingendes Türblatt, Licht und Funken), danach
+erscheinen Thema, Titel und Aufgabe für beide. Bei reduzierter Bewegung
+(`prefers-reduced-motion`) entfällt die Animation. Benachrichtigungen bleiben
+inhaltslos („Überraschung wartet“) und erscheinen nicht im Chat als
+Systemnachricht. Der Inhalt ist verschlüsselt gespeichert.
+
+Der Aufgabenpool wird redaktionell gepflegt: Jede Aufgabe stammt aus einer
+Familie mit mehreren vorformulierten Varianten. Pro Clubraum wird jede konkrete
+Variante höchstens einmal verwendet; noch nie genutzte Familien werden bevorzugt.
+Sind die passenden Varianten aufgebraucht, startet kein Event; Plattform-Admins
+sehen im Verwaltungs-Dashboard einen Hinweis und können im Content-Studio neue
+Varianten erzeugen, prüfen und freigeben. Eine KI-Erzeugung zur Laufzeit findet
+nicht statt. Es gibt keine Punkte, keine Streaks und keinen Zwang, alle Türchen
+zu öffnen.
 
 ---
 
@@ -1151,8 +1181,9 @@ alle Türchen zu öffnen.
 
 - **Phase 1:** umgesetzt (Zeitkapseln, Gleichklang, Konduktor, Museum,
   Countdown/Pitch).
-- **Phase 2:** Dealmaking, Flüsterpost, Adventskalender, Blind-Modus und
-  konditionale Kapseln umgesetzt; ein täglicher Digest bleibt optional im Backlog.
+- **Phase 2:** Dealmaking, Flüsterpost, systemgesteuerte Überraschungen,
+  Blind-Modus und konditionale Kapseln umgesetzt; ein täglicher Digest bleibt
+  optional im Backlog.
 - **Phase 3:** Live-Spielabend, Saisons/Story und kuratierte UGC-Saisons sind
   konzeptionelle Skizzen und noch nicht implementiert.
 
