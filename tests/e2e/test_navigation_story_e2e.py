@@ -60,7 +60,8 @@ def test_landing_story_rubrics_and_reduced_motion():
         story.scroll_into_view_if_needed()
         page.wait_for_selector(".landing-story.is-enhanced", timeout=5000)
         page.wait_for_selector(".landing-story.is-playing", timeout=5000)
-        assert "Zwei, die ein Stück voneinander entfernt sind." in story.inner_text()
+        assert story.locator(".landing-story__beat").count() == 0
+        assert "Ein Herz entsteht zwischen ihnen" not in story.inner_text()
         page.wait_for_selector(".landing-story.is-finished", timeout=20000)
         assert story.locator(".landing-story__cta a").first.is_visible()
         assert story.locator(".landing-story__logo-frame").is_visible()
@@ -94,7 +95,8 @@ def test_landing_story_rubrics_and_reduced_motion():
         reduced_story = reduced_page.locator(".landing-story")
         reduced_story.scroll_into_view_if_needed()
         assert "is-enhanced" not in (reduced_story.get_attribute("class") or "")
-        assert reduced_story.locator(".landing-story__beat:visible").count() == 4
+        assert reduced_story.locator(".landing-story__beat").count() == 0
+        assert "Ein Herz entsteht zwischen ihnen" not in reduced_story.inner_text()
         assert reduced_story.locator(".landing-story__cta a").first.is_visible()
         assert reduced_story.locator(".landing-story__logo-tagline").is_visible()
         reduced_body_opacity = reduced_story.locator(".landing-story__figure-body").first.evaluate(

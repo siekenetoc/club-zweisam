@@ -292,18 +292,8 @@
     aspect-ratio: 16 / 7;
   }
 
-  .landing-story__beats {
-    display: grid;
-    gap: 0.35rem;
-    min-height: 4.5rem;
-  }
-
-  .landing-story__beat {
-    margin: 0;
-  }
-
   .landing-story__cta {
-    margin-top: 1rem;
+    margin-top: 1.25rem;
   }
 
   .landing-story__replay {
@@ -333,32 +323,6 @@
   .landing-story__logo-tagline {
     transform-box: view-box;
     transform-origin: 0 0;
-  }
-
-  .landing-story.is-enhanced .landing-story__beats {
-    gap: 0;
-  }
-
-  .landing-story.is-enhanced .landing-story__beat {
-    grid-area: 1 / 1;
-    opacity: 0;
-    transform: translateY(6px);
-    animation-duration: var(--story-duration);
-    animation-timing-function: ease;
-    animation-fill-mode: both;
-  }
-
-  .landing-story.is-enhanced .landing-story__beat--1 {
-    animation-name: story-beat-1;
-  }
-  .landing-story.is-enhanced .landing-story__beat--2 {
-    animation-name: story-beat-2;
-  }
-  .landing-story.is-enhanced .landing-story__beat--3 {
-    animation-name: story-beat-3;
-  }
-  .landing-story.is-enhanced .landing-story__beat--4 {
-    animation-name: story-beat-4;
   }
 
   .landing-story.is-enhanced .landing-story__cta {
@@ -543,10 +507,6 @@
 
     .landing-story__scene {
       aspect-ratio: 5 / 4;
-    }
-
-    .landing-story__beats {
-      min-height: 5.5rem;
     }
   }
 
@@ -1273,89 +1233,6 @@
   100% {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes story-beat-1 {
-  0% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  2.5% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  11% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  13.5%,
-  100% {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-@keyframes story-beat-2 {
-  0%,
-  13% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  15.5% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  25.5% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  28%,
-  100% {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-@keyframes story-beat-3 {
-  0%,
-  28% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  31% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  38% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  40%,
-  100% {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-@keyframes story-beat-4 {
-  0%,
-  40% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  43% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  70% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  74%,
-  100% {
-    opacity: 0;
-    transform: translateY(-4px);
   }
 }
 
