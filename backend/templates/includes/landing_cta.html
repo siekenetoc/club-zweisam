@@ -1,0 +1,7 @@
+{% if registration_enabled %}
+  {% if landing.primary_cta_label and landing.primary_cta_url %}<a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label }}</a>{% endif %}
+  {% if landing.secondary_cta_label and landing.secondary_cta_url %}<a href="{{ landing.secondary_cta_url }}" class="btn-ghost">{{ landing.secondary_cta_label }}</a>{% endif %}
+{% else %}
+  <a href="{% url 'waitlist:index' %}" class="btn-primary">Interesse vormerken</a>
+  <a href="{% url 'accounts:login' %}" class="btn-ghost">Anmelden</a>
+{% endif %}

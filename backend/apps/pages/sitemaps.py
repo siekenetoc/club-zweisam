@@ -5,6 +5,7 @@ from apps.pages.models import LandingSettings, StaticPage
 
 
 class LandingSitemap(Sitemap):
+    protocol = "https"
     changefreq = "weekly"
     priority = 1.0
 
@@ -19,6 +20,7 @@ class LandingSitemap(Sitemap):
 
 
 class PublicPageSitemap(Sitemap):
+    protocol = "https"
     changefreq = "monthly"
     priority = 0.4
 

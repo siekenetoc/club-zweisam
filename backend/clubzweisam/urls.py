@@ -1,6 +1,5 @@
 from django.conf import settings
 from django.contrib import admin
-from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 from django.views.static import serve
@@ -9,7 +8,7 @@ from apps.accounts.views import GatedSignupView
 from apps.core.views import HealthView, app_search
 from apps.lounge.views import mood_dashboard
 from apps.pages.sitemaps import LandingSitemap, PublicPageSitemap
-from apps.pages.views import robots_txt
+from apps.pages.views import llms_txt, public_sitemap, robots_txt
 
 sitemaps = {"landing": LandingSitemap, "pages": PublicPageSitemap}
 
@@ -59,7 +58,8 @@ urlpatterns = [
     path("suche/", app_search, name="search"),
     path("healthz", HealthView.as_view(), name="healthz"),
     path("robots.txt", robots_txt, name="robots_txt"),
-    path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="sitemap"),
+    path("llms.txt", llms_txt, name="llms_txt"),
+    path("sitemap.xml", public_sitemap, {"sitemaps": sitemaps}, name="sitemap"),
     path("admin/", admin.site.urls),
     re_path(
         r"^media/(?P<path>.*)$",

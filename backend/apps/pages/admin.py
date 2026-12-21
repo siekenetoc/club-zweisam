@@ -4,6 +4,7 @@ from django.utils.html import format_html
 
 from apps.core.permissions import is_platform_admin
 from apps.pages.models import (
+    LandingFaq,
     LandingSection,
     LandingSettings,
     NavigationItem,
@@ -151,6 +152,13 @@ class LandingSectionAdmin(PlatformAdminMixin, admin.ModelAdmin):
     list_display = ("title", "order", "is_active", "updated_at")
     list_editable = ("order", "is_active")
     search_fields = ("title", "body_html")
+
+
+@admin.register(LandingFaq)
+class LandingFaqAdmin(PlatformAdminMixin, admin.ModelAdmin):
+    list_display = ("question", "order", "is_active", "updated_at")
+    list_editable = ("order", "is_active")
+    search_fields = ("question", "answer", "answer_waitlist")
 
 
 @admin.register(NavigationItem)

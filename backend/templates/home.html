@@ -76,13 +76,7 @@
           <p class="mt-5 max-w-xl text-base leading-relaxed text-stone-400 sm:text-lg">{{ landing.hero_text }}</p>
         </div>
         <div class="flex flex-wrap gap-3">
-          {% if registration_enabled %}
-            {% if landing.primary_cta_label %}<a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label }}</a>{% endif %}
-            {% if landing.secondary_cta_label %}<a href="{{ landing.secondary_cta_url }}" class="btn-ghost">{{ landing.secondary_cta_label }}</a>{% endif %}
-          {% else %}
-            <a href="{% url 'waitlist:index' %}" class="btn-primary">Interesse vormerken</a>
-            <a href="{% url 'accounts:login' %}" class="btn-ghost">Anmelden</a>
-          {% endif %}
+          {% include "includes/landing_cta.html" %}
         </div>
         {% if not registration_enabled and launch_countdown %}
           <div class="max-w-xl rounded-2xl border border-amber-400/15 bg-stone-950/60 p-3">
@@ -148,6 +142,12 @@
       </div>
     </div>
 
+    <section id="was-ist-club-zweisam" class="rounded-3xl border border-white/10 bg-white/[0.02] p-6 sm:p-8" aria-labelledby="was-ist-title">
+      <p class="app-kicker">Kurz erklärt</p>
+      <h2 id="was-ist-title" class="mt-3 text-2xl font-semibold text-stone-50">Was ist Club Zweisam?</h2>
+      <p class="mt-3 max-w-3xl text-sm leading-relaxed text-stone-300 sm:text-base">Club Zweisam ist ein geschützter Online-Raum für volljährige Paare. Er begleitet euch durch Alltag, Nähe und schwierige Gespräche – mit klaren Grenzen, Consent und optionaler Begleitung. Club Zweisam ist deutschlandweit nutzbar und ersetzt keine Therapie.</p>
+    </section>
+
     <section class="grid gap-4 sm:grid-cols-2">
       {% for section in landing_sections %}
         <article class="surface-glow group relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] p-6 transition hover:-translate-y-0.5 hover:bg-white/[0.05]">
@@ -167,6 +167,7 @@
       <div class="space-y-4 text-sm leading-relaxed text-stone-400">
         <p>Für den Alltag, die Nähe und die Gespräche, die man sonst aufschiebt. Für Momente, in denen ihr euch neu begegnen wollt – und für Zeiten, in denen es schwierig wird.</p>
         <p>Ihr könnt Club Zweisam zu zweit nutzen. Wenn ihr Unterstützung möchtet, könnt ihr vertraute Menschen oder professionelle Begleitung einbeziehen. Ihr entscheidet, wer dabei ist und was geteilt wird.</p>
+        <p><strong class="text-stone-300">Für wen nicht:</strong> Club Zweisam richtet sich an volljährige Menschen und ist kein Therapieersatz oder Notdienst. Bei akuter Gefahr oder Gewalt nutzt bitte den Notruf 112, die Polizei 110 oder die <a href="{% url 'pages:detail' slug='partner' %}" class="text-amber-300 underline decoration-amber-800 underline-offset-4 hover:text-amber-200">Hilfsangebote auf unserer Partner-Seite</a>.</p>
       </div>
     </section>
 
@@ -224,42 +225,27 @@
       </div>
     </section>
 
-    <section class="space-y-5">
+    <section id="haeufige-fragen" class="space-y-5" aria-labelledby="landing-faq-title">
       <div>
         <p class="app-kicker">Häufige Fragen</p>
-        <h2 class="mt-3 text-2xl font-semibold text-stone-50">Was ihr vor dem Start wissen solltet.</h2>
+        <h2 id="landing-faq-title" class="mt-3 text-2xl font-semibold text-stone-50">Was ihr vor dem Start wissen solltet.</h2>
       </div>
       <div class="space-y-2">
-        <details class="app-card-soft group p-4">
-          <summary class="cursor-pointer list-none font-medium text-stone-100 [&::-webkit-details-marker]:hidden">Ist Club Zweisam eine Paartherapie?</summary>
-          <p class="mt-2 text-sm leading-relaxed text-stone-400">Nein. Club Zweisam ist ein geschützter Beziehungsraum und ersetzt keine Therapie.</p>
-        </details>
-        <details class="app-card-soft group p-4">
-          <summary class="cursor-pointer list-none font-medium text-stone-100 [&::-webkit-details-marker]:hidden">Wer kann teilnehmen?</summary>
-          <p class="mt-2 text-sm leading-relaxed text-stone-400">Zwei Hauptmitglieder und auf Wunsch vertraute Menschen, denen ihr Zugang gebt.</p>
-        </details>
-        <details class="app-card-soft group p-4">
-          <summary class="cursor-pointer list-none font-medium text-stone-100 [&::-webkit-details-marker]:hidden">Bleiben unsere Inhalte privat?</summary>
-          <p class="mt-2 text-sm leading-relaxed text-stone-400">Eure Inhalte werden verschlüsselt gespeichert, nicht für Werbung genutzt und nicht weitergegeben.</p>
-        </details>
-        <details class="app-card-soft group p-4">
-          <summary class="cursor-pointer list-none font-medium text-stone-100 [&::-webkit-details-marker]:hidden">Wie starten wir?</summary>
-          <p class="mt-2 text-sm leading-relaxed text-stone-400">{% if registration_enabled %}Registrieren, Clubraum gründen und anschließend vertraute Menschen einladen.{% else %}Auf die Warteliste, zum Start informiert werden und anschließend euren Clubraum gründen.{% endif %}</p>
-        </details>
+        {% for item in landing_faq %}
+          <details class="app-card-soft group p-4">
+            <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden"><h3 class="inline font-medium text-stone-100">{{ item.question }}</h3></summary>
+            <p class="mt-2 text-sm leading-relaxed text-stone-400">{{ item.answer }}</p>
+          </details>
+        {% endfor %}
       </div>
+      <p class="text-xs leading-relaxed text-stone-500">Rechtliche Hinweise findet ihr in <a href="{% url 'pages:detail' slug='impressum' %}" class="underline decoration-white/20 underline-offset-4 hover:text-stone-300">Impressum</a>, <a href="{% url 'pages:detail' slug='datenschutz' %}" class="underline decoration-white/20 underline-offset-4 hover:text-stone-300">Datenschutzerklärung</a> und <a href="{% url 'pages:detail' slug='agb' %}" class="underline decoration-white/20 underline-offset-4 hover:text-stone-300">Nutzungsbedingungen</a>.</p>
     </section>
 
     <section class="rounded-3xl border border-amber-400/20 bg-gradient-to-br from-amber-400/[0.12] via-orange-400/[0.05] to-rose-400/[0.08] p-6 text-center sm:p-10">
       <h2 class="text-2xl font-semibold text-stone-50 sm:text-3xl">Bereit für euren eigenen Raum?</h2>
       <p class="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-stone-400">Startet mit einem Konto. Danach gründet ihr euren Clubraum und entscheidet gemeinsam, wie ihr ihn gestaltet.</p>
       <div class="mt-5 flex flex-wrap justify-center gap-3">
-        {% if registration_enabled %}
-          {% if landing.primary_cta_label %}<a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label }}</a>{% endif %}
-          {% if landing.secondary_cta_label %}<a href="{{ landing.secondary_cta_url }}" class="btn-ghost">{{ landing.secondary_cta_label }}</a>{% endif %}
-        {% else %}
-          <a href="{% url 'waitlist:index' %}" class="btn-primary">Interesse vormerken</a>
-          <a href="{% url 'accounts:login' %}" class="btn-ghost">Anmelden</a>
-        {% endif %}
+        {% include "includes/landing_cta.html" %}
       </div>
     </section>
   </section>

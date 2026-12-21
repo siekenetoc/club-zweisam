@@ -62,7 +62,7 @@ class LandingSettings(models.Model):
         )
     )
     primary_cta_label = models.CharField(max_length=60, default="Clubraum gründen")
-    primary_cta_url = models.CharField(max_length=300, default="/clubraum/neu/")
+    primary_cta_url = models.CharField(max_length=300, default="/registrieren/")
     secondary_cta_label = models.CharField(max_length=60, default="Anmelden")
     secondary_cta_url = models.CharField(max_length=300, default="/anmelden/")
     seo_title = models.CharField(
@@ -100,6 +100,27 @@ class LandingSettings(models.Model):
     @classmethod
     def load(cls):
         return cls.objects.get_or_create(pk=1)[0]
+
+
+class LandingFaq(TimestampedModel):
+    question = models.CharField(max_length=200)
+    answer = models.TextField()
+    answer_waitlist = models.TextField(blank=True)
+    order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "Landing-FAQ"
+        verbose_name_plural = "Landing-FAQs"
+        ordering = ["order", "id"]
+
+    def __str__(self) -> str:
+        return self.question
+
+    def resolved_answer(self, registration_enabled=True) -> str:
+        if not registration_enabled and self.answer_waitlist.strip():
+            return self.answer_waitlist.strip()
+        return self.answer.strip()
 
 
 class LandingSection(TimestampedModel):

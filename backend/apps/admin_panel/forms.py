@@ -3,6 +3,7 @@ from django import forms
 from apps.admin_panel.models import ALLOWED_TARGET_TYPES
 from apps.pages.admin import TinyMCETextarea
 from apps.pages.models import (
+    LandingFaq,
     LandingSection,
     LandingSettings,
     NavigationItem,
@@ -283,6 +284,25 @@ class ContentLandingSectionForm(forms.ModelForm):
                 "apps.pages.admin", fromlist=["TinyMCETextarea"]
             ).TinyMCETextarea()
         }
+
+
+class ContentLandingFaqForm(forms.ModelForm):
+    class Meta:
+
+        model = LandingFaq
+        fields = ("question", "answer", "answer_waitlist", "order", "is_active")
+        widgets = {
+            "answer": forms.Textarea(attrs={"rows": 3}),
+            "answer_waitlist": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault(
+                "class",
+                "w-full rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-stone-100",
+            )
 
 
 class ContentNavigationForm(forms.ModelForm):

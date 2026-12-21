@@ -61,7 +61,7 @@ from apps.feed.telegram import (
     discover_group_by_setup_code,
     get_bot_username,
 )
-from apps.pages.seo import landing_seo
+from apps.pages.seo import active_landing_faqs, landing_seo
 
 logger = logging.getLogger(__name__)
 
@@ -89,13 +89,15 @@ HERO_SLIDES = (
 
 def home(request):
     if not request.user.is_authenticated:
+        faq_items = active_landing_faqs()
         return render(
             request,
             "home.html",
             {
-                "seo": landing_seo(request),
+                "seo": landing_seo(request, faq_items=faq_items),
                 "hero_slides": HERO_SLIDES,
                 "landing_rubrics": resolve_rubrics(include_all=True),
+                "landing_faq": faq_items,
             },
         )
 

@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.models import User
 from apps.admin_panel.forms import (
     BreakGlassRequestForm,
+    ContentLandingFaqForm,
     ContentLandingSectionForm,
     ContentLandingSettingsForm,
     ContentNavigationForm,
@@ -29,6 +30,7 @@ from apps.feed.delivery import send_via_channel
 from apps.feed.models import NotificationChannel
 from apps.feed.telegram import TelegramError, discover_chats
 from apps.pages.models import (
+    LandingFaq,
     LandingSection,
     LandingSettings,
     NavigationItem,
@@ -126,6 +128,7 @@ def content_overview(request):
         {
             "pages": StaticPage.objects.all(),
             "sections": LandingSection.objects.all(),
+            "faqs": LandingFaq.objects.all(),
             "navigation": NavigationItem.objects.all(),
             "rubrics": RubricCopy.objects.all(),
             "landing": LandingSettings.load(),
@@ -141,6 +144,7 @@ def content_edit(request, kind, pk=None):
     mapping = {
         "page": (StaticPage, ContentStaticPageForm),
         "section": (LandingSection, ContentLandingSectionForm),
+        "faq": (LandingFaq, ContentLandingFaqForm),
         "navigation": (NavigationItem, ContentNavigationForm),
         "landing": (LandingSettings, ContentLandingSettingsForm),
         "rubric": (RubricCopy, ContentRubricCopyForm),

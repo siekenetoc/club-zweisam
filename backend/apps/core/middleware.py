@@ -88,8 +88,16 @@ class RelationshipPresenceMiddleware:
 
 
 class RobotsHeaderMiddleware:
-    PUBLIC_EXACT = {"/", "/registrieren/", "/anmelden/", "/robots.txt", "/sitemap.xml", "/healthz"}
-    PUBLIC_PREFIXES = ("/static/", "/seite/", "/einladung/", "/accounts/")
+    PUBLIC_EXACT = {
+        "/",
+        "/registrieren/",
+        "/anmelden/",
+        "/robots.txt",
+        "/llms.txt",
+        "/sitemap.xml",
+        "/healthz",
+    }
+    PUBLIC_PREFIXES = ("/static/", "/seite/", "/einladung/", "/accounts/", "/media/pages/")
 
     def __init__(self, get_response):
         self.get_response = get_response

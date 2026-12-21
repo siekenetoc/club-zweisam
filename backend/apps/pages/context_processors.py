@@ -1,6 +1,13 @@
 from django.conf import settings
 
 from apps.pages.models import LandingSection, LandingSettings, NavigationItem
+from apps.pages.site import (
+    OPERATOR_ADDRESS_LINE,
+    OPERATOR_EMAIL,
+    OPERATOR_NAME,
+    OPERATOR_PHONE_DISPLAY,
+    OPERATOR_PHONE_HREF,
+)
 
 
 def site_content(request):
@@ -25,4 +32,11 @@ def site_content(request):
         "nav_footer_items": footer_items,
         "google_site_verification": getattr(settings, "GOOGLE_SITE_VERIFICATION", ""),
         "bing_site_verification": getattr(settings, "BING_SITE_VERIFICATION", ""),
+        "site_identity": {
+            "name": OPERATOR_NAME,
+            "address_line": OPERATOR_ADDRESS_LINE,
+            "phone_display": OPERATOR_PHONE_DISPLAY,
+            "phone_href": OPERATOR_PHONE_HREF,
+            "email": OPERATOR_EMAIL,
+        },
     }
