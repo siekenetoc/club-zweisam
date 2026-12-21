@@ -12,6 +12,7 @@ Alpine.data("appNav", () => ({
   activePanel: "",
   tabletPanel: "",
   sheetOpen: false,
+  mobileMenuOpen: false,
   profileOpen: false,
   _hoverOpenTimer: null,
   _hoverCloseTimer: null,
@@ -24,6 +25,11 @@ Alpine.data("appNav", () => ({
   init() {
     this._keyHandler = (event) => {
       if (event.key === "Escape") {
+        if (this.mobileMenuOpen) {
+          event.preventDefault();
+          this.mobileMenuOpen = false;
+          return;
+        }
         if (this.sheetOpen) {
           event.preventDefault();
           this.closeSheet();
@@ -48,6 +54,9 @@ Alpine.data("appNav", () => ({
       }
     };
     this._docClickHandler = (event) => {
+      if (this.mobileMenuOpen && !event.target.closest("header")) {
+        this.mobileMenuOpen = false;
+      }
       if (!this.$root.contains(event.target)) {
         this.profileOpen = false;
         if (!this.sheetOpen && this.activePanel) {
@@ -67,20 +76,15 @@ Alpine.data("appNav", () => ({
     this.$nextTick(() => {
       const params = new URLSearchParams(window.location.search);
       const slug = params.get("rubrik");
-      if (!slug) {
+      if (!slug || !window.matchMedia("(max-width: 1023px)").matches) {
         return;
       }
-      const sections = Array.from(this.$root.querySelectorAll("[data-sheet-rubric]")).map(
-        (element) => element.dataset.sheetRubric,
-      );
-      if (!sections.includes(slug)) {
+      const target = document.getElementById(`mobile-rubric-${slug}`);
+      if (!target) {
         return;
       }
-      if (window.matchMedia("(max-width: 767px)").matches) {
-        this.openSheet(slug, { fromHistory: true });
-      } else if (window.matchMedia("(max-width: 1023px)").matches) {
-        this.openTabletPanel(slug);
-      }
+      this.mobileMenuOpen = true;
+      this.$nextTick(() => target.scrollIntoView({ behavior: "auto", block: "start" }));
     });
   },
 

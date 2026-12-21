@@ -96,7 +96,7 @@
 
             {% if user.is_authenticated %}
               {% if nav_crisis_available %}
-                <a href="{% url 'crisis:index' %}" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent text-stone-400 transition hover:border-white/10 hover:bg-white/[0.05] hover:text-amber-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40" aria-label="Krisenmodus und Hilfe" title="Krisenmodus">
+                <a href="{% url 'crisis:index' %}" class="hidden h-10 w-10 items-center justify-center rounded-full border border-transparent text-stone-400 transition hover:border-white/10 hover:bg-white/[0.05] hover:text-amber-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40 lg:inline-flex" aria-label="Krisenmodus und Hilfe" title="Krisenmodus">
                   {% include "includes/nav/_icon.html" with icon="help" icon_class="h-[1.15rem] w-[1.15rem]" %}
                 </a>
               {% endif %}
@@ -159,6 +159,15 @@
                 {% endif %}
               </div>
             {% endif %}
+
+            {% if user.is_authenticated or nav_header_items %}
+              <button type="button" @click="mobileMenuOpen = !mobileMenuOpen" :aria-expanded="mobileMenuOpen ? 'true' : 'false'" aria-controls="mobile-menu" aria-label="Menü öffnen" class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-stone-200 transition hover:border-amber-400/50 hover:text-amber-200 lg:hidden">
+                <span class="sr-only">Menü</span>
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              </button>
+            {% endif %}
           </div>
         </div>
 
@@ -195,52 +204,50 @@
             {% for item in nav_header_items %}<a href="{{ item.url }}" class="nav-pill whitespace-nowrap">{{ item.label }}</a>{% endfor %}
           </nav>
         {% endif %}
-      </header>
 
-      {% if user.is_authenticated and nav_membership and not user.is_staff %}
-        <aside class="member-rail hidden md:flex lg:hidden" aria-label="Rubriken-Navigation">
-          <nav class="flex h-full w-full flex-col items-center gap-1.5 py-3">
-            {% if nav_lounge_available %}
-              <a href="{% url 'lounge:index' %}" class="rail-link{% if nav_current_destination_key == 'lounge' %} is-active{% endif %}" title="Lounge" aria-label="Lounge">
-                {% include "includes/nav/_icon.html" with icon="lounge" icon_class="h-5 w-5" %}
-                <span>Lounge</span>
-              </a>
-            {% endif %}
-            {% for rubric in nav_rubrics %}
-              <button type="button" @click="toggleTabletPanel('{{ rubric.slug }}')" :aria-expanded="tabletPanel === '{{ rubric.slug }}' ? 'true' : 'false'" aria-controls="tablet-flyout-{{ rubric.slug }}" class="rail-link{% if nav_current_rubric_slug == rubric.slug %} is-active{% endif %}" title="{{ rubric.label }}">
-                {% if rubric.slug == "alltag" %}{% include "includes/nav/_icon.html" with icon="calendar" icon_class="h-5 w-5" %}{% elif rubric.slug == "naehe" %}{% include "includes/nav/_icon.html" with icon="datenight" icon_class="h-5 w-5" %}{% elif rubric.slug == "gespraech" %}{% include "includes/nav/_icon.html" with icon="deep_talk" icon_class="h-5 w-5" %}{% else %}{% include "includes/nav/_icon.html" with icon="moments" icon_class="h-5 w-5" %}{% endif %}
-                <span class="max-w-full break-words text-[0.55rem] leading-[1.15]">{{ rubric.label }}</span>
-              </button>
-            {% endfor %}
-            {% if nav_messages_available %}
-              <a href="{% url 'messaging:index' %}" class="rail-link relative{% if nav_current_destination_key == 'messages' %} is-active{% endif %}" title="Nachrichten" aria-label="Nachrichten">
-                {% include "includes/nav/_icon.html" with icon="messages" icon_class="h-5 w-5" %}
-                <span class="relative">Chat<span id="nav-unread-tablet" class="absolute -right-4 -top-2 rounded-full bg-rose-500 px-1.5 py-0.5 text-[0.55rem] font-semibold leading-none text-white{% if not nav_unread_messages %} hidden{% endif %}">{{ nav_unread_messages }}</span></span>
-              </a>
-            {% endif %}
-            <div class="mt-auto flex flex-col items-center gap-1.5">
-              {% if nav_crisis_available %}
-                <a href="{% url 'crisis:index' %}" class="rail-link" title="Krisenmodus" aria-label="Krisenmodus und Hilfe">
-                  {% include "includes/nav/_icon.html" with icon="help" icon_class="h-5 w-5" %}
-                  <span>Hilfe</span>
-                </a>
+        <div id="mobile-menu" x-show="mobileMenuOpen" x-cloak class="app-shell max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 pb-3 pt-3 lg:hidden">
+          <nav class="space-y-5" aria-label="Mobiles Menü">
+            {% if user.is_authenticated %}
+              {% if nav_rubrics %}
+                {% for rubric in nav_rubrics %}
+                  <section id="mobile-rubric-{{ rubric.slug }}" class="scroll-mt-4">
+                    {% include "includes/nav/_rubric_panel.html" with rubric=rubric columns="grid-cols-2" %}
+                  </section>
+                {% endfor %}
               {% endif %}
-              <a href="{% url 'accounts:profile' %}" class="rail-link" title="Profil" aria-label="Profil">
-                <span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-stone-900 text-[0.55rem] text-stone-300">{% include "includes/avatar.html" with avatar_user=user %}</span>
-                <span>Profil</span>
-              </a>
-            </div>
+              <div class="space-y-1 border-t border-white/10 pt-3">
+                {% if nav_crisis_available %}
+                  <a href="{% url 'crisis:index' %}" class="flex items-center gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.05] px-3 py-3 text-sm text-amber-100 transition hover:border-amber-300/40">
+                    {% include "includes/nav/_icon.html" with icon="help" icon_class="h-4 w-4" %}
+                    Krisenmodus
+                  </a>
+                {% endif %}
+                <a href="{% url 'accounts:profile' %}" class="flex items-center gap-2 rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">
+                  <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-stone-900 text-xs text-stone-300">
+                    {% include "includes/avatar.html" with avatar_user=user %}
+                  </span>
+                  Profil
+                </a>
+                <a href="{% url 'clubroom:home' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">Clubraum</a>
+                {% for item in nav_header_items %}<a href="{{ item.url }}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">{{ item.label }}</a>{% endfor %}
+                {% if user.is_staff %}<a href="/management/" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">Verwaltung</a>{% endif %}
+                {% if user.is_staff %}<a href="/admin/" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">Django-Admin</a>{% endif %}
+                <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3 text-left text-sm text-stone-300 transition hover:border-amber-400/40 hover:text-amber-200">Abmelden</button></form>
+              </div>
+            {% else %}
+              <div class="grid grid-cols-2 gap-1">
+                <a href="{% url 'accounts:login' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 hover:bg-white/[0.06]">Anmelden</a>
+                {% if registration_enabled %}
+                  <a href="{% url 'accounts:register' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 hover:bg-white/[0.06]">Registrieren</a>
+                {% else %}
+                  <a href="{% url 'waitlist:index' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 hover:bg-white/[0.06]">Interesse vormerken</a>
+                {% endif %}
+                {% for item in nav_header_items %}<a href="{{ item.url }}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 hover:bg-white/[0.06]">{{ item.label }}</a>{% endfor %}
+              </div>
+            {% endif %}
           </nav>
-        </aside>
-
-        <div class="pointer-events-none fixed inset-0 z-50 hidden md:block lg:hidden">
-          {% for rubric in nav_rubrics %}
-            <div id="tablet-flyout-{{ rubric.slug }}" x-show="tabletPanel === '{{ rubric.slug }}'" x-cloak class="pointer-events-auto absolute left-24 top-24 max-h-[calc(100dvh-7rem)] w-[min(34rem,calc(100vw-8rem))] overflow-y-auto rounded-3xl border border-white/10 bg-stone-950 p-5 shadow-2xl" @click.outside="closeTabletPanel()" @keydown.escape.stop="closeTabletPanel()">
-              {% include "includes/nav/_rubric_panel.html" with rubric=rubric columns="grid-cols-2" %}
-            </div>
-          {% endfor %}
         </div>
-      {% endif %}
+      </header>
 
       {% if live_updates_enabled and user.is_authenticated and nav_membership %}
         <div id="live-header" data-live hidden hx-get="{% url 'core:header_live' %}" hx-trigger="every {{ live_poll_slow_ms }}ms [!document.hidden && !window.czLivePaused]" hx-swap="outerHTML"></div>
@@ -267,75 +274,24 @@
       </footer>
 
       {% if user.is_authenticated and nav_membership and not user.is_staff %}
-        <nav class="mobile-dock md:hidden" aria-label="Schnellzugriff">
-          <div class="mx-auto flex max-w-lg items-stretch justify-around gap-1">
-            {% if nav_lounge_available %}
-              <a href="{% url 'lounge:index' %}" class="dock-link flex-1{% if nav_current_destination_key == 'lounge' %} is-active{% endif %}"{% if nav_current_destination_key == 'lounge' %} aria-current="page"{% endif %}>
-                {% include "includes/nav/_icon.html" with icon="lounge" icon_class="h-5 w-5" %}
-                <span>Lounge</span>
-              </a>
-            {% endif %}
-            <button type="button" @click="openSheet('{{ nav_current_rubric_slug|escapejs }}')" :aria-expanded="sheetOpen ? 'true' : 'false'" aria-controls="rubric-sheet" class="dock-link flex-1{% if sheetOpen or nav_current_rubric_slug %} is-active{% endif %}">
-              {% include "includes/nav/_icon.html" with icon="grid" icon_class="h-5 w-5" %}
-              <span>Rubriken</span>
-            </button>
-            {% if nav_messages_available %}
-              <a href="{% url 'messaging:index' %}" class="dock-link relative flex-1{% if nav_current_destination_key == 'messages' %} is-active{% endif %}" aria-label="Nachrichten"{% if nav_current_destination_key == 'messages' %} aria-current="page"{% endif %}>
-                <span class="relative">
-                  {% include "includes/nav/_icon.html" with icon="messages" icon_class="h-5 w-5" %}
-                  <span id="nav-unread-mobile" class="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.6rem] font-semibold text-white{% if not nav_unread_messages %} hidden{% endif %}">{{ nav_unread_messages }}</span>
+        <nav class="mobile-dock lg:hidden" aria-label="Schnellzugriff">
+          <div class="mx-auto grid max-w-lg grid-cols-5 items-end gap-1">
+            {% if nav_modules.lounge %}<a href="{% url 'lounge:index' %}" class="dock-link"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V9.5L12 4l8 5.5V19M8 19v-5h8v5"/></svg>Lounge</a>{% endif %}
+            {% if nav_modules.roulette %}<a href="{% url 'roulette:index' %}" class="dock-link"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path stroke-linecap="round" d="M12 8v8M8 12h8"/></svg>Séparée</a>{% endif %}
+            {% if nav_date_night_available %}
+              <a href="{% url 'datenight:index' %}" class="group flex flex-col items-center gap-0.5 pb-1 text-[0.62rem] font-semibold text-amber-200" aria-label="DateNight öffnen">
+                <span class="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 text-stone-950 shadow-[0_10px_30px_-8px_rgba(245,185,66,0.75)] ring-4 ring-stone-950 transition group-hover:scale-105 group-hover:brightness-110">
+                  <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/><path stroke-linecap="round" d="M12 3v3M10.5 4.5h3"/></svg>
                 </span>
-                <span>Chat</span>
+                <span>DateNight</span>
               </a>
+            {% elif nav_modules.wishes %}
+              <a href="{% url 'wishes:index' %}" class="dock-link"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/></svg>Wünsche</a>
             {% endif %}
-            <a href="{% url 'accounts:profile' %}" class="dock-link flex-1">
-              <span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-stone-900 text-[0.6rem] text-stone-300">{% include "includes/avatar.html" with avatar_user=user %}</span>
-              <span>Profil</span>
-            </a>
+            {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="dock-link relative"><span class="relative"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H8l-4 4V5Z"/><path stroke-linecap="round" d="M8 9h8M8 12h5"/></svg><span id="nav-unread-dock" class="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.6rem] font-semibold text-white{% if not nav_unread_messages %} hidden{% endif %}">{{ nav_unread_messages }}</span></span>Chat</a>{% endif %}
+            <a href="{% url 'accounts:profile' %}" class="dock-link"><span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-stone-900 text-[0.6rem] text-stone-300">{% include "includes/avatar.html" with avatar_user=user %}</span>Profil</a>
           </div>
         </nav>
-
-        <div id="rubric-sheet" x-show="sheetOpen" x-cloak class="fixed inset-0 z-[70] md:hidden" role="dialog" aria-modal="true" aria-labelledby="rubric-sheet-title" @keydown.escape.prevent.stop="closeSheet()">
-          <div class="absolute inset-0 bg-stone-950/80 backdrop-blur-sm" @click="closeSheet()"></div>
-          <div x-ref="sheetPanel" tabindex="-1" class="absolute inset-0 flex flex-col bg-stone-950 outline-none">
-            <div class="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3">
-              <div class="min-w-0">
-                <p class="app-kicker">Rubriken</p>
-                <h2 id="rubric-sheet-title" class="mt-1 text-lg font-semibold text-stone-50">Was möchtet ihr tun?</h2>
-              </div>
-              <button type="button" @click="closeSheet()" class="shrink-0 rounded-full border border-white/10 px-3 py-1.5 text-xs text-stone-300 transition hover:border-amber-400/40 hover:text-amber-200">Schließen</button>
-            </div>
-            <div class="space-y-2 border-b border-white/10 px-4 py-2.5">
-              <div class="flex items-center gap-2">
-                <button type="button" @click="openSearchFromSheet()" class="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-xs text-stone-400 transition hover:border-amber-400/30 hover:text-stone-200">
-                  <svg class="h-4 w-4 shrink-0 text-amber-300/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path stroke-linecap="round" d="m16 16 4.2 4.2"/></svg>
-                  Funktion suchen
-                </button>
-                {% if nav_crisis_available %}
-                  <a href="{% url 'crisis:index' %}" class="shrink-0 rounded-full border border-amber-400/20 bg-amber-400/[0.05] px-3 py-2 text-xs text-amber-200 transition hover:border-amber-300/40">Hilfe</a>
-                {% endif %}
-              </div>
-              <div class="flex gap-1.5 overflow-x-auto pb-0.5" aria-label="Rubriken">
-                {% for rubric in nav_rubrics %}
-                  <button type="button" @click="scrollSheetTo('{{ rubric.slug }}')" class="shrink-0 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[0.68rem] text-stone-300 transition hover:border-amber-400/30 hover:text-amber-200">{{ rubric.label }}</button>
-                {% endfor %}
-              </div>
-            </div>
-            <div class="flex-1 space-y-8 overflow-y-auto overscroll-contain px-4 py-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
-              {% for rubric in nav_rubrics %}
-                <section id="sheet-rubric-{{ rubric.slug }}" data-sheet-rubric="{{ rubric.slug }}" class="scroll-mt-4">
-                  {% include "includes/nav/_rubric_panel.html" with rubric=rubric columns="grid-cols-2" %}
-                </section>
-              {% endfor %}
-              {% if nav_crisis_available %}
-                <a href="{% url 'crisis:index' %}" class="flex items-center justify-between rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] px-4 py-3 text-sm text-amber-100 transition hover:border-amber-300/40">
-                  <span class="flex items-center gap-2">{% include "includes/nav/_icon.html" with icon="help" icon_class="h-4 w-4" %}Krisenmodus</span>
-                  <span aria-hidden="true">→</span>
-                </a>
-              {% endif %}
-            </div>
-          </div>
-        </div>
       {% endif %}
     </div>
     <span id="app-unread-count" data-count="{{ nav_unread_messages|default:0 }}" hidden></span>

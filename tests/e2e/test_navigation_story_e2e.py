@@ -171,37 +171,44 @@ def test_navigation_desktop_tablet_and_mobile():
         assert "Gespräch" in talk_panel.inner_text()
         page.keyboard.press("Escape")
         page.locator("#mega-panel-gespraech").wait_for(state="hidden", timeout=3000)
-        assert page.locator(".member-rail").is_hidden()
+        assert page.locator(".mobile-dock").is_hidden()
 
-        # Tablet: rail + flyout, no hover dependency.
+        # Tablet: old fixed dock and hamburger with the four rubrics.
         page.set_viewport_size({"width": 820, "height": 1100})
         page.goto(f"{url}/lounge/", wait_until="load")
-        assert page.locator(".member-rail").is_visible()
         assert page.locator('nav[aria-label="Hauptnavigation"]:visible').count() == 0
-        page.locator('button[aria-controls="tablet-flyout-alltag"]').click()
-        flyout = page.locator("#tablet-flyout-alltag")
-        flyout.wait_for(state="visible", timeout=3000)
-        assert "Kalender" in flyout.inner_text()
-        assert "Überraschungen" in flyout.inner_text()
+        assert page.locator(".mobile-dock").is_visible()
+        page.get_by_role("button", name="Menü öffnen").click()
+        menu = page.locator("#mobile-menu")
+        menu.wait_for(state="visible", timeout=3000)
+        menu_text = menu.inner_text()
+        for label in ("Alltag", "Nähe", "Gespräch", "Erinnern & Anerkennen", "Überraschungen"):
+            assert label in menu_text
         page.keyboard.press("Escape")
-        flyout.wait_for(state="hidden", timeout=3000)
+        menu.wait_for(state="hidden", timeout=3000)
 
-        # Mobile: bottom tabs + full-screen rubric sheet + search handoff.
+        # Mobile: old fixed foot bar with elevated DateNight and hamburger rubrics.
         page.set_viewport_size({"width": 390, "height": 844})
         page.goto(f"{url}/lounge/", wait_until="load")
         dock = page.locator(".mobile-dock")
         assert dock.is_visible()
-        dock.get_by_role("button", name="Rubriken").click()
-        sheet = page.locator("#rubric-sheet")
-        sheet.wait_for(state="visible", timeout=3000)
-        assert page.locator("#rubric-sheet [data-sheet-rubric]").count() == 4
-        assert "Deep Talk" in sheet.inner_text()
+        dock_text = dock.inner_text()
+        for label in ("Lounge", "Séparée", "DateNight", "Chat", "Profil"):
+            assert label in dock_text
+        assert dock.locator("a").count() >= 5
+        page.get_by_role("button", name="Menü öffnen").click()
+        menu = page.locator("#mobile-menu")
+        menu.wait_for(state="visible", timeout=3000)
+        assert menu.locator('section[id^="mobile-rubric-"]').count() == 4
+        assert "Deep Talk" in menu.inner_text()
+        assert "Krisenmodus" in menu.inner_text()
         page.keyboard.press("Escape")
-        sheet.wait_for(state="hidden", timeout=3000)
+        menu.wait_for(state="hidden", timeout=3000)
 
         page.goto(f"{url}/lounge/?rubrik=gespraech", wait_until="load")
-        page.locator("#rubric-sheet").wait_for(state="visible", timeout=3000)
-        page.get_by_role("button", name="Funktion suchen").click()
+        menu = page.locator("#mobile-menu")
+        menu.wait_for(state="visible", timeout=3000)
+        page.get_by_role("button", name="App durchsuchen").click()
         page.locator("#app-search-dialog").wait_for(state="visible", timeout=3000)
         page.keyboard.press("Escape")
         page.locator("#app-search-dialog").wait_for(state="hidden", timeout=3000)

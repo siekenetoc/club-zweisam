@@ -248,12 +248,6 @@
     overflow: hidden;
   }
 
-  @media (min-width: 768px) and (max-width: 1023px) {
-    .app-frame.has-member-nav {
-      padding-left: 6.75rem;
-    }
-  }
-
   /* Landing story stage */
   .landing-story {
     --story-duration: 13.5s;
