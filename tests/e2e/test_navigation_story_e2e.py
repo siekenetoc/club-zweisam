@@ -55,12 +55,25 @@ def test_landing_story_rubrics_and_reduced_motion():
 
         story = page.locator(".landing-story")
         assert story.count() == 1
+        title = " ".join((story.locator("#landing-story-title").text_content() or "").split())
+        assert title == "Eine kleine Geschichte, die Eure Geschichte werden kann."
         story.scroll_into_view_if_needed()
         page.wait_for_selector(".landing-story.is-enhanced", timeout=5000)
         page.wait_for_selector(".landing-story.is-playing", timeout=5000)
         assert "Zwei, die ein Stück voneinander entfernt sind." in story.inner_text()
-        page.wait_for_selector(".landing-story.is-finished", timeout=15000)
+        page.wait_for_selector(".landing-story.is-finished", timeout=20000)
         assert story.locator(".landing-story__cta a").first.is_visible()
+        assert story.locator(".landing-story__logo-frame").is_visible()
+        assert story.locator(".landing-story__logo-word").is_visible()
+        assert story.locator(".landing-story__logo-tagline").is_visible()
+        tagline = " ".join(
+            (story.locator(".landing-story__logo-tagline").text_content() or "").split()
+        )
+        assert tagline == "Club Zweisam - Ein Raum nur für euch zwei."
+        body_opacity = story.locator(".landing-story__figure-body").first.evaluate(
+            "(element) => getComputedStyle(element).opacity"
+        )
+        assert float(body_opacity) == 0
         replay = story.get_by_role("button", name=re.compile("Geschichte noch einmal ansehen"))
         assert replay.is_visible()
         replay.click()
@@ -78,6 +91,11 @@ def test_landing_story_rubrics_and_reduced_motion():
         assert "is-enhanced" not in (reduced_story.get_attribute("class") or "")
         assert reduced_story.locator(".landing-story__beat:visible").count() == 5
         assert reduced_story.locator(".landing-story__cta a").first.is_visible()
+        assert reduced_story.locator(".landing-story__logo-tagline").is_visible()
+        reduced_body_opacity = reduced_story.locator(".landing-story__figure-body").first.evaluate(
+            "(element) => getComputedStyle(element).opacity"
+        )
+        assert float(reduced_body_opacity) == 0
         assert (
             reduced_story.get_by_role(
                 "button", name=re.compile("Geschichte noch einmal ansehen")

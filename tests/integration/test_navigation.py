@@ -119,8 +119,10 @@ def test_landing_contains_story_rubrics_and_keeps_hero_mockup(client):
     response = client.get(reverse("clubroom:home"))
     content = response.content.decode()
     assert response.status_code == 200
-    assert "Zwei, die aufeinander zugehen." in content
-    assert "Club Zweisam ist der Raum dafür." in content
+    assert "Eine kleine Geschichte," in content
+    assert "Eure Geschichte" in content
+    assert "werden kann." in content
+    assert "Club Zweisam - Ein Raum nur für euch zwei." in content
     assert "Vier Bereiche. Je vier Funktionen." in content
     for rubric in RUBRICS:
         assert f'id="rubrik-{rubric.slug}"' in content
@@ -128,7 +130,7 @@ def test_landing_contains_story_rubrics_and_keeps_hero_mockup(client):
             assert destination.label in content
     assert "Überraschungen" in content
     assert "hero-chat.webp" in content or "hero_slides" in content
-    assert content.index("Zwei, die aufeinander zugehen.") < content.index(
+    assert content.index("Eine kleine Geschichte,") < content.index(
         "Vier Bereiche. Je vier Funktionen."
     )
 

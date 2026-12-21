@@ -255,6 +255,14 @@
   }
 
   /* Landing story stage */
+  .landing-story {
+    --story-duration: 13.5s;
+  }
+
+  .landing-story__logo text {
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  }
+
   .landing-story__stage {
     position: relative;
     overflow: hidden;
@@ -320,7 +328,9 @@
   .landing-story__heart-shape,
   .landing-story__heart-fill,
   .landing-story__star,
-  .landing-story__spark {
+  .landing-story__spark,
+  .landing-story__logo-word,
+  .landing-story__logo-tagline {
     transform-box: view-box;
     transform-origin: 0 0;
   }
@@ -333,7 +343,7 @@
     grid-area: 1 / 1;
     opacity: 0;
     transform: translateY(6px);
-    animation-duration: 10.5s;
+    animation-duration: var(--story-duration);
     animation-timing-function: ease;
     animation-fill-mode: both;
   }
@@ -356,7 +366,7 @@
 
   .landing-story.is-enhanced .landing-story__cta {
     opacity: 0;
-    animation: story-cta 10.5s ease both;
+    animation: story-cta var(--story-duration) ease both;
   }
 
   .landing-story.is-enhanced .landing-story__replay {
@@ -383,7 +393,7 @@
   }
 
   .landing-story.is-enhanced .landing-story__figure {
-    animation-duration: 10.5s;
+    animation-duration: var(--story-duration);
     animation-timing-function: linear;
     animation-fill-mode: both;
   }
@@ -397,53 +407,83 @@
   }
 
   .landing-story.is-enhanced .landing-story__leg--a {
-    animation: story-leg-a 10.5s ease-in-out both;
+    animation: story-leg-a var(--story-duration) ease-in-out both;
   }
 
   .landing-story.is-enhanced .landing-story__leg--b {
-    animation: story-leg-b 10.5s ease-in-out both;
+    animation: story-leg-b var(--story-duration) ease-in-out both;
   }
 
   .landing-story.is-enhanced .landing-story__arms-run {
-    animation: story-arms-run 10.5s ease-in-out both;
+    animation: story-arms-run var(--story-duration) ease-in-out both;
   }
 
   .landing-story.is-enhanced .landing-story__embrace {
     opacity: 0;
-    animation: story-embrace 10.5s ease both;
+    animation: story-embrace var(--story-duration) ease both;
+  }
+
+  .landing-story.is-enhanced .landing-story__figure-body {
+    opacity: 1;
+    animation: story-body-fade var(--story-duration) ease both;
   }
 
   .landing-story.is-enhanced .landing-story__head {
-    animation: story-head 10.5s ease both;
+    animation: story-head var(--story-duration) ease both;
+  }
+
+  .landing-story.is-enhanced .landing-story__head-ink {
+    opacity: 1;
+    animation: story-head-ink var(--story-duration) ease both;
+  }
+
+  .landing-story.is-enhanced .landing-story__head-brand {
+    opacity: 0;
+    animation: story-head-brand var(--story-duration) ease both;
   }
 
   .landing-story.is-enhanced .landing-story__heart {
     opacity: 0;
-    animation: story-heart 10.5s cubic-bezier(0.22, 0.7, 0.25, 1) both;
+    animation: story-heart var(--story-duration) cubic-bezier(0.22, 0.7, 0.25, 1) both;
   }
 
   .landing-story.is-enhanced .landing-story__heart-shape {
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
-    animation: story-heart-draw 10.5s ease both;
+    animation: story-heart-draw var(--story-duration) ease both;
   }
 
   .landing-story.is-enhanced .landing-story__heart-fill {
     opacity: 0;
-    animation: story-heart-fill 10.5s ease both;
+    animation: story-heart-fill var(--story-duration) ease both;
   }
 
   .landing-story.is-enhanced .landing-story__star {
     opacity: 0;
-    animation: story-star 10.5s ease both;
+    animation: story-star var(--story-duration) ease both;
   }
 
   .landing-story.is-enhanced .landing-story__spark {
     opacity: 0;
-    animation: story-spark 10.5s ease both;
+    animation: story-spark var(--story-duration) ease both;
   }
 
-  /* Default (no JS / reduced motion) shows the final tableau. */
+  .landing-story.is-enhanced .landing-story__logo-frame {
+    opacity: 0;
+    animation: story-logo-frame var(--story-duration) ease both;
+  }
+
+  .landing-story.is-enhanced .landing-story__logo-word {
+    opacity: 0;
+    animation: story-logo-word var(--story-duration) ease both;
+  }
+
+  .landing-story.is-enhanced .landing-story__logo-tagline {
+    opacity: 0;
+    animation: story-logo-tagline var(--story-duration) ease both;
+  }
+
+  /* Default (no JS / reduced motion) shows the final logo tableau. */
   .landing-story__figure--left {
     transform: translate(570px, 430px);
   }
@@ -452,12 +492,24 @@
     transform: translate(630px, 430px) scale(-1, 1);
   }
 
+  .landing-story__figure-body {
+    opacity: 0;
+  }
+
   .landing-story__head {
-    transform: translate(12px, 0);
+    transform: translate(6.25px, -136px) scale(2.5069);
+  }
+
+  .landing-story__head-ink {
+    opacity: 0;
+  }
+
+  .landing-story__head-brand {
+    opacity: 1;
   }
 
   .landing-story__embrace {
-    opacity: 1;
+    opacity: 0;
   }
 
   .landing-story__arms-run {
@@ -469,11 +521,17 @@
   }
 
   .landing-story__star {
-    opacity: 0.85;
+    opacity: 0;
   }
 
   .landing-story__spark {
     opacity: 0;
+  }
+
+  .landing-story__logo-frame,
+  .landing-story__logo-word,
+  .landing-story__logo-tagline {
+    opacity: 1;
   }
 
   @media (max-width: 767px) {
@@ -918,13 +976,13 @@
 
 @keyframes story-figure-left {
   0%,
-  17% {
+  13% {
     transform: translate(240px, 430px);
   }
-  17% {
+  13% {
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.25, 1);
   }
-  38%,
+  28%,
   100% {
     transform: translate(570px, 430px);
   }
@@ -932,13 +990,13 @@
 
 @keyframes story-figure-right {
   0%,
-  17% {
+  13% {
     transform: translate(960px, 430px) scale(-1, 1);
   }
-  17% {
+  13% {
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.25, 1);
   }
-  38%,
+  28%,
   100% {
     transform: translate(630px, 430px) scale(-1, 1);
   }
@@ -946,78 +1004,78 @@
 
 @keyframes story-leg-a {
   0%,
-  17%,
-  38%,
+  13%,
+  28%,
   100% {
     transform: rotate(0deg);
   }
-  20% {
+  16% {
     transform: rotate(-24deg);
   }
-  24% {
+  19% {
     transform: rotate(24deg);
   }
-  28% {
+  22% {
     transform: rotate(-24deg);
   }
-  32% {
+  25% {
     transform: rotate(24deg);
   }
-  36% {
+  27% {
     transform: rotate(-20deg);
   }
 }
 
 @keyframes story-leg-b {
   0%,
-  17%,
-  38%,
+  13%,
+  28%,
   100% {
     transform: rotate(0deg);
   }
-  20% {
+  16% {
     transform: rotate(24deg);
   }
-  24% {
+  19% {
     transform: rotate(-24deg);
   }
-  28% {
+  22% {
     transform: rotate(24deg);
   }
-  32% {
+  25% {
     transform: rotate(-24deg);
   }
-  36% {
+  27% {
     transform: rotate(20deg);
   }
 }
 
 @keyframes story-arms-run {
   0%,
-  17% {
+  13% {
     opacity: 1;
     transform: rotate(0deg);
   }
-  20% {
+  16% {
     transform: rotate(20deg);
   }
-  24% {
+  19% {
     transform: rotate(-22deg);
   }
-  28% {
+  22% {
     transform: rotate(20deg);
   }
-  32% {
+  25% {
     transform: rotate(-22deg);
   }
-  36% {
+  27% {
     transform: rotate(16deg);
   }
-  38% {
+  28% {
     opacity: 1;
     transform: rotate(0deg);
   }
-  42%,
+  31%,
   100% {
     opacity: 0;
     transform: rotate(0deg);
@@ -1026,65 +1084,105 @@
 
 @keyframes story-embrace {
   0%,
-  37% {
+  27% {
     opacity: 0;
   }
-  41%,
+  30%,
   100% {
     opacity: 1;
+  }
+}
+
+@keyframes story-body-fade {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  64%,
+  100% {
+    opacity: 0;
   }
 }
 
 @keyframes story-head {
   0%,
-  42% {
-    transform: translate(0, 0);
+  30% {
+    transform: translate(0, 0) scale(1);
   }
-  47% {
-    transform: translate(12px, 0);
+  35% {
+    transform: translate(12px, 0) scale(1);
   }
-  50% {
-    transform: translate(11px, 0);
+  56% {
+    transform: translate(12px, 0) scale(1);
   }
-  54%,
+  64% {
+    transform: translate(20px, 0) scale(1.06);
+  }
+  67% {
+    transform: translate(20px, 0) scale(1.06);
+    animation-timing-function: cubic-bezier(0.22, 0.8, 0.25, 1);
+  }
+  81%,
   100% {
-    transform: translate(12px, 0);
+    transform: translate(6.25px, -136px) scale(2.5069);
+  }
+}
+
+@keyframes story-head-ink {
+  0%,
+  66% {
+    opacity: 1;
+  }
+  73%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes story-head-brand {
+  0%,
+  66% {
+    opacity: 0;
+  }
+  73%,
+  100% {
+    opacity: 1;
   }
 }
 
 @keyframes story-heart {
   0%,
-  55% {
+  40% {
     opacity: 0;
     transform: translate(600px, 330px) scale(0.5);
   }
-  57% {
+  42% {
     opacity: 0.95;
   }
-  68% {
+  52% {
     opacity: 1;
-    transform: translate(600px, 312px) scale(0.88);
+    transform: translate(600px, 310px) scale(0.88);
   }
-  82% {
+  67% {
     opacity: 0.95;
     transform: translate(600px, 120px) scale(1);
   }
-  88% {
+  73% {
     opacity: 0;
-    transform: translate(600px, 78px) scale(0.5);
+    transform: translate(600px, 60px) scale(0.5);
   }
   100% {
     opacity: 0;
-    transform: translate(600px, 70px) scale(0.3);
+    transform: translate(600px, 45px) scale(0.3);
   }
 }
 
 @keyframes story-heart-draw {
   0%,
-  55% {
+  40% {
     stroke-dashoffset: 100;
   }
-  68%,
+  52%,
   100% {
     stroke-dashoffset: 0;
   }
@@ -1092,14 +1190,14 @@
 
 @keyframes story-heart-fill {
   0%,
-  66% {
+  49% {
     opacity: 0;
   }
-  70%,
-  84% {
+  53%,
+  68% {
     opacity: 0.88;
   }
-  88%,
+  74%,
   100% {
     opacity: 0;
   }
@@ -1107,29 +1205,72 @@
 
 @keyframes story-star {
   0%,
-  84% {
+  68% {
     opacity: 0;
   }
-  91%,
+  74% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  86%,
   100% {
-    opacity: 0.9;
+    opacity: 0;
   }
 }
 
 @keyframes story-spark {
   0%,
-  60% {
+  42% {
     opacity: 0;
   }
-  68% {
+  52% {
     opacity: 0.75;
   }
-  84% {
+  68% {
     opacity: 0.35;
   }
-  90%,
+  74%,
   100% {
     opacity: 0;
+  }
+}
+
+@keyframes story-logo-frame {
+  0%,
+  77% {
+    opacity: 0;
+  }
+  84%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes story-logo-word {
+  0%,
+  82% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  88%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes story-logo-tagline {
+  0%,
+  85% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  92%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -1138,15 +1279,15 @@
     opacity: 0;
     transform: translateY(6px);
   }
-  3% {
+  2.5% {
     opacity: 1;
     transform: translateY(0);
   }
-  14% {
+  11% {
     opacity: 1;
     transform: translateY(0);
   }
-  17%,
+  13.5%,
   100% {
     opacity: 0;
     transform: translateY(-4px);
@@ -1155,19 +1296,19 @@
 
 @keyframes story-beat-2 {
   0%,
-  17% {
+  13% {
     opacity: 0;
     transform: translateY(6px);
   }
-  20% {
+  15.5% {
     opacity: 1;
     transform: translateY(0);
   }
-  35% {
+  25.5% {
     opacity: 1;
     transform: translateY(0);
   }
-  38%,
+  28%,
   100% {
     opacity: 0;
     transform: translateY(-4px);
@@ -1176,19 +1317,19 @@
 
 @keyframes story-beat-3 {
   0%,
-  38% {
+  28% {
     opacity: 0;
     transform: translateY(6px);
   }
-  41% {
+  31% {
     opacity: 1;
     transform: translateY(0);
   }
-  51% {
+  38% {
     opacity: 1;
     transform: translateY(0);
   }
-  54%,
+  40%,
   100% {
     opacity: 0;
     transform: translateY(-4px);
@@ -1197,19 +1338,19 @@
 
 @keyframes story-beat-4 {
   0%,
-  54% {
+  40% {
     opacity: 0;
     transform: translateY(6px);
   }
-  57% {
+  43% {
     opacity: 1;
     transform: translateY(0);
   }
-  78% {
+  70% {
     opacity: 1;
     transform: translateY(0);
   }
-  81%,
+  74%,
   100% {
     opacity: 0;
     transform: translateY(-4px);
@@ -1218,11 +1359,11 @@
 
 @keyframes story-beat-5 {
   0%,
-  81% {
+  80% {
     opacity: 0;
     transform: translateY(6px);
   }
-  86%,
+  85%,
   100% {
     opacity: 1;
     transform: translateY(0);

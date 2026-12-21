@@ -1,15 +1,17 @@
 {% load static %}
 <section x-data="landingStory" :class="{ 'is-enhanced': enhanced, 'is-playing': playing, 'is-paused': paused, 'is-finished': finished }" class="landing-story surface-glow overflow-hidden rounded-3xl border border-white/10 bg-white/[0.025] p-5 sm:p-8" aria-labelledby="landing-story-title">
-  <div class="max-w-2xl">
-    <p class="app-kicker">Eine kleine Geschichte</p>
-    <h2 id="landing-story-title" class="mt-3 text-2xl font-semibold tracking-tight text-stone-50 sm:text-3xl">Zwei, die aufeinander zugehen.</h2>
+  <div class="mx-auto max-w-4xl text-center">
+    <h2 id="landing-story-title" class="text-balance">
+      <span class="block text-[0.68rem] font-medium uppercase tracking-[0.32em] text-amber-400 sm:text-xs">Eine kleine Geschichte,</span>
+      <span class="mt-3 block text-2xl font-semibold leading-[1.15] tracking-tight text-stone-50 sm:text-4xl lg:text-[2.45rem]">die <span class="gradient-text">Eure Geschichte</span> werden kann.</span>
+    </h2>
   </div>
 
-  <div class="story-motion mt-6">
+  <div class="story-motion mt-7">
     <div class="landing-story__stage">
-      <svg class="landing-story__scene" viewBox="0 0 1200 560" role="img" aria-labelledby="landing-story-scene-title landing-story-scene-desc" preserveAspectRatio="xMidYMid meet">
-        <title id="landing-story-scene-title">Zwei Strichfiguren begegnen sich</title>
-        <desc id="landing-story-scene-desc">Zwei Figuren laufen aufeinander zu, umarmen sich, geben sich einen Kuss. Zwischen ihnen entsteht ein Herz, das in den Himmel steigt.</desc>
+      <svg class="landing-story__scene" viewBox="0 0 1200 560" role="img" aria-labelledby="landing-story-scene-title landing-story-scene-desc" preserveAspectRatio="xMidYMid slice">
+        <title id="landing-story-scene-title">Zwei Strichfiguren werden zum Club-Zweisam-Logo</title>
+        <desc id="landing-story-scene-desc">Zwei Figuren laufen aufeinander zu, umarmen sich und geben sich einen Kuss. Zwischen ihnen entsteht ein Herz, das in den Himmel steigt. Die beiden Köpfe überschneiden sich, verschmelzen zum Club-Zweisam-Logo und füllen die Bühne. Darunter erscheint die Tagline: Club Zweisam - Ein Raum nur für euch zwei.</desc>
         <defs>
           <linearGradient id="story-figure-ink" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stop-color="#fff4d6" />
@@ -20,6 +22,20 @@
             <stop offset="0" stop-color="#f5b942" />
             <stop offset="0.62" stop-color="#f08a7a" />
             <stop offset="1" stop-color="#ffd7b0" />
+          </linearGradient>
+          <linearGradient id="story-brand-a" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FFE7A8" />
+            <stop offset="0.5" stop-color="#F5B942" />
+            <stop offset="1" stop-color="#F08A7A" />
+          </linearGradient>
+          <linearGradient id="story-brand-b" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#8BD8BD" />
+            <stop offset="1" stop-color="#F5B942" stop-opacity="0.55" />
+          </linearGradient>
+          <linearGradient id="story-mark-a" x1="8" y1="8" x2="38" y2="42" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#FFE7A8" />
+            <stop offset="0.5" stop-color="#F5B942" />
+            <stop offset="1" stop-color="#F08A7A" />
           </linearGradient>
           <radialGradient id="story-horizon-glow" cx="50%" cy="50%" r="50%">
             <stop offset="0" stop-color="#f5b942" stop-opacity="0.2" />
@@ -80,50 +96,69 @@
         </g>
 
         <g class="landing-story__figure landing-story__figure--left" fill="none" stroke="url(#story-figure-ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
-          <g transform="translate(0 -68)">
-            <g class="landing-story__leg landing-story__leg--a"><line x1="0" y1="0" x2="-10" y2="68" /></g>
-            <g class="landing-story__leg landing-story__leg--b"><line x1="0" y1="0" x2="12" y2="68" /></g>
-          </g>
-          <path d="M-10 -72L10 -72L18 -43L-18 -43Z" />
-          <line x1="0" y1="-68" x2="0" y2="-122" />
-          <g transform="translate(0 -114)">
-            <g class="landing-story__arms-run">
-              <path d="M0 0C12 8 18 20 12 34" />
-              <path d="M0 0C-10 10-14 22-8 36" />
+          <g class="landing-story__figure-body">
+            <g transform="translate(0 -68)">
+              <g class="landing-story__leg landing-story__leg--a"><line x1="0" y1="0" x2="-10" y2="68" /></g>
+              <g class="landing-story__leg landing-story__leg--b"><line x1="0" y1="0" x2="12" y2="68" /></g>
             </g>
-            <g class="landing-story__embrace">
-              <path d="M0 0C16 2 34 10 48 22" />
-              <path d="M0 8C14 10 30 18 42 32" />
+            <path d="M-10 -72L10 -72L18 -43L-18 -43Z" />
+            <line x1="0" y1="-68" x2="0" y2="-122" />
+            <g transform="translate(0 -114)">
+              <g class="landing-story__arms-run">
+                <path d="M0 0C12 8 18 20 12 34" />
+                <path d="M0 0C-10 10-14 22-8 36" />
+              </g>
+              <g class="landing-story__embrace">
+                <path d="M0 0C16 2 34 10 48 22" />
+                <path d="M0 8C14 10 30 18 42 32" />
+              </g>
             </g>
           </g>
           <g transform="translate(0 -140)">
             <g class="landing-story__head">
-              <circle cx="0" cy="0" r="18" fill="#0d0b09" />
+              <circle class="landing-story__head-ink" cx="0" cy="0" r="18" fill="#0d0b09" />
+              <circle class="landing-story__head-brand" cx="0" cy="0" r="18" fill="none" stroke="url(#story-brand-a)" />
             </g>
           </g>
         </g>
 
         <g class="landing-story__figure landing-story__figure--right" fill="none" stroke="url(#story-figure-ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
-          <g transform="translate(0 -68)">
-            <g class="landing-story__leg landing-story__leg--a"><line x1="0" y1="0" x2="-10" y2="68" /></g>
-            <g class="landing-story__leg landing-story__leg--b"><line x1="0" y1="0" x2="12" y2="68" /></g>
-          </g>
-          <line x1="-9" y1="-68" x2="9" y2="-68" />
-          <line x1="0" y1="-68" x2="0" y2="-122" />
-          <g transform="translate(0 -114)">
-            <g class="landing-story__arms-run">
-              <path d="M0 0C12 8 18 20 12 34" />
-              <path d="M0 0C-10 10-14 22-8 36" />
+          <g class="landing-story__figure-body">
+            <g transform="translate(0 -68)">
+              <g class="landing-story__leg landing-story__leg--a"><line x1="0" y1="0" x2="-10" y2="68" /></g>
+              <g class="landing-story__leg landing-story__leg--b"><line x1="0" y1="0" x2="12" y2="68" /></g>
             </g>
-            <g class="landing-story__embrace">
-              <path d="M0 0C16 2 34 10 48 22" />
-              <path d="M0 8C14 10 30 18 42 32" />
+            <line x1="-9" y1="-68" x2="9" y2="-68" />
+            <line x1="0" y1="-68" x2="0" y2="-122" />
+            <g transform="translate(0 -114)">
+              <g class="landing-story__arms-run">
+                <path d="M0 0C12 8 18 20 12 34" />
+                <path d="M0 0C-10 10-14 22-8 36" />
+              </g>
+              <g class="landing-story__embrace">
+                <path d="M0 0C16 2 34 10 48 22" />
+                <path d="M0 8C14 10 30 18 42 32" />
+              </g>
             </g>
           </g>
           <g transform="translate(0 -140)">
             <g class="landing-story__head">
-              <circle cx="0" cy="0" r="18" fill="#0d0b09" />
+              <circle class="landing-story__head-ink" cx="0" cy="0" r="18" fill="#0d0b09" />
+              <circle class="landing-story__head-brand" cx="0" cy="0" r="18" fill="none" stroke="url(#story-brand-b)" />
             </g>
+          </g>
+        </g>
+
+        <g class="landing-story__logo" aria-hidden="true">
+          <g class="landing-story__logo-frame" transform="translate(486 40) scale(4.75)">
+            <rect x="1" y="1" width="46" height="46" rx="14" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.12)" />
+            <path d="M24 14.6c1.7 2.4 2.5 5.1 2.5 9.4s-.8 7-2.5 9.4c-1.7-2.4-2.5-5.1-2.5-9.4s.8-7 2.5-9.4Z" fill="url(#story-mark-a)" fill-opacity="0.55" />
+          </g>
+          <g class="landing-story__logo-word">
+            <text x="600" y="344" text-anchor="middle" font-size="60" font-weight="600" letter-spacing="-0.02em" fill="#fafaf9">Club<tspan fill="#f5b942" dx="12">Zweisam</tspan></text>
+          </g>
+          <g class="landing-story__logo-tagline">
+            <text x="600" y="400" text-anchor="middle" font-size="28" font-weight="500" letter-spacing="0.015em" xml:space="preserve"><tspan fill="#f5b942">Club Zweisam</tspan><tspan fill="#e7e5e4"> - Ein Raum nur für euch zwei.</tspan></text>
           </g>
         </g>
       </svg>

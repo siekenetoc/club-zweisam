@@ -287,7 +287,7 @@ Alpine.data("landingStory", () => ({
   observer: null,
   visibilityHandler: null,
   finishTimer: null,
-  remainingMs: 10500,
+  remainingMs: 13500,
   timerStartedAt: 0,
 
   init() {
@@ -350,7 +350,7 @@ Alpine.data("landingStory", () => ({
 
   start() {
     this.started = true;
-    this.remainingMs = 10500;
+    this.remainingMs = 13500;
     this.restartMotion();
     this.beginTimer();
   },
@@ -385,7 +385,7 @@ Alpine.data("landingStory", () => ({
 
   replay() {
     this.started = true;
-    this.remainingMs = 10500;
+    this.remainingMs = 13500;
     this.restartMotion();
     this.beginTimer();
   },
