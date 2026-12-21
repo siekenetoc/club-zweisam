@@ -279,6 +279,7 @@ Alpine.data("appNav", () => ({
 }));
 
 Alpine.data("landingStory", () => ({
+  rootEl: null,
   enhanced: false,
   started: false,
   playing: false,
@@ -291,6 +292,7 @@ Alpine.data("landingStory", () => ({
   timerStartedAt: 0,
 
   init() {
+    this.rootEl = this.$el;
     const reduced =
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
@@ -328,7 +330,7 @@ Alpine.data("landingStory", () => ({
         },
         { threshold: [0, 0.3] },
       );
-      this.observer.observe(this.$el);
+      this.observer.observe(this.rootEl);
     } else {
       this.start();
     }
@@ -351,8 +353,25 @@ Alpine.data("landingStory", () => ({
   start() {
     this.started = true;
     this.remainingMs = 13500;
-    this.restartMotion();
-    this.beginTimer();
+    this.beginPlayback();
+  },
+
+  beginPlayback() {
+    if (this.finishTimer) {
+      window.clearTimeout(this.finishTimer);
+      this.finishTimer = null;
+    }
+    this.enhanced = true;
+    this.finished = false;
+    this.paused = false;
+    this.playing = false;
+    this.rootEl.classList.add("is-resetting");
+    void this.rootEl.offsetWidth;
+    this.$nextTick(() => {
+      this.playing = true;
+      this.beginTimer();
+      this.rootEl.classList.remove("is-resetting");
+    });
   },
 
   beginTimer() {
@@ -370,24 +389,10 @@ Alpine.data("landingStory", () => ({
     this.paused = false;
   },
 
-  restartMotion() {
-    this.enhanced = true;
-    this.finished = false;
-    this.paused = false;
-    this.playing = true;
-    const motion = this.$el.querySelector(".story-motion");
-    if (motion) {
-      const clone = motion.cloneNode(true);
-      motion.replaceWith(clone);
-    }
-    void this.$el.offsetWidth;
-  },
-
   replay() {
     this.started = true;
     this.remainingMs = 13500;
-    this.restartMotion();
-    this.beginTimer();
+    this.beginPlayback();
   },
 
   pause() {

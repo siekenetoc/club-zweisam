@@ -360,9 +360,6 @@
   .landing-story.is-enhanced .landing-story__beat--4 {
     animation-name: story-beat-4;
   }
-  .landing-story.is-enhanced .landing-story__beat--5 {
-    animation-name: story-beat-5;
-  }
 
   .landing-story.is-enhanced .landing-story__cta {
     opacity: 0;
@@ -375,6 +372,11 @@
 
   .landing-story.is-enhanced.is-finished .landing-story__replay {
     display: inline-flex;
+  }
+
+  .landing-story.is-resetting .story-motion,
+  .landing-story.is-resetting .story-motion * {
+    animation: none !important;
   }
 
   .landing-story.is-enhanced .story-motion,
@@ -1354,19 +1356,6 @@
   100% {
     opacity: 0;
     transform: translateY(-4px);
-  }
-}
-
-@keyframes story-beat-5 {
-  0%,
-  80% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  85%,
-  100% {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 

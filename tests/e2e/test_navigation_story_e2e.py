@@ -78,6 +78,11 @@ def test_landing_story_rubrics_and_reduced_motion():
         assert replay.is_visible()
         replay.click()
         page.wait_for_selector(".landing-story.is-playing:not(.is-finished)", timeout=5000)
+        page.wait_for_timeout(250)
+        replay_x = story.locator(".landing-story__figure").first.evaluate(
+            "(element) => new DOMMatrix(getComputedStyle(element).transform).m41"
+        )
+        assert replay_x < 400
 
         reduced = browser.new_context(
             ignore_https_errors=True,
@@ -89,7 +94,7 @@ def test_landing_story_rubrics_and_reduced_motion():
         reduced_story = reduced_page.locator(".landing-story")
         reduced_story.scroll_into_view_if_needed()
         assert "is-enhanced" not in (reduced_story.get_attribute("class") or "")
-        assert reduced_story.locator(".landing-story__beat:visible").count() == 5
+        assert reduced_story.locator(".landing-story__beat:visible").count() == 4
         assert reduced_story.locator(".landing-story__cta a").first.is_visible()
         assert reduced_story.locator(".landing-story__logo-tagline").is_visible()
         reduced_body_opacity = reduced_story.locator(".landing-story__figure-body").first.evaluate(
