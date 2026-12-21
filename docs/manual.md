@@ -1140,8 +1140,11 @@ Ablehnung ist neutral und beendet den Auftrag. Es gibt keine Wiederholungsflut.
 ### 22.2 Systemgesteuerte Überraschungen
 
 Unter `/kalender/ueberraschungen/` startet das System selbstständig gemeinsame
-Türchen-Events – Hauptmitglieder legen keine Kalender mehr an. Es läuft nie
-mehr als ein Event gleichzeitig:
+Türchen-Events – Hauptmitglieder legen keine Kalender mehr an. Ein bereits
+bestehender Adventskalender aus der früheren manuellen Anlage bleibt erhalten
+und wird in der laufenden Adventszeit als aktives Event fortgeführt, statt einen
+zweiten Kalender daneben zu starten. Es läuft nie mehr als ein Event
+gleichzeitig:
 
 - **Wochenend-Überraschung:** Samstag und Sonntag, zwei Aufgaben zu einem
   Mikro-Thema.

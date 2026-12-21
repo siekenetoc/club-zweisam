@@ -12,6 +12,7 @@ from apps.calendar.models import (
     KIND_WEEKEND,
     STATUS_ACTIVE,
     STATUS_CANCELLED,
+    STATUS_COMPLETED,
     SurpriseDoor,
     SurpriseEvent,
     SurprisePause,
@@ -169,6 +170,60 @@ def test_theme_week_never_runs_in_december():
     result = ensure_events_for_clubroom(clubroom, today=date(2027, 12, 27))
     assert result["created"] is None
     assert SurpriseEvent.objects.filter(clubroom=clubroom).count() == 0
+
+
+def test_productive_legacy_advent_calendar_is_continued_instead_of_duplicated(client, monkeypatch):
+    clubroom, anna, _ = make_room()
+    monkeypatch.setattr(timezone, "localdate", lambda: date(2027, 12, 21))
+    legacy = SurpriseEvent.objects.create(
+        clubroom=clubroom,
+        kind=KIND_ADVENT,
+        title="Adventskalender 2026",
+        start_date=date(2027, 12, 1),
+        end_date=date(2027, 12, 24),
+        status=STATUS_COMPLETED,
+        is_system=False,
+    )
+    opened_door = SurpriseDoor.objects.create(
+        event=legacy,
+        day=1,
+        title="Ein leiser Anfang",
+        content="Bereits geöffneter Inhalt",
+        opened_at=timezone.now(),
+        opened_by=anna,
+    )
+    available_door = SurpriseDoor.objects.create(
+        event=legacy,
+        day=21,
+        title="Ein später Gedanke",
+        content="Noch nicht geöffnet",
+    )
+    result = ensure_events_for_clubroom(clubroom, today=date(2027, 12, 21))
+    assert result["created"] == legacy
+    legacy.refresh_from_db()
+    assert legacy.status == STATUS_ACTIVE
+    assert legacy.title == "Adventskalender 2026"
+    assert not SurpriseEvent.objects.filter(
+        clubroom=clubroom, kind=KIND_ADVENT, is_system=True
+    ).exists()
+    assert SurpriseDoor.objects.filter(event=legacy).count() == 2
+
+    ensure_events_for_clubroom(clubroom, today=date(2027, 12, 21))
+    assert SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_ACTIVE).count() == 1
+
+    client.force_login(anna)
+    response = client.get(reverse("calendar:surprises"))
+    body = response.content.decode()
+    assert "Adventskalender 2026" in body
+    assert "Gemeinsam durch den Advent" not in body
+    assert "Ein Türchen pro Tag" in body
+    assert "surprise-door--available" in body
+    assert "Bereits geöffneter Inhalt" in body
+    assert "Noch nicht geöffnet" not in body
+    opened_door.refresh_from_db()
+    assert opened_door.opened_at is not None
+    available_door.refresh_from_db()
+    assert available_door.opened_at is None
 
 
 def test_advent_event_has_priority_and_catches_up_without_past_notifications():

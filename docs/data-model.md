@@ -216,7 +216,9 @@
   - Systemgesteuerte Events (`weekend`, `theme_week`, `advent`) mit Zeitraum,
     Thema, Status (`active`/`completed`/`cancelled`) und `is_system`.
   - Höchstens ein aktives Event pro Clubraum; Legacy-Adventskalender werden als
-    abgeschlossene Historie (`is_system=False`) übernommen.
+    Historie (`is_system=False`) übernommen. Ein laufender Legacy-Kalender der
+    aktuellen Adventszeit wird als aktives Event fortgeführt und nicht durch ein
+    System-Event dupliziert.
   - Türchen enthalten verschlüsselten Inhalt, Kategorie, Familien-Snapshot,
     Öffnungs-/Überspring-/Benachrichtigungszeitpunkt; Tür ab
     `start_date + day - 1`, Öffnung durch ein Hauptmitglied wird geteilt.

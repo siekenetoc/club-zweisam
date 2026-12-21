@@ -306,10 +306,32 @@ def due_event_spec(clubroom, today):
 def _event_exists(clubroom, spec):
     return SurpriseEvent.objects.filter(
         clubroom=clubroom,
-        is_system=True,
         kind=spec["kind"],
         start_date=spec["start_date"],
     ).exists()
+
+
+def _advent_event_for(clubroom, start_date):
+    events = list(
+        SurpriseEvent.objects.filter(
+            clubroom=clubroom,
+            kind=KIND_ADVENT,
+            start_date=start_date,
+        ).prefetch_related("doors")
+    )
+    if not events:
+        return None
+
+    def sort_key(event):
+        opened = sum(1 for door in event.doors.all() if door.opened_at is not None)
+        return (
+            1 if event.status == STATUS_ACTIVE else 0,
+            0 if not event.is_system else 1,
+            opened,
+            event.pk,
+        )
+
+    return max(events, key=sort_key)
 
 
 def _prompts_for_spec(clubroom, spec):
@@ -400,6 +422,28 @@ def notify_open_doors(clubroom, today=None):
     return sent
 
 
+def _start_due_event(clubroom, spec, today):
+    if spec["kind"] == KIND_ADVENT:
+        existing = _advent_event_for(clubroom, spec["start_date"])
+        if existing is not None:
+            if (
+                existing.status == STATUS_COMPLETED
+                and not existing.is_system
+                and existing.end_date >= today
+            ):
+                existing.status = STATUS_ACTIVE
+                existing.updated_at = timezone.now()
+                existing.save(update_fields=["status", "updated_at"])
+                return existing, None
+            return None, None
+    if _event_exists(clubroom, spec):
+        return None, None
+    prompts = _prompts_for_spec(clubroom, spec)
+    if len(prompts) >= spec["count"]:
+        return _create_event_from_spec(clubroom, spec, prompts[: spec["count"]]), None
+    return None, _gap_payload(clubroom, spec, len(prompts))
+
+
 def ensure_events_for_clubroom(clubroom, today=None):
     today = today or timezone.localdate()
     created = None
@@ -417,12 +461,8 @@ def ensure_events_for_clubroom(clubroom, today=None):
             _cancel_active_events(clubroom)
         elif not SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_ACTIVE).exists():
             spec = due_event_spec(clubroom, today)
-            if spec is not None and not _event_exists(clubroom, spec):
-                prompts = _prompts_for_spec(clubroom, spec)
-                if len(prompts) >= spec["count"]:
-                    created = _create_event_from_spec(clubroom, spec, prompts[: spec["count"]])
-                else:
-                    gap = _gap_payload(clubroom, spec, len(prompts))
+            if spec is not None:
+                created, gap = _start_due_event(clubroom, spec, today)
         notify_open_doors(clubroom, today)
     return {"created": created, "gap": gap}
 
