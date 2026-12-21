@@ -2,7 +2,13 @@ from django import forms
 
 from apps.admin_panel.models import ALLOWED_TARGET_TYPES
 from apps.pages.admin import TinyMCETextarea
-from apps.pages.models import LandingSection, LandingSettings, NavigationItem, StaticPage
+from apps.pages.models import (
+    LandingSection,
+    LandingSettings,
+    NavigationItem,
+    RubricCopy,
+    StaticPage,
+)
 
 
 class BreakGlassRequestForm(forms.Form):
@@ -258,6 +264,9 @@ class ContentLandingSettingsForm(forms.ModelForm):
             "primary_cta_url",
             "secondary_cta_label",
             "secondary_cta_url",
+            "rubrics_kicker",
+            "rubrics_title",
+            "rubrics_intro",
             "seo_title",
             "seo_description",
             "og_image",
@@ -281,3 +290,17 @@ class ContentNavigationForm(forms.ModelForm):
 
         model = NavigationItem
         fields = ("label", "url", "location", "order", "is_active", "requires_authentication")
+
+
+class ContentRubricCopyForm(forms.ModelForm):
+    class Meta:
+        model = RubricCopy
+        fields = ("title", "claim", "description")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault(
+                "class",
+                "w-full rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-stone-100",
+            )

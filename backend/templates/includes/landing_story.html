@@ -1,0 +1,155 @@
+{% load static %}
+<section x-data="landingStory" :class="{ 'is-enhanced': enhanced, 'is-playing': playing, 'is-paused': paused, 'is-finished': finished }" class="landing-story surface-glow overflow-hidden rounded-3xl border border-white/10 bg-white/[0.025] p-5 sm:p-8" aria-labelledby="landing-story-title">
+  <div class="max-w-2xl">
+    <p class="app-kicker">Eine kleine Geschichte</p>
+    <h2 id="landing-story-title" class="mt-3 text-2xl font-semibold tracking-tight text-stone-50 sm:text-3xl">Zwei, die aufeinander zugehen.</h2>
+  </div>
+
+  <div class="story-motion mt-6">
+    <div class="landing-story__stage">
+      <svg class="landing-story__scene" viewBox="0 0 1200 560" role="img" aria-labelledby="landing-story-scene-title landing-story-scene-desc" preserveAspectRatio="xMidYMid meet">
+        <title id="landing-story-scene-title">Zwei Strichfiguren begegnen sich</title>
+        <desc id="landing-story-scene-desc">Zwei Figuren laufen aufeinander zu, umarmen sich, geben sich einen Kuss. Zwischen ihnen entsteht ein Herz, das in den Himmel steigt.</desc>
+        <defs>
+          <linearGradient id="story-figure-ink" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff4d6" />
+            <stop offset="0.55" stop-color="#f6ead8" />
+            <stop offset="1" stop-color="#f1cf9f" />
+          </linearGradient>
+          <linearGradient id="story-heart-gradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f5b942" />
+            <stop offset="0.62" stop-color="#f08a7a" />
+            <stop offset="1" stop-color="#ffd7b0" />
+          </linearGradient>
+          <radialGradient id="story-horizon-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#f5b942" stop-opacity="0.2" />
+            <stop offset="0.48" stop-color="#f08a7a" stop-opacity="0.09" />
+            <stop offset="1" stop-color="#090807" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="story-ground-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#f5b942" stop-opacity="0.16" />
+            <stop offset="0.55" stop-color="#f08a7a" stop-opacity="0.06" />
+            <stop offset="1" stop-color="#090807" stop-opacity="0" />
+          </radialGradient>
+          <filter id="story-soft-glow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="7" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <ellipse cx="600" cy="392" rx="470" ry="210" fill="url(#story-horizon-glow)" />
+        <ellipse cx="600" cy="438" rx="420" ry="54" fill="url(#story-ground-glow)" />
+
+        <g fill="#f8ead2" aria-hidden="true">
+          <circle cx="188" cy="122" r="1.4" opacity="0.32" />
+          <circle cx="326" cy="78" r="1" opacity="0.24" />
+          <circle cx="470" cy="142" r="1.2" opacity="0.22" />
+          <circle cx="742" cy="92" r="1.4" opacity="0.28" />
+          <circle cx="892" cy="164" r="1.1" opacity="0.22" />
+          <circle cx="1032" cy="104" r="1.5" opacity="0.3" />
+          <circle cx="1118" cy="222" r="1" opacity="0.18" />
+          <circle cx="96" cy="248" r="1" opacity="0.18" />
+        </g>
+
+        <path d="M84 438 Q 600 408 1116 438" fill="none" stroke="rgba(245,185,66,0.22)" stroke-width="1.4" aria-hidden="true" />
+        <path d="M198 466 Q 600 446 1002 466" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" aria-hidden="true" />
+
+        <g class="landing-story__spark" transform="translate(556 286)" aria-hidden="true">
+          <circle r="2.2" fill="#f5b942" filter="url(#story-soft-glow)" />
+        </g>
+        <g class="landing-story__spark" transform="translate(648 274)" aria-hidden="true">
+          <circle r="1.8" fill="#f08a7a" filter="url(#story-soft-glow)" />
+        </g>
+        <g class="landing-story__spark" transform="translate(606 246)" aria-hidden="true">
+          <circle r="1.6" fill="#8bd8bd" filter="url(#story-soft-glow)" />
+        </g>
+        <g class="landing-story__spark" transform="translate(632 208)" aria-hidden="true">
+          <circle r="1.5" fill="#fde68a" filter="url(#story-soft-glow)" />
+        </g>
+
+        <g class="landing-story__heart" transform="translate(600 330)" filter="url(#story-soft-glow)">
+          <path class="landing-story__heart-shape" pathLength="100" d="M0 14C-8 4-28 0-28-14C-28-26-16-32-8-24C-3-19 0-14 0-10C0-14 3-19 8-24C16-32 28-26 28-14C28 0 8 4 0 14Z" fill="none" stroke="url(#story-heart-gradient)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          <path class="landing-story__heart-fill" d="M0 14C-8 4-28 0-28-14C-28-26-16-32-8-24C-3-19 0-14 0-10C0-14 3-19 8-24C16-32 28-26 28-14C28 0 8 4 0 14Z" fill="url(#story-heart-gradient)" />
+        </g>
+
+        <g class="landing-story__star" transform="translate(600 82)" filter="url(#story-soft-glow)" aria-hidden="true">
+          <circle r="3.2" fill="#fff4d6" />
+        </g>
+
+        <g class="landing-story__figure landing-story__figure--left" fill="none" stroke="url(#story-figure-ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="translate(0 -68)">
+            <g class="landing-story__leg landing-story__leg--a"><line x1="0" y1="0" x2="-10" y2="68" /></g>
+            <g class="landing-story__leg landing-story__leg--b"><line x1="0" y1="0" x2="12" y2="68" /></g>
+          </g>
+          <path d="M-10 -72L10 -72L18 -43L-18 -43Z" />
+          <line x1="0" y1="-68" x2="0" y2="-122" />
+          <g transform="translate(0 -114)">
+            <g class="landing-story__arms-run">
+              <path d="M0 0C12 8 18 20 12 34" />
+              <path d="M0 0C-10 10-14 22-8 36" />
+            </g>
+            <g class="landing-story__embrace">
+              <path d="M0 0C16 2 34 10 48 22" />
+              <path d="M0 8C14 10 30 18 42 32" />
+            </g>
+          </g>
+          <g transform="translate(0 -140)">
+            <g class="landing-story__head">
+              <circle cx="0" cy="0" r="18" fill="#0d0b09" />
+            </g>
+          </g>
+        </g>
+
+        <g class="landing-story__figure landing-story__figure--right" fill="none" stroke="url(#story-figure-ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="translate(0 -68)">
+            <g class="landing-story__leg landing-story__leg--a"><line x1="0" y1="0" x2="-10" y2="68" /></g>
+            <g class="landing-story__leg landing-story__leg--b"><line x1="0" y1="0" x2="12" y2="68" /></g>
+          </g>
+          <line x1="-9" y1="-68" x2="9" y2="-68" />
+          <line x1="0" y1="-68" x2="0" y2="-122" />
+          <g transform="translate(0 -114)">
+            <g class="landing-story__arms-run">
+              <path d="M0 0C12 8 18 20 12 34" />
+              <path d="M0 0C-10 10-14 22-8 36" />
+            </g>
+            <g class="landing-story__embrace">
+              <path d="M0 0C16 2 34 10 48 22" />
+              <path d="M0 8C14 10 30 18 42 32" />
+            </g>
+          </g>
+          <g transform="translate(0 -140)">
+            <g class="landing-story__head">
+              <circle cx="0" cy="0" r="18" fill="#0d0b09" />
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="landing-story__beats mx-auto mt-5 max-w-2xl text-center">
+      <p class="landing-story__beat landing-story__beat--1 text-base leading-relaxed text-stone-200 sm:text-lg">Zwei, die ein Stück voneinander entfernt sind.</p>
+      <p class="landing-story__beat landing-story__beat--2 text-base leading-relaxed text-stone-200 sm:text-lg">Dann gehen sie aufeinander zu.</p>
+      <p class="landing-story__beat landing-story__beat--3 text-base leading-relaxed text-stone-200 sm:text-lg">Sie halten sich – und für einen Moment wird alles still.</p>
+      <p class="landing-story__beat landing-story__beat--4 text-base leading-relaxed text-stone-200 sm:text-lg">Ein Herz entsteht zwischen ihnen und steigt in den Himmel.</p>
+      <p class="landing-story__beat landing-story__beat--5 text-base font-medium leading-relaxed text-amber-100 sm:text-lg">Club Zweisam ist der Raum dafür.</p>
+    </div>
+
+    <div class="landing-story__cta flex flex-wrap items-center justify-center gap-3 text-center">
+      {% if registration_enabled %}
+        <a href="{{ landing.primary_cta_url }}" class="btn-primary">{{ landing.primary_cta_label|default:"Kostenlos registrieren" }}</a>
+      {% else %}
+        <a href="{% url 'waitlist:index' %}" class="btn-primary">Auf die Warteliste</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="text-center">
+    <button type="button" @click="replay()" class="landing-story__replay">
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.3-5.6L4 8.5M4 4v4.5h4.5" /></svg>
+      Geschichte noch einmal ansehen
+    </button>
+  </div>
+</section>

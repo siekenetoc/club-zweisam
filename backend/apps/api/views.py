@@ -14,6 +14,7 @@ from apps.api.serializers import (
     ProfileSerializer,
 )
 from apps.calendar.models import CalendarEntry
+from apps.core.navigation import navigation_payload, resolve_rubrics, status_hints
 from apps.gallery.models import Album
 from apps.insights.models import Insight
 from apps.lounge.models import CheckIn
@@ -30,6 +31,14 @@ class MemberView(APIView):
 class ProfileView(MemberView):
     def get(self, request):
         return Response(ProfileSerializer(request.user).data)
+
+
+class NavigationView(MemberView):
+    def get(self, request):
+        membership = self.membership(request)
+        rubrics = resolve_rubrics(membership)
+        hints = status_hints(membership, request.user, rubrics)
+        return Response(navigation_payload(rubrics, hints))
 
 
 class MoodView(MemberView):

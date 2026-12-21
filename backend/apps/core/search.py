@@ -1,10 +1,11 @@
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.urls import NoReverseMatch, reverse
 
 from apps.clubroom.permissions import GUEST, OWNER
+from apps.core.navigation import RUBRICS, resolve_rubrics
 
 
 @dataclass(frozen=True)
@@ -29,12 +30,49 @@ class Feature:
         return f"{path}#{self.anchor}" if self.anchor else path
 
 
-FEATURES = (
+def _rubric_features():
+    features = []
+    for rubric in RUBRICS:
+        for destination in rubric.destinations:
+            keywords = destination.keywords + (rubric.label.lower(),)
+            features.append(
+                Feature(
+                    title=destination.label,
+                    description=destination.description,
+                    url_name=destination.url_name,
+                    group=rubric.label,
+                    keywords=keywords,
+                    module=destination.module,
+                    anchor=destination.anchor,
+                    requires_owner=destination.requires_owner,
+                    requires_non_guest=destination.requires_non_guest,
+                    featured=destination.featured,
+                )
+            )
+            for link in destination.links:
+                link_keywords = link.keywords + (rubric.label.lower(), destination.label.lower())
+                features.append(
+                    Feature(
+                        title=link.label,
+                        description=link.description,
+                        url_name=link.url_name,
+                        group=rubric.label,
+                        keywords=link_keywords,
+                        module=link.module or destination.module,
+                        anchor=link.anchor,
+                        requires_owner=link.requires_owner,
+                        requires_non_guest=link.requires_non_guest,
+                    )
+                )
+    return features
+
+
+EXTRA_FEATURES = (
     Feature(
         "ICS-Kalender-Abo",
         "Kalender-Abo für Thunderbird, Apple Kalender und Co. erzeugen oder erneuern.",
         "calendar:index",
-        "Kalender",
+        "Alltag",
         (
             "ics",
             "ical",
@@ -53,67 +91,14 @@ FEATURES = (
         featured=True,
     ),
     Feature(
-        "Kalender",
-        "Termine, Aufgaben und gemeinsame Vorhaben in Tag, Woche, Monat und Agenda.",
-        "calendar:index",
-        "Kalender",
-        ("termine", "monat", "woche", "agenda", "einträge", "aufgaben"),
-        module="calendar",
-        requires_owner=True,
-        featured=True,
-    ),
-    Feature(
         "Neuer Kalendereintrag",
         "Termin oder Aufgabe direkt im Kalender anlegen.",
         "calendar:index",
-        "Kalender",
+        "Alltag",
         ("termin", "aufgabe", "eintrag", "anlegen", "neu"),
         module="calendar",
         anchor="eintrag",
         requires_owner=True,
-    ),
-    Feature(
-        "Überraschungen",
-        "Systemgesteuerte Türchen mit kleinen Impulsen für euch zwei.",
-        "calendar:surprises",
-        "Kalender",
-        (
-            "überraschungen",
-            "ueberraschungen",
-            "türchen",
-            "adventskalender",
-            "adventszeit",
-            "impulse",
-        ),
-        module="calendar",
-        requires_owner=True,
-    ),
-    Feature(
-        "DateNight",
-        "Eine gemeinsame Aktivität vorschlagen, bestätigen und im Kalender planen.",
-        "datenight:index",
-        "Nähe",
-        ("datenight", "date", "aktivität", "pitch", "vorschlag", "kalender"),
-        module="calendar",
-        requires_owner=True,
-        featured=True,
-    ),
-    Feature(
-        "Lounge",
-        "Der gemeinsame Alltag mit Stimmung, Check-in und nächstem Schritt.",
-        "lounge:index",
-        "Alltag",
-        ("alltag", "stimmung", "checkin", "check-in", "startseite"),
-        module="lounge",
-        featured=True,
-    ),
-    Feature(
-        "Stimmungsverlauf",
-        "Die Stimmung im Clubraum über die Zeit ansehen.",
-        "lounge:mood",
-        "Alltag",
-        ("stimmung", "verlauf", "barometer", "mood", "wochenrückblick"),
-        module="lounge",
     ),
     Feature(
         "Check-in",
@@ -125,79 +110,10 @@ FEATURES = (
         anchor="checkin",
     ),
     Feature(
-        "Wochenrückblick",
-        "Die gemeinsame Woche reflektieren und festhalten.",
-        "lounge:index",
-        "Alltag",
-        ("wochenrückblick", "woche", "review", "reflexion"),
-        module="lounge",
-        anchor="wochenrueckblick",
-    ),
-    Feature(
-        "Chat",
-        "Nachrichten, schnelle Grüße und den gemeinsamen Gesprächsfaden.",
-        "messaging:index",
-        "Alltag",
-        ("nachrichten", "chat", "schreiben", "gespräch", "message"),
-        module="messages",
-        requires_owner=True,
-    ),
-    Feature(
-        "Wünsche",
-        "Wünsche teilen, Antworten geben und gemeinsame Vorstellungen sichtbar machen.",
-        "wishes:index",
-        "Nähe",
-        ("wunsch", "wünsche", "concierge", "vorstellung", "teilen"),
-        module="wishes",
-        featured=True,
-    ),
-    Feature(
-        "Neuer Wunsch",
-        "Einen neuen Wunsch im geschützten Rahmen anlegen.",
-        "wishes:create",
-        "Nähe",
-        ("wunsch", "wünsche", "neu", "anlegen", "teilen"),
-        module="wishes",
-    ),
-    Feature(
-        "Spielraum",
-        "Challenges, gemeinsame Pläne und kleine Abenteuer.",
-        "playbook:index",
-        "Spiel",
-        ("spielraum", "challenge", "abenteuer", "plan", "planen", "aktivität"),
-        module="playbook",
-    ),
-    Feature(
-        "Flüsterpost",
-        "Kleine Missionen und leise Impulse für euch zwei.",
-        "playbook:missions",
-        "Spiel",
-        ("flüsterpost", "fluesterpost", "mission", "missionen", "impulse"),
-        module="playbook",
-    ),
-    Feature(
-        "Séparée",
-        "Fragen, Blind-Modus und Deals im geschützten Raum.",
-        "roulette:index",
-        "Nähe",
-        ("separee", "séparée", "fragen", "blind", "blind-modus", "deal", "roulette"),
-        module="roulette",
-    ),
-    Feature(
-        "Zeitkapseln",
-        "Nachrichten und Erinnerungen für später versiegeln.",
-        "capsules:index",
-        "Erinnerungen",
-        ("zeitkapsel", "zeitkapseln", "kapsel", "versiegeln", "später", "zukunft"),
-        module="capsules",
-        requires_owner=True,
-        featured=True,
-    ),
-    Feature(
         "Neue Zeitkapsel",
         "Eine Zeitkapsel für einen späteren Zeitpunkt anlegen.",
         "capsules:create",
-        "Erinnerungen",
+        "Nähe",
         ("zeitkapsel", "zeitkapseln", "neu", "anlegen", "versiegeln"),
         module="capsules",
         requires_owner=True,
@@ -206,26 +122,10 @@ FEATURES = (
         "Kapsel-Bedingungen",
         "Bedingungen für die Öffnung einer Zeitkapsel festlegen.",
         "capsules:condition_opt_in",
-        "Erinnerungen",
+        "Nähe",
         ("bedingung", "bedingungen", "kapsel", "öffnen", "check-in"),
         module="capsules",
         requires_owner=True,
-    ),
-    Feature(
-        "Gemeinsamkeiten",
-        "Freigegebene Antworten und Überschneidungen entdecken.",
-        "vitrine:index",
-        "Nähe",
-        ("gemeinsamkeiten", "vitrine", "überschneidung", "antworten", "fragen"),
-        module="vitrine",
-    ),
-    Feature(
-        "Deep Talk",
-        "Geführte Gespräche für mehr Tiefe und Verbindung.",
-        "deep_talk:index",
-        "Nähe",
-        ("deep talk", "deeptalk", "gespräch", "tiefe", "protokoll", "fragen"),
-        module="deep_talk",
     ),
     Feature(
         "Krisenmodus",
@@ -236,91 +136,20 @@ FEATURES = (
         module="lounge",
     ),
     Feature(
-        "Vorlieben",
-        "Eigene Vorlieben und Grenzen im geschützten Rahmen festhalten.",
-        "preferences:index",
-        "Nähe",
-        ("vorlieben", "grenzen", "präferenzen", "neigungen", "profil"),
-        module="preferences",
-        requires_non_guest=True,
-    ),
-    Feature(
-        "Danke sagen",
-        "Danke-Einträge für dein Gegenüber formulieren; in der Lounge erscheint zufällig ein Danke.",
-        "gratitude:index",
-        "Nähe",
-        ("danke", "dankbar", "wertschätzung", "anerkennung", "partner", "gratitude"),
-        module="gratitude",
-        requires_owner=True,
-    ),
-    Feature(
-        "Punkte",
-        "Gemeinsame Punkte, Anerkennung und kleine Belohnungen.",
-        "points:index",
-        "Alltag",
-        ("punkte", "belohnung", "anerkennung", "einlösen", "reward"),
-        module="points",
+        "Neuer Wunsch",
+        "Einen neuen Wunsch im geschützten Rahmen anlegen.",
+        "wishes:create",
+        "Gespräch",
+        ("wunsch", "wünsche", "neu", "anlegen", "teilen"),
+        module="wishes",
     ),
     Feature(
         "Meine Punkte",
         "Den eigenen Punktestand und Einlösungen ansehen.",
         "points:my",
-        "Alltag",
+        "Erinnern & Anerkennen",
         ("punkte", "mein", "stand", "einlösung"),
         module="points",
-    ),
-    Feature(
-        "Galerie",
-        "Gemeinsame Bilder und Erinnerungen in Alben sammeln.",
-        "gallery:index",
-        "Erinnerungen",
-        ("galerie", "fotos", "bilder", "album", "erinnerungen"),
-        module="gallery",
-        requires_owner=True,
-    ),
-    Feature(
-        "Momente",
-        "Tägliche Fragen, gemeinsame Antworten und kleine Rituale.",
-        "moments:index",
-        "Erinnerungen",
-        ("momente", "moment", "tägliche frage", "antwort", "ritual"),
-        module="moments",
-        requires_owner=True,
-    ),
-    Feature(
-        "Gleichklang",
-        "Eine gemeinsame Entscheidung oder einen Impuls miteinander abstimmen.",
-        "moments:sync",
-        "Erinnerungen",
-        ("gleichklang", "sync", "abstimmen", "gemeinsam", "entscheidung"),
-        module="moments",
-        requires_owner=True,
-    ),
-    Feature(
-        "Museum / Rückblick",
-        "Erinnerungen und gemeinsame Wochen im Rückblick ansehen.",
-        "moments:review",
-        "Erinnerungen",
-        ("museum", "rückblick", "rueckblick", "erinnerungen", "wochenrückblick"),
-        module="moments",
-        requires_owner=True,
-    ),
-    Feature(
-        "Erkenntnisse",
-        "Gemeinsame Muster, Stimmungen und Entwicklungen erkennen.",
-        "insights:index",
-        "Erinnerungen",
-        ("erkenntnisse", "insights", "muster", "entwicklung", "stimmung"),
-        module="insights",
-        requires_owner=True,
-    ),
-    Feature(
-        "Logbuch",
-        "Die gemeinsame Geschichte und wichtige Ereignisse nachlesen.",
-        "feed:index",
-        "Erinnerungen",
-        ("logbuch", "feed", "ereignisse", "verlauf", "geschichte"),
-        module="feed",
     ),
     Feature(
         "Profil",
@@ -393,6 +222,8 @@ FEATURES = (
         requires_staff=True,
     ),
 )
+
+FEATURES = tuple(_rubric_features()) + EXTRA_FEATURES
 
 
 def normalize(value: str) -> str:
@@ -477,3 +308,13 @@ def search_features(features: list[Feature], query: str, limit: int = 8) -> list
 def default_features(features: list[Feature], limit: int = 6) -> list[Feature]:
     featured = [feature for feature in features if feature.featured]
     return (featured or features)[:limit]
+
+
+def with_rubric_copy(features: list[Feature]) -> list[Feature]:
+    """Apply editable rubric titles to result groups without reordering cards."""
+
+    resolved = resolve_rubrics(include_all=True)
+    mapping = {raw.label: current.label for raw, current in zip(RUBRICS, resolved, strict=True)}
+    return [
+        replace(feature, group=mapping.get(feature.group, feature.group)) for feature in features
+    ]

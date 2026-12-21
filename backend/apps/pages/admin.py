@@ -8,6 +8,7 @@ from apps.pages.models import (
     LandingSettings,
     NavigationItem,
     PageMedia,
+    RubricCopy,
     StaticPage,
 )
 
@@ -110,6 +111,10 @@ class LandingSettingsAdmin(PlatformAdminMixin, admin.ModelAdmin):
     fieldsets = (
         ("Hero", {"fields": ("hero_kicker", "hero_title", "hero_text")}),
         (
+            "Rubriken-Sektion",
+            {"fields": ("rubrics_kicker", "rubrics_title", "rubrics_intro")},
+        ),
+        (
             "SEO",
             {
                 "fields": (
@@ -154,3 +159,15 @@ class NavigationItemAdmin(PlatformAdminMixin, admin.ModelAdmin):
     list_editable = ("order", "is_active")
     list_filter = ("location", "is_active")
     search_fields = ("label", "url")
+
+
+@admin.register(RubricCopy)
+class RubricCopyAdmin(PlatformAdminMixin, admin.ModelAdmin):
+    list_display = ("slug", "title", "claim", "updated_at")
+    readonly_fields = ("slug", "updated_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

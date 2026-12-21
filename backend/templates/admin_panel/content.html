@@ -24,6 +24,11 @@
           <div class="mt-3 divide-y divide-white/10">{% for section in sections %}<a href="{% url 'admin_panel:content_edit' 'section' section.pk %}" class="flex justify-between py-2 text-sm text-stone-300 hover:text-amber-300"><span>{{ section.title }}</span><span class="text-xs text-stone-500">{{ section.order }}</span></a>{% endfor %}</div>
         </div>
         <div class="app-card-soft p-5">
+          <h2 class="text-xs uppercase tracking-widest text-stone-500">Rubrik-Texte</h2>
+          <p class="mt-1 text-xs text-stone-500">Nur Texte; Reihenfolge und Zuordnung bleiben fest.</p>
+          <div class="mt-3 divide-y divide-white/10">{% for rubric in rubrics %}<a href="{% url 'admin_panel:content_edit' 'rubric' rubric.pk %}" class="flex justify-between py-2 text-sm text-stone-300 hover:text-amber-300"><span>{{ rubric.title|default:rubric.slug }}</span><span class="text-xs text-stone-500">{{ rubric.slug }}</span></a>{% endfor %}</div>
+        </div>
+        <div class="app-card-soft p-5">
           <h2 class="text-xs uppercase tracking-widest text-stone-500">Navigation</h2>
           <div class="mt-3 divide-y divide-white/10">{% for item in navigation %}<a href="{% url 'admin_panel:content_edit' 'navigation' item.pk %}" class="flex justify-between py-2 text-sm text-stone-300 hover:text-amber-300"><span>{{ item.label }}</span><span class="text-xs text-stone-500">{{ item.get_location_display }}</span></a>{% endfor %}</div>
         </div>

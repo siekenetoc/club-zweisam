@@ -154,5 +154,5 @@ def test_search_finds_gratitude_module(client):
     response = client.get(reverse("search"), {"q": "danke"})
     body = response.content.decode()
     assert response.status_code == 200
-    assert "Danke sagen" in body
+    assert "Danke" in body
     assert "/danke/" in body

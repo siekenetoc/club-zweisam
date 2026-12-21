@@ -28,6 +28,14 @@ Grundprinzipien:
 - **Kein Therapieersatz:** Bei Belastung oder Gefahr verweisen wir auf
   professionelle Hilfe.
 
+Die Funktionen sind in vier gleich große Rubriken mit je vier Hauptfunktionen
+gegliedert (Details in Abschnitt 1.1):
+
+- **Alltag:** Lounge, Kalender (mit Überraschungen), Nachrichten, Logbuch
+- **Nähe:** DateNight, Spielraum (mit Flüsterpost), Séparée (mit Gemeinsamkeiten), Zeitkapseln
+- **Gespräch:** Deep Talk, Wünsche, Vorlieben, Erkenntnisse
+- **Erinnern & Anerkennen:** Momente (mit Gleichklang und Museum/Rückblick), Galerie, Danke, Punkte
+
 Zentrale Module:
 
 | Modul | Zweck |
@@ -40,11 +48,37 @@ Zentrale Module:
 | Logbuch | Ereignis-Chronik ohne Inhalte |
 | Zeitkapseln | Verschlüsselte Briefe/Notizen/Fragen mit Öffnungsdatum |
 | Momente | Tagesfrage, Gleichklang, Erinnerungen und Museum |
-| Deep Talk | Leitfragen, Reparaturkarten, Time-out |
+| Deep Talk | Gespräch mit Agenda: starten, Leitfragen durchgehen, Runde schließen; Time-out |
 | Krisenmodus | Separater Hilfebereich, keine Gamification |
 | Punkte | Anerkennung, Belohnungen, beidseitige Rückbuchung |
 | Privacy Shield | Schneller Decoy-Screen und lokaler PIN |
 | Konto & Daten | Export und Löschung nach DSGVO |
+
+### 1.1 Rubriken, Menüs und Navigation
+
+Die Zuordnung der Funktionen ist eine zentrale Produktregel: Vier Rubriken mit
+je vier Karten. Neue Funktionen werden als Unterfunktion einer bestehenden
+Karte geführt oder lösen eine neue, ebenfalls vierfach besetzte Rubrik aus –
+nicht als fünfte Karte einer Rubrik. **Krisenmodus** ist keine Rubrik, sondern
+bleibt als Hilfe-Zugang im Kopfbereich, in der Navigation, im Footer und
+kontextuell erreichbar. **Gemeinsamkeiten**, **Überraschungen**, **Flüsterpost**
+und **Gleichklang/Museum** sind Unterfunktionen ihrer Hauptmodule.
+
+Navigation:
+
+- **Desktop (ab 1024 px):** Vier Rubrik-Trigger öffnen Mega-Menüs mit Claim,
+  vier Funktionskarten und optionalen Unterlinks. Lounge und Nachrichten liegen
+  zusätzlich als Schnellzugriff im Kopfbereich; Konto und Abmelden im Profilmenü.
+- **Tablet (768–1023 px):** Schmale linke Rubrik-Leiste; Tippen öffnet ein
+  Flyout mit demselben Inhalt (2×2-Karten), ohne Hover.
+- **Smartphone (< 768 px):** Untere Tab-Leiste (Lounge, Rubriken, Chat, Profil).
+  „Rubriken“ öffnet ein Vollbild-Sheet mit Suche, Sprung-Chips, vier Rubriken
+  und Deep-Link über `?rubrik=<slug>`.
+- **Landing:** Nach „Für wen“ folgt die animierte Story-Bühne, danach die
+  Sektion „Vier Bereiche. Je vier Funktionen.“ mit allen 16 Karten. Das
+  Phone-Mockup im Hero bleibt unverändert.
+- **App-Schnittstelle:** `GET /api/v1/navigation/` liefert die
+  berechtigungsgefilterten Rubriken, Karten, Unterlinks und Status-Hinweise.
 
 ---
 
@@ -153,18 +187,24 @@ Alt-Text hochgeladen werden. Vor Produktivbetrieb rechtlich prüfen.
 
 Portal-Admins bearbeiten unter `/admin/pages/`:
 
-- **Landing-Einstellungen:** Hero-Titel, Einleitung und beide CTA-Buttons.
+- **Landing-Einstellungen:** Hero-Titel, Einleitung, beide CTA-Buttons sowie
+  Kicker, Titel und Einleitung der Rubriken-Sektion.
 - **Landing-Bereiche:** beliebig viele Text-/Inhaltsbereiche mit TinyMCE,
-  Reihenfolge und Sichtbarkeit; optional mit Link.
+  Reihenfolge und Sichtbarkeit; optional mit Link. Die Story-Bühne und die
+  Rubriken-Sektion werden zusätzlich aus der zentralen Registry gerendert.
+- **Rubrik-Texte:** Titel, Claim und Kurzbeschreibung der vier Rubriken.
+  Reihenfolge und Funktionszuordnung bleiben im Code, damit das 4×4-Raster
+  erhalten bleibt; leere Felder fallen auf die Standardtexte zurück.
 - **Menüeinträge:** eigene Links für Kopfmenü oder Fußzeile, Reihenfolge,
   Sichtbarkeit und „nur angemeldet“.
 - **Statische Seiten:** AGB, Impressum, Datenschutz, Partner, Disclaimer und
   weitere Seiten mit TinyMCE und Bild-Upload.
 
 Die Kopfzeile zeigt zusätzlich automatisch die für die Rolle freigegebenen
-Module; die Fußzeile wird aus den Menüeinträgen gespeichert. URLs können relativ
-(`/seite/agb/`) oder absolut sein. Die Landing-Seite ist mobil als einspaltige
-Kartenansicht, Menüs als aufklappbares mobiles Menü umgesetzt.
+Rubriken und Module (Desktop-Mega-Menü, Tablet-Leiste, mobile Tab-Leiste mit
+Rubriken-Sheet); die Fußzeile wird aus den Menüeinträgen gespeichert. URLs
+können relativ (`/seite/agb/`) oder absolut sein. Die Landing-Seite ist mobil
+als einspaltige Kartenansicht umgesetzt.
 
 ### 3.4 Systemkonfiguration
 
@@ -340,9 +380,10 @@ kein Passwort zurücksetzen – zuerst registrieren, nicht Passwort-Reset nutzen
   verschieben, ablehnen, Grenze setzen. Keine Ketten-Wünsche.
 - **Spielraum:** Challenges in 8 Kategorien, Timer, Abbruch, Tages-Deckel.
   Stufe 3 nur mit beidseitigem Opt-in; Termine erzeugen Kalendereinträge.
-- **Deep Talk:** Leitfragen oder Versöhnungskarten; planen oder spontan starten;
-  Partner und optionale Begleitung werden benachrichtigt; beide öffnen dieselbe
-  Session, Status „wartet/verbunden“; Time-out jederzeit.
+- **Deep Talk:** Gespräch mit Agenda; planen oder spontan starten, Themen
+  anhand der Leitfragen bzw. Versöhnungskarten durchgehen und die Runde
+  schließen. Partner und optionale Begleitung werden benachrichtigt; beide
+  öffnen dieselbe Session, Status „wartet/verbunden“; Time-out jederzeit.
 - **Krisenmodus:** eigener Hilfebereich, keine Punkte, keine Challenges.
 - **Punkte:** Anerkennung, Belohnungen, beidseitige Rückbuchung.
 - **Logbuch:** Ereignisse ohne Geheiminhalte; Einträge können entfernt werden.

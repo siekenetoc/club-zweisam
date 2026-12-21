@@ -170,6 +170,48 @@
       </div>
     </section>
 
+    {% include "includes/landing_story.html" %}
+
+    <section class="space-y-5" aria-labelledby="landing-rubrics-title">
+      <div class="max-w-3xl">
+        <p class="app-kicker">{{ landing.rubrics_kicker }}</p>
+        <h2 id="landing-rubrics-title" class="mt-3 text-2xl font-semibold tracking-tight text-stone-50">{{ landing.rubrics_title }}</h2>
+        <p class="mt-3 text-sm leading-relaxed text-stone-400 sm:text-base">{{ landing.rubrics_intro }}</p>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {% for rubric in landing_rubrics %}
+          <article id="rubrik-{{ rubric.slug }}" class="surface-glow flex h-full flex-col rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+            <div>
+              <p class="text-[0.62rem] font-medium uppercase tracking-[0.22em] text-amber-300/80">4 Funktionen</p>
+              <h3 class="mt-2 text-lg font-semibold text-stone-100">{{ rubric.label }}</h3>
+              <p class="mt-1 text-sm text-stone-300">{{ rubric.claim }}</p>
+            </div>
+            <p class="mt-2 text-xs leading-relaxed text-stone-500">{{ rubric.description }}</p>
+            <ul class="mt-5 space-y-3 border-t border-white/10 pt-4">
+              {% for dest in rubric.destinations %}
+                <li class="flex items-start gap-3">
+                  <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-400/15 bg-amber-400/[0.06] text-amber-200">
+                    {% include "includes/nav/_icon.html" with icon=dest.icon icon_class="h-4 w-4" %}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-stone-100">{{ dest.label }}</p>
+                    <p class="mt-0.5 text-xs leading-relaxed text-stone-400">{{ dest.description }}</p>
+                    {% if dest.links %}
+                      <ul class="mt-1.5 flex flex-wrap gap-x-1.5 gap-y-1">
+                        {% for link in dest.links %}
+                          <li class="inline-flex items-center rounded-full border border-white/10 px-2 py-0.5 text-[0.62rem] text-stone-400">{{ link.label }}</li>
+                        {% endfor %}
+                      </ul>
+                    {% endif %}
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
     <section class="space-y-5">
       <div>
         <p class="app-kicker">So funktioniert’s</p>

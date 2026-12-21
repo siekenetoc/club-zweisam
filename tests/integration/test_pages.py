@@ -169,7 +169,8 @@ def test_authenticated_navigation_contains_module_links(client):
     Membership.objects.create(clubroom=user.memberships.first().clubroom, user=other, role=OWNER)
     client.force_login(user)
     content = client.get(reverse("clubroom:home")).content.decode()
-    assert 'aria-label="Mobiles Menü"' in content
+    assert 'aria-label="Hauptnavigation"' in content
+    assert 'aria-label="Rubriken"' in content
     assert "Lounge" in content
     assert "Séparée" in content
     assert "Profil" in content

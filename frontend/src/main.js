@@ -8,6 +8,408 @@ window.Alpine = Alpine;
 
 Alpine.store("live", { paused: false });
 
+Alpine.data("appNav", () => ({
+  activePanel: "",
+  tabletPanel: "",
+  sheetOpen: false,
+  profileOpen: false,
+  _hoverOpenTimer: null,
+  _hoverCloseTimer: null,
+  _lastFocus: null,
+  _sheetPushed: false,
+  _keyHandler: null,
+  _docClickHandler: null,
+  _popStateHandler: null,
+
+  init() {
+    this._keyHandler = (event) => {
+      if (event.key === "Escape") {
+        if (this.sheetOpen) {
+          event.preventDefault();
+          this.closeSheet();
+          return;
+        }
+        if (this.activePanel) {
+          event.preventDefault();
+          this.closeAll(true);
+          return;
+        }
+        if (this.tabletPanel) {
+          event.preventDefault();
+          this.closeTabletPanel(true);
+          return;
+        }
+        if (this.profileOpen) {
+          this.profileOpen = false;
+        }
+      }
+      if (event.key === "Tab" && this.sheetOpen) {
+        this.trapSheetFocus(event);
+      }
+    };
+    this._docClickHandler = (event) => {
+      if (!this.$root.contains(event.target)) {
+        this.profileOpen = false;
+        if (!this.sheetOpen && this.activePanel) {
+          this.closeAll();
+        }
+      }
+    };
+    this._popStateHandler = () => {
+      if (this.sheetOpen) {
+        this.closeSheet(true);
+      }
+    };
+    window.addEventListener("keydown", this._keyHandler);
+    document.addEventListener("click", this._docClickHandler);
+    window.addEventListener("popstate", this._popStateHandler);
+
+    this.$nextTick(() => {
+      const params = new URLSearchParams(window.location.search);
+      const slug = params.get("rubrik");
+      if (!slug) {
+        return;
+      }
+      const sections = Array.from(this.$root.querySelectorAll("[data-sheet-rubric]")).map(
+        (element) => element.dataset.sheetRubric,
+      );
+      if (!sections.includes(slug)) {
+        return;
+      }
+      if (window.matchMedia("(max-width: 767px)").matches) {
+        this.openSheet(slug, { fromHistory: true });
+      } else if (window.matchMedia("(max-width: 1023px)").matches) {
+        this.openTabletPanel(slug);
+      }
+    });
+  },
+
+  destroy() {
+    if (this._keyHandler) {
+      window.removeEventListener("keydown", this._keyHandler);
+    }
+    if (this._docClickHandler) {
+      document.removeEventListener("click", this._docClickHandler);
+    }
+    if (this._popStateHandler) {
+      window.removeEventListener("popstate", this._popStateHandler);
+    }
+    this.clearHoverTimers();
+    document.body.classList.remove("nav-sheet-open");
+  },
+
+  clearHoverTimers() {
+    if (this._hoverOpenTimer) {
+      window.clearTimeout(this._hoverOpenTimer);
+      this._hoverOpenTimer = null;
+    }
+    if (this._hoverCloseTimer) {
+      window.clearTimeout(this._hoverCloseTimer);
+      this._hoverCloseTimer = null;
+    }
+  },
+
+  openPanel(slug) {
+    this.clearHoverTimers();
+    this.profileOpen = false;
+    this.activePanel = slug;
+  },
+
+  openOnHover(slug) {
+    this.cancelClose();
+    if (this._hoverOpenTimer) {
+      window.clearTimeout(this._hoverOpenTimer);
+    }
+    this._hoverOpenTimer = window.setTimeout(() => {
+      this._hoverOpenTimer = null;
+      this.activePanel = slug;
+    }, 140);
+  },
+
+  scheduleClose() {
+    if (this._hoverOpenTimer) {
+      window.clearTimeout(this._hoverOpenTimer);
+      this._hoverOpenTimer = null;
+    }
+    if (this._hoverCloseTimer) {
+      window.clearTimeout(this._hoverCloseTimer);
+    }
+    this._hoverCloseTimer = window.setTimeout(() => {
+      this._hoverCloseTimer = null;
+      this.activePanel = "";
+    }, 220);
+  },
+
+  cancelClose() {
+    if (this._hoverCloseTimer) {
+      window.clearTimeout(this._hoverCloseTimer);
+      this._hoverCloseTimer = null;
+    }
+  },
+
+  togglePanel(slug) {
+    this.clearHoverTimers();
+    this.profileOpen = false;
+    this.activePanel = this.activePanel === slug ? "" : slug;
+  },
+
+  closeAll(returnFocus = false) {
+    const slug = this.activePanel;
+    this.clearHoverTimers();
+    this.activePanel = "";
+    if (returnFocus && slug) {
+      this.$nextTick(() => {
+        this.$root.querySelector(`[aria-controls="mega-panel-${slug}"]`)?.focus();
+      });
+    }
+  },
+
+  openTabletPanel(slug) {
+    this.tabletPanel = slug;
+    this.$nextTick(() => {
+      document
+        .querySelector(`#tablet-flyout-${slug} a, #tablet-flyout-${slug} button`)
+        ?.focus({ preventScroll: true });
+    });
+  },
+
+  toggleTabletPanel(slug) {
+    if (this.tabletPanel === slug) {
+      this.closeTabletPanel();
+      return;
+    }
+    this.openTabletPanel(slug);
+  },
+
+  closeTabletPanel(returnFocus = false) {
+    const slug = this.tabletPanel;
+    this.tabletPanel = "";
+    if (returnFocus && slug) {
+      this.$nextTick(() => {
+        this.$root.querySelector(`[aria-controls="tablet-flyout-${slug}"]`)?.focus();
+      });
+    }
+  },
+
+  openSheet(slug = "", options = {}) {
+    if (this.sheetOpen) {
+      if (slug) {
+        this.scrollSheetTo(slug);
+      }
+      return;
+    }
+    this._lastFocus = document.activeElement;
+    this.sheetOpen = true;
+    document.body.classList.add("nav-sheet-open");
+    if (!options.fromHistory) {
+      try {
+        window.history.pushState({ czSheet: true }, "", window.location.href);
+        this._sheetPushed = true;
+      } catch (error) {
+        this._sheetPushed = false;
+      }
+    }
+    this.$nextTick(() => {
+      this.$refs.sheetPanel?.focus({ preventScroll: true });
+      if (slug) {
+        this.scrollSheetTo(slug, "auto");
+      }
+    });
+  },
+
+  closeSheet(fromHistory = false) {
+    if (!this.sheetOpen) {
+      return;
+    }
+    this.sheetOpen = false;
+    document.body.classList.remove("nav-sheet-open");
+    if (!fromHistory && this._sheetPushed) {
+      this._sheetPushed = false;
+      window.history.back();
+    } else {
+      this._sheetPushed = false;
+    }
+    this.$nextTick(() => {
+      if (this._lastFocus && typeof this._lastFocus.focus === "function") {
+        this._lastFocus.focus({ preventScroll: true });
+      }
+    });
+  },
+
+  scrollSheetTo(slug, behavior = "smooth") {
+    const target = this.$root.querySelector(`[data-sheet-rubric="${slug}"]`);
+    if (target) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({
+        behavior: reduced ? "auto" : behavior,
+        block: "start",
+      });
+    }
+  },
+
+  openSearchFromSheet() {
+    this.closeSheet();
+    window.dispatchEvent(new CustomEvent("cz:open-search"));
+  },
+
+  trapSheetFocus(event) {
+    const panel = this.$refs.sheetPanel;
+    if (!panel) {
+      return;
+    }
+    const focusables = Array.from(
+      panel.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((element) => element.offsetParent !== null);
+    if (!focusables.length) {
+      event.preventDefault();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  },
+}));
+
+Alpine.data("landingStory", () => ({
+  enhanced: false,
+  started: false,
+  playing: false,
+  paused: false,
+  finished: false,
+  observer: null,
+  visibilityHandler: null,
+  finishTimer: null,
+  remainingMs: 10500,
+  timerStartedAt: 0,
+
+  init() {
+    const reduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      this.started = true;
+      this.finished = true;
+      return;
+    }
+    this.enhanced = true;
+    this.visibilityHandler = () => {
+      if (document.hidden) {
+        if (this.playing) {
+          this.pause();
+        }
+      } else if (this.started && !this.finished && this.paused) {
+        this.resume();
+      }
+    };
+    document.addEventListener("visibilitychange", this.visibilityHandler);
+    if (typeof IntersectionObserver === "function") {
+      this.observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              if (!this.started && entry.intersectionRatio >= 0.25) {
+                this.start();
+              } else if (this.started && this.paused) {
+                this.resume();
+              }
+            } else if (this.playing) {
+              this.pause();
+            }
+          });
+        },
+        { threshold: [0, 0.3] },
+      );
+      this.observer.observe(this.$el);
+    } else {
+      this.start();
+    }
+  },
+
+  destroy() {
+    if (this.finishTimer) {
+      window.clearTimeout(this.finishTimer);
+      this.finishTimer = null;
+    }
+    if (this.observer) {
+      this.observer.disconnect();
+      this.observer = null;
+    }
+    if (this.visibilityHandler) {
+      document.removeEventListener("visibilitychange", this.visibilityHandler);
+    }
+  },
+
+  start() {
+    this.started = true;
+    this.remainingMs = 10500;
+    this.restartMotion();
+    this.beginTimer();
+  },
+
+  beginTimer() {
+    if (this.finishTimer) {
+      window.clearTimeout(this.finishTimer);
+    }
+    this.timerStartedAt = Date.now();
+    this.finishTimer = window.setTimeout(() => this.complete(), this.remainingMs);
+  },
+
+  complete() {
+    this.finishTimer = null;
+    this.playing = false;
+    this.finished = true;
+    this.paused = false;
+  },
+
+  restartMotion() {
+    this.enhanced = true;
+    this.finished = false;
+    this.paused = false;
+    this.playing = true;
+    const motion = this.$el.querySelector(".story-motion");
+    if (motion) {
+      const clone = motion.cloneNode(true);
+      motion.replaceWith(clone);
+    }
+    void this.$el.offsetWidth;
+  },
+
+  replay() {
+    this.started = true;
+    this.remainingMs = 10500;
+    this.restartMotion();
+    this.beginTimer();
+  },
+
+  pause() {
+    if (this.finishTimer) {
+      window.clearTimeout(this.finishTimer);
+      this.finishTimer = null;
+      const elapsed = Date.now() - this.timerStartedAt;
+      this.remainingMs = Math.max(0, this.remainingMs - elapsed);
+    }
+    this.paused = true;
+  },
+
+  resume() {
+    this.paused = false;
+    if (this.remainingMs > 0) {
+      this.beginTimer();
+    } else {
+      this.complete();
+    }
+  },
+}));
+
 Alpine.data("challengeTimer", (startedAt, durationMinutes) => ({
   remaining: "–",
   finished: false,
@@ -101,6 +503,7 @@ Alpine.data("appSearch", (endpoint) => ({
   savedScroll: 0,
   shortcutHandler: null,
   escapeHandler: null,
+  openRequestHandler: null,
   init() {
     this.shortcutHandler = (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -115,8 +518,10 @@ Alpine.data("appSearch", (endpoint) => ({
         this.close();
       }
     };
+    this.openRequestHandler = () => this.openSearch();
     window.addEventListener("keydown", this.shortcutHandler);
     window.addEventListener("keydown", this.escapeHandler, true);
+    window.addEventListener("cz:open-search", this.openRequestHandler);
     this.$watch("query", () => this.scheduleSearch());
   },
 
@@ -126,6 +531,9 @@ Alpine.data("appSearch", (endpoint) => ({
     }
     if (this.escapeHandler) {
       window.removeEventListener("keydown", this.escapeHandler, true);
+    }
+    if (this.openRequestHandler) {
+      window.removeEventListener("cz:open-search", this.openRequestHandler);
     }
     this.cancelSearch();
   },

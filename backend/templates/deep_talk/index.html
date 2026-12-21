@@ -4,14 +4,14 @@
 {% block module_kicker %}Deep Talk{% endblock %}
 {% block module_title %}Deep Talk{% endblock %}
 {% block module_title_mobile %}Deep Talk{% endblock %}
-{% block module_intro %}Leitfragen statt freiem Chat. Kein Punktesystem, keine Bewertung. Ein Time-out ist immer erlaubt und braucht keine Begründung.{% endblock %}
-{% block module_intro_mobile %}Leitfragen statt freiem Chat. Kein Punktesystem, keine Bewertung. Ein Time-out ist immer erlaubt und braucht keine Begründung.{% endblock %}
+{% block module_intro %}Ein Gespräch mit Agenda: startet gemeinsam, arbeitet Themen anhand der Leitfragen ab und schließt die Runde. Kein Punktesystem, keine Bewertung – ein Time-out ist immer erlaubt.{% endblock %}
+{% block module_intro_mobile %}Ein Gespräch mit Agenda: startet gemeinsam, arbeitet Themen anhand der Leitfragen ab und schließt die Runde. Kein Punktesystem, keine Bewertung – ein Time-out ist immer erlaubt.{% endblock %}
 {% block module_icon %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H8l-4 4V5Z"/><path stroke-linecap="round" d="M8 9h8M8 12h5"/></svg>{% endblock %}
 {% block module_icon_mobile %}<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H8l-4 4V5Z"/><path stroke-linecap="round" d="M8 9h8M8 12h5"/></svg>{% endblock %}
 {% block module_action %}<a href="{% url 'crisis:index' %}" class="btn-ghost">Krisenmodus</a>{% endblock %}
 {% block module_action_mobile %}<a href="{% url 'crisis:index' %}" class="btn-ghost mt-4">Krisenmodus</a>{% endblock %}
 
-{% block module_help %}{% include "includes/module_help.html" with step1="Gespräch planen oder spontan starten." step2="Partner und optionale Begleitung werden benachrichtigt." step3="Beide öffnen dieselbe Session; Time-out ist jederzeit möglich." example="Plant ein Gespräch für den Abend oder startet spontan – der Status zeigt, wer schon da ist." %}{% endblock %}
+{% block module_help %}{% include "includes/module_help.html" with step1="Gespräch mit Agenda starten oder für einen Termin planen." step2="Themen anhand der Leitfragen durchgehen; ein Time-out ist jederzeit möglich." step3="Die Runde gemeinsam abschließen und festhalten, was ihr mitnehmt." example="Ihr öffnet dieselbe Session, geht die Themen der Reihe nach durch und beendet das Gespräch bewusst." %}{% endblock %}
 {% block module_content %}
   <div class="space-y-6">
     {% if is_owner %}

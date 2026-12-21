@@ -47,6 +47,7 @@ from apps.clubroom.services import (
 )
 from apps.core.audit import AuditEntry
 from apps.core.live import is_htmx
+from apps.core.navigation import resolve_rubrics
 from apps.feed.delivery import notification_text, send_via_channel
 from apps.feed.models import DELIVERY_GROUP, PROVIDER_TELEGRAM, NotificationChannel
 from apps.feed.routing import (
@@ -91,7 +92,11 @@ def home(request):
         return render(
             request,
             "home.html",
-            {"seo": landing_seo(request), "hero_slides": HERO_SLIDES},
+            {
+                "seo": landing_seo(request),
+                "hero_slides": HERO_SLIDES,
+                "landing_rubrics": resolve_rubrics(include_all=True),
+            },
         )
 
     membership = active_membership_for(request.user)

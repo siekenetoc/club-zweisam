@@ -132,8 +132,13 @@ App erfolgen mit einem separaten Nicht-Staff-Account.
   Kopf-/Fußzeilen-Menü und statische Seiten im Django-Admin (`/admin/pages/`).
 - TinyMCE lädt lokal; Bilder mit Alt-Text; Bereiche sind sortier- und
   deaktivierbar.
-- Responsive Navigation: mobiles Klappmenü, Desktop-Menü mit rollenabhängigen
-  Modulen und zusätzlichen CMS-Links.
+- Responsive Navigation: vier Rubriken mit je vier Funktionen (Alltag, Nähe,
+  Gespräch, Erinnern & Anerkennen), Desktop-Mega-Menü, Tablet-Rubrik-Leiste,
+  mobile Tab-Leiste mit Rubriken-Sheet, rollenabhängige Sichtbarkeit und
+  zusätzliche CMS-Links; zentrale Registry in `apps/core/navigation.py`.
+- Landing mit animierter SVG-Story-Bühne unterhalb von „Für wen“ und
+  Rubriken-Sektion „Vier Bereiche. Je vier Funktionen.“; das Hero-Phone-Mockup
+  mit den `hero_slides` bleibt unverändert.
 - Globale Formular- und Rich-Text-Styles sorgen für einheitliche, abgerundete
   Eingabefelder auf allen nicht-Admin-Seiten.
 
@@ -288,7 +293,7 @@ cd /docker/club-zweisam
 GIT_COMMIT=$(git rev-parse --short HEAD) docker compose -f docker-compose.yml up -d --build caddy web db redis
 ```
 
-Der Footer zeigt dezent `v0.2.3 · <Commit> · dev|prod`. Die Semver steht in
+Der Footer zeigt dezent `v0.2.4 · <Commit> · dev|prod`. Die Semver steht in
 `backend/VERSION` und wird bei Releases gemeinsam mit `frontend/package.json`
 erhöht. Lokal liest die Dev-Instanz den Commit über den read-only `.git`-Mount
 aus `docker-compose.override.yml`; in Produktion kommt er als Build-Arg

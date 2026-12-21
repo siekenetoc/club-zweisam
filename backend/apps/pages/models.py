@@ -81,6 +81,14 @@ class LandingSettings(models.Model):
         ),
     )
     og_image = models.CharField(max_length=300, default="brand/og-default.png")
+    rubrics_kicker = models.CharField(max_length=80, default="Vier Bereiche")
+    rubrics_title = models.CharField(max_length=160, default="Vier Bereiche. Je vier Funktionen.")
+    rubrics_intro = models.TextField(
+        default=(
+            "Alles, was ihr im Clubraum tun könnt, liegt in vier Bereichen – "
+            "jeder mit vier Funktionen. So findet ihr schnell, was gerade passt."
+        )
+    )
 
     class Meta:
         verbose_name = "Landing-Einstellungen"
@@ -109,6 +117,21 @@ class LandingSection(TimestampedModel):
 
     def __str__(self) -> str:
         return self.title
+
+
+class RubricCopy(TimestampedModel):
+    slug = models.SlugField(max_length=32, unique=True)
+    title = models.CharField(max_length=60, blank=True)
+    claim = models.CharField(max_length=120, blank=True)
+    description = models.CharField(max_length=220, blank=True)
+
+    class Meta:
+        verbose_name = "Rubrik-Texte"
+        verbose_name_plural = "Rubrik-Texte"
+        ordering = ["slug"]
+
+    def __str__(self) -> str:
+        return self.title or self.slug
 
 
 class NavigationItem(TimestampedModel):

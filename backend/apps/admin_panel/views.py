@@ -11,6 +11,7 @@ from apps.admin_panel.forms import (
     ContentLandingSectionForm,
     ContentLandingSettingsForm,
     ContentNavigationForm,
+    ContentRubricCopyForm,
     ContentStaticPageForm,
     MessengerSetupForm,
     initial_from_channel,
@@ -27,7 +28,13 @@ from apps.core.permissions import is_platform_admin
 from apps.feed.delivery import send_via_channel
 from apps.feed.models import NotificationChannel
 from apps.feed.telegram import TelegramError, discover_chats
-from apps.pages.models import LandingSection, LandingSettings, NavigationItem, StaticPage
+from apps.pages.models import (
+    LandingSection,
+    LandingSettings,
+    NavigationItem,
+    RubricCopy,
+    StaticPage,
+)
 from apps.playbook.models import Challenge
 from apps.roulette.models import Match
 from apps.waitlist.models import WaitlistEntry
@@ -113,8 +120,6 @@ def waitlist_export(request):
 @staff_member_required
 def content_overview(request):
     _platform_admin_or_denied(request)
-    from apps.pages.models import LandingSection, LandingSettings, NavigationItem, StaticPage
-
     return render(
         request,
         "admin_panel/content.html",
@@ -122,6 +127,7 @@ def content_overview(request):
             "pages": StaticPage.objects.all(),
             "sections": LandingSection.objects.all(),
             "navigation": NavigationItem.objects.all(),
+            "rubrics": RubricCopy.objects.all(),
             "landing": LandingSettings.load(),
             "form": None,
             "editing": None,
@@ -137,6 +143,7 @@ def content_edit(request, kind, pk=None):
         "section": (LandingSection, ContentLandingSectionForm),
         "navigation": (NavigationItem, ContentNavigationForm),
         "landing": (LandingSettings, ContentLandingSettingsForm),
+        "rubric": (RubricCopy, ContentRubricCopyForm),
     }
     if kind not in mapping:
         raise Http404

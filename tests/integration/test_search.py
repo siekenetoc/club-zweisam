@@ -69,6 +69,28 @@ def test_search_hides_owner_only_tools_from_guest(client):
     assert "/kalender/#abo" not in body
 
 
+def test_search_uses_new_rubric_groups(client):
+    clubroom, owner = make_room()
+    client.force_login(owner)
+    deep_talk = client.get(reverse("search"), {"q": "deeptalk"}).content.decode()
+    assert "Deep Talk" in deep_talk
+    assert "Gespräch" in deep_talk
+    datenight = client.get(reverse("search"), {"q": "datenight"}).content.decode()
+    assert "DateNight" in datenight
+    assert "Nähe" in datenight
+
+
+def test_search_finds_surprises_via_advent_synonym(client):
+    clubroom, owner = make_room()
+    client.force_login(owner)
+    response = client.get(reverse("search"), {"q": "Adventskalender"})
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert "Überraschungen" in body
+    assert "/kalender/ueberraschungen/" in body
+    assert "/kalender/adventskalender/" not in body
+
+
 def test_search_entrypoint_is_in_header(client):
     clubroom, owner = make_room()
     client.force_login(owner)
