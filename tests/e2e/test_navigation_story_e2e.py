@@ -179,6 +179,10 @@ def test_navigation_desktop_tablet_and_mobile():
         assert desktop_dock.locator("a").count() >= 5
         radius = desktop_dock.evaluate("(element) => getComputedStyle(element).borderRadius")
         assert radius != "0px"
+        dock_box = desktop_dock.bounding_box()
+        assert dock_box is not None
+        assert dock_box["width"] < 800
+        assert dock_box["width"] < 1280 - 200
 
         # Tablet: old fixed dock and hamburger with the four rubrics.
         page.set_viewport_size({"width": 820, "height": 1100})

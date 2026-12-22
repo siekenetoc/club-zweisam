@@ -203,15 +203,17 @@
 
   @media (min-width: 1024px) {
     .mobile-dock {
-      left: 1rem;
-      right: 1rem;
+      left: 50%;
+      right: auto;
       bottom: 1rem;
       z-index: 45;
+      width: min(calc(100vw - 2rem), 42rem);
+      transform: translateX(-50%);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-top-color: rgba(255, 255, 255, 0.1);
       border-radius: 9999px;
       background: linear-gradient(180deg, rgba(22, 19, 17, 0.94), rgba(9, 8, 7, 0.92));
-      padding: 0.4rem 1.75rem 0.45rem;
+      padding: 0.4rem 1.25rem 0.45rem;
       box-shadow:
         0 22px 60px -18px rgba(0, 0, 0, 0.95),
         0 0 46px -20px rgba(245, 185, 66, 0.4),
@@ -221,7 +223,7 @@
 
     .mobile-dock .dock-inner {
       width: 100%;
-      max-width: 82rem;
+      max-width: 100%;
       padding-inline: 0.5rem;
     }
 
