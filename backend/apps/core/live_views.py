@@ -3,6 +3,8 @@ from django.http import HttpResponse
 from django.utils.cache import add_never_cache_headers
 from django.views.decorators.cache import never_cache
 
+from apps.calendar.models import STATUS_PROPOSED, DateNight
+from apps.clubroom.permissions import OWNER
 from apps.clubroom.services import active_membership_for
 from apps.core.live import fingerprint, live_response
 from apps.core.presence import partner_presence_for, presence_version
@@ -40,11 +42,24 @@ def header_live(request):
         ended_at__isnull=True,
     )
     presence = partner_presence_for(membership, request.user)
+    pending_date_nights = 0
+    if membership.role == OWNER and membership.has_module_access("calendar"):
+        pending_date_nights = (
+            DateNight.objects.filter(
+                clubroom=clubroom,
+                status=STATUS_PROPOSED,
+            )
+            .exclude(proposed_by=request.user)
+            .count()
+        )
     version = fingerprint(
         unread_messages,
         unseen_notifications,
         crisis_sessions,
-        extra=f"user:{request.user.pk}:presence:{presence_version(presence)}",
+        extra=(
+            f"user:{request.user.pk}:presence:{presence_version(presence)}:"
+            f"datenight:{pending_date_nights}"
+        ),
     )
     notice = unseen_notifications.order_by("created_at", "id").first()
     if notice is not None and not notice.link_path:
@@ -55,6 +70,7 @@ def header_live(request):
         template="includes/_header_live.html",
         context={
             "unread_count": unread_messages.count(),
+            "datenight_pending": pending_date_nights,
             "notice": notice,
             "nav_crisis_session": crisis_sessions.first(),
             "partner_presence": presence,

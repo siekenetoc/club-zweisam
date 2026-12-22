@@ -274,22 +274,47 @@
       </footer>
 
       {% if user.is_authenticated and nav_membership and not user.is_staff %}
-        <nav class="mobile-dock lg:hidden" aria-label="Schnellzugriff">
-          <div class="mx-auto grid max-w-lg grid-cols-5 items-end gap-1">
-            {% if nav_modules.lounge %}<a href="{% url 'lounge:index' %}" class="dock-link"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V9.5L12 4l8 5.5V19M8 19v-5h8v5"/></svg>Lounge</a>{% endif %}
-            {% if nav_modules.roulette %}<a href="{% url 'roulette:index' %}" class="dock-link"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path stroke-linecap="round" d="M12 8v8M8 12h8"/></svg>Séparée</a>{% endif %}
+        <nav class="mobile-dock" aria-label="Schnellzugriff">
+          <div class="dock-inner mx-auto grid max-w-lg grid-cols-5 items-end gap-1">
+            {% if nav_modules.lounge %}
+              <a href="{% url 'lounge:index' %}" class="dock-link{% if nav_current_destination_key == 'lounge' %} is-active{% endif %}">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V9.5L12 4l8 5.5V19M8 19v-5h8v5"/></svg>
+                Lounge
+              </a>
+            {% endif %}
+            {% if nav_modules.roulette %}
+              <a href="{% url 'roulette:index' %}" class="dock-link{% if nav_current_destination_key == 'roulette' %} is-active{% endif %}">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path stroke-linecap="round" d="M12 8v8M8 12h8"/></svg>
+                Séparée
+              </a>
+            {% endif %}
             {% if nav_date_night_available %}
-              <a href="{% url 'datenight:index' %}" class="group flex flex-col items-center gap-0.5 pb-1 text-[0.62rem] font-semibold text-amber-200" aria-label="DateNight öffnen">
-                <span class="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 text-stone-950 shadow-[0_10px_30px_-8px_rgba(245,185,66,0.75)] ring-4 ring-stone-950 transition group-hover:scale-105 group-hover:brightness-110">
+              <a href="{% url 'datenight:index' %}" class="group relative flex flex-col items-center gap-0.5 pb-1 text-[0.62rem] font-semibold text-amber-200" aria-label="DateNight öffnen">
+                <span class="relative -mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 text-stone-950 shadow-[0_10px_30px_-8px_rgba(245,185,66,0.75)] ring-4 ring-stone-950 transition group-hover:scale-105 group-hover:brightness-110">
                   <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/><path stroke-linecap="round" d="M12 3v3M10.5 4.5h3"/></svg>
+                  <span id="nav-datenight-dock-badge" class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-stone-950 bg-rose-500 px-1 text-[0.62rem] font-semibold leading-none text-white{% if not nav_datenight_pending %} hidden{% endif %}">{{ nav_datenight_pending }}</span>
                 </span>
                 <span>DateNight</span>
               </a>
             {% elif nav_modules.wishes %}
-              <a href="{% url 'wishes:index' %}" class="dock-link"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/></svg>Wünsche</a>
+              <a href="{% url 'wishes:index' %}" class="dock-link">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/></svg>
+                Wünsche
+              </a>
             {% endif %}
-            {% if nav_modules.messages %}<a href="{% url 'messaging:index' %}" class="dock-link relative"><span class="relative"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H8l-4 4V5Z"/><path stroke-linecap="round" d="M8 9h8M8 12h5"/></svg><span id="nav-unread-dock" class="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.6rem] font-semibold text-white{% if not nav_unread_messages %} hidden{% endif %}">{{ nav_unread_messages }}</span></span>Chat</a>{% endif %}
-            <a href="{% url 'accounts:profile' %}" class="dock-link"><span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-stone-900 text-[0.6rem] text-stone-300">{% include "includes/avatar.html" with avatar_user=user %}</span>Profil</a>
+            {% if nav_modules.messages %}
+              <a href="{% url 'messaging:index' %}" class="dock-link relative{% if nav_current_destination_key == 'messages' %} is-active{% endif %}">
+                <span class="relative">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H8l-4 4V5Z"/><path stroke-linecap="round" d="M8 9h8M8 12h5"/></svg>
+                  <span id="nav-unread-dock" class="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.6rem] font-semibold text-white{% if not nav_unread_messages %} hidden{% endif %}">{{ nav_unread_messages }}</span>
+                </span>
+                Chat
+              </a>
+            {% endif %}
+            <a href="{% url 'accounts:profile' %}" class="dock-link{% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'profile' %} is-active{% endif %}">
+              <span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-stone-900 text-[0.6rem] text-stone-300">{% include "includes/avatar.html" with avatar_user=user %}</span>
+              Profil
+            </a>
           </div>
         </nav>
       {% endif %}
@@ -297,7 +322,7 @@
     <span id="app-unread-count" data-count="{{ nav_unread_messages|default:0 }}" hidden></span>
 
     {% if user.is_authenticated %}
-      <div id="notice-toast" class="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4 sm:bottom-8" aria-live="polite"></div>
+      <div id="notice-toast" class="pointer-events-none fixed inset-x-0 bottom-28 z-[60] flex justify-center px-4 sm:bottom-32" aria-live="polite"></div>
     {% endif %}
 
     <div id="privacy-shield" hidden class="fixed inset-0 z-[9999] overflow-auto bg-stone-100 text-stone-900">

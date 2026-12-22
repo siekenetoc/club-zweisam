@@ -1,7 +1,11 @@
+from datetime import timedelta
+
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.calendar.models import DateNight
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import ADVISOR, GUEST, MODULES
 from apps.clubroom.services import create_clubroom
@@ -220,6 +224,25 @@ def test_admin_content_lists_rubrics_and_edits_copy(client):
     assert response.status_code == 302
     rubric.refresh_from_db()
     assert rubric.title == "Nähe & Zeit"
+
+
+def test_dock_badge_shows_pending_datenight_from_partner(client):
+    clubroom, owner = make_room()
+    partner = User.objects.create_user(
+        username="nav-partner", email="nav-partner@example.com", password="sehr-geheim-1234"
+    )
+    DateNight.objects.create(
+        clubroom=clubroom,
+        proposed_by=partner,
+        scheduled_for=timezone.now() + timedelta(days=2),
+        motto="Abend zu zweit",
+    )
+    client.force_login(owner)
+    response = client.get(reverse("lounge:index"))
+    content = response.content.decode()
+    assert 'id="nav-datenight-dock-badge"' in content
+    assert ">1</span>" in content
+    assert response.context["nav_datenight_pending"] == 1
 
 
 def test_navigation_api_filters_guest(client):

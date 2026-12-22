@@ -171,7 +171,14 @@ def test_navigation_desktop_tablet_and_mobile():
         assert "Gespräch" in talk_panel.inner_text()
         page.keyboard.press("Escape")
         page.locator("#mega-panel-gespraech").wait_for(state="hidden", timeout=3000)
-        assert page.locator(".mobile-dock").is_hidden()
+        desktop_dock = page.locator(".mobile-dock")
+        assert desktop_dock.is_visible()
+        desktop_dock_text = desktop_dock.inner_text()
+        for label in ("Lounge", "Séparée", "DateNight", "Chat", "Profil"):
+            assert label in desktop_dock_text
+        assert desktop_dock.locator("a").count() >= 5
+        radius = desktop_dock.evaluate("(element) => getComputedStyle(element).borderRadius")
+        assert radius != "0px"
 
         # Tablet: old fixed dock and hamburger with the four rubrics.
         page.set_viewport_size({"width": 820, "height": 1100})

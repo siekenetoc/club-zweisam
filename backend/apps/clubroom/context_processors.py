@@ -1,3 +1,4 @@
+from apps.calendar.models import STATUS_PROPOSED, DateNight
 from apps.clubroom.permissions import GUEST, OWNER
 from apps.clubroom.services import active_membership_for
 from apps.core.navigation import (
@@ -18,6 +19,7 @@ def _base_navigation():
         "nav_membership": None,
         "nav_modules": {},
         "nav_date_night_available": False,
+        "nav_datenight_pending": 0,
         "nav_preferences_available": False,
         "nav_crisis_session": None,
         "partner_presence": None,
@@ -57,6 +59,20 @@ def navigation(request):
         if membership is not None and membership.has_module_access("lounge")
         else None
     )
+    datenight_pending = 0
+    if (
+        membership is not None
+        and membership.role == OWNER
+        and membership.has_module_access("calendar")
+    ):
+        datenight_pending = (
+            DateNight.objects.filter(
+                clubroom=membership.clubroom,
+                status=STATUS_PROPOSED,
+            )
+            .exclude(proposed_by=request.user)
+            .count()
+        )
     rubrics = resolve_rubrics(membership) if membership is not None else []
     hints = status_hints(membership, request.user, rubrics) if membership is not None else []
     module_context = current_module_context(request, rubrics) if membership is not None else None
@@ -77,6 +93,7 @@ def navigation(request):
             and membership.role == OWNER
             and membership.has_module_access("calendar")
         ),
+        "nav_datenight_pending": datenight_pending,
         "nav_preferences_available": (
             membership is not None
             and membership.role != GUEST
