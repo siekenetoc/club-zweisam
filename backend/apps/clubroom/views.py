@@ -104,6 +104,12 @@ def home(request):
     membership = active_membership_for(request.user)
     if membership is not None:
         clubroom = membership.clubroom
+        onboarding_needed = False
+        if membership.role == OWNER:
+            from apps.profiles.services import get_progress
+
+            progress = get_progress(clubroom, request.user)
+            onboarding_needed = progress is None or progress.completed_at is None
         return render(
             request,
             "clubroom/detail.html",
@@ -118,6 +124,7 @@ def home(request):
                 ).select_related("invited_by"),
                 "is_owner": membership.role == OWNER,
                 "role_label": ROLE_LABELS.get(membership.role, membership.role),
+                "onboarding_needed": onboarding_needed,
             },
         )
 

@@ -34,6 +34,8 @@ from apps.feed.models import (
     EVENT_MISSION_COMPLETED,
     EVENT_MISSION_DECLINED,
     EVENT_MISSION_PROPOSED,
+    EVENT_PROFILE_COMPLETED,
+    EVENT_PROFILE_REMINDER,
     EVENT_SURPRISE_READY,
     EVENT_TALK_ACCEPTED,
     EVENT_TALK_CANCELLED,
@@ -86,6 +88,8 @@ EVENT_PATHS = {
     EVENT_TALK_STARTED: "/deep-talk/",
     EVENT_TALK_ENDED: "/deep-talk/",
     EVENT_SURPRISE_READY: "/kalender/ueberraschungen/",
+    EVENT_PROFILE_COMPLETED: "/profil/",
+    EVENT_PROFILE_REMINDER: "/willkommen/",
 }
 
 

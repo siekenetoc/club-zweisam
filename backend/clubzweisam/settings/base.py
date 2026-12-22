@@ -132,6 +132,7 @@ INSTALLED_APPS = [
     "apps.insights",
     "apps.moments",
     "apps.preferences",
+    "apps.profiles",
     "apps.proposals",
     "apps.capsules",
     "apps.content_studio",

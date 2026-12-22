@@ -1,0 +1,134 @@
+{% extends "base_module.html" %}
+{% block title %}Profil von {{ partner.display_label|default:"Partner:in" }} – Club Zweisam{% endblock %}
+{% block module_kicker %}Profil{% endblock %}
+{% block module_title %}Profil von {{ partner.display_label|default:"Partner:in" }}{% endblock %}
+{% block module_title_mobile %}Partnerprofil{% endblock %}
+{% block module_intro %}Was {{ partner.display_label|default:"dein Gegenüber" }} über sich teilen möchte. Nur freigegebene Angaben sind sichtbar; Entwürfe bleiben privat.{% endblock %}
+{% block module_icon %}
+  <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+{% endblock %}
+{% block module_action %}
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'profiles:me' %}" class="btn-ghost text-sm">Mein Profil</a>
+    <a href="{% url 'messaging:index' %}" class="btn-ghost text-sm">Nachricht schreiben</a>
+  </div>
+{% endblock %}
+
+{% block module_content %}
+  <div class="space-y-5">
+    {% if not partner %}
+      <section class="app-card-soft p-6 text-center">
+        <h2 class="text-lg font-semibold text-stone-50">Noch kein Gegenüber im Clubraum</h2>
+        <p class="mx-auto mt-1 max-w-md text-sm text-stone-400">Lade deine Person ein, damit ihr euren Startpunkt gemeinsam oder getrennt ausfüllen könnt.</p>
+        <a href="{% url 'clubroom:invite' %}" class="btn-primary mt-4 text-sm">Person einladen</a>
+      </section>
+    {% elif not partner_released %}
+      <section class="app-card-soft p-6 text-center">
+        <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-400/10 text-amber-200">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2"/><circle cx="12" cy="12" r="8"/></svg>
+        </span>
+        <h2 class="mt-4 text-lg font-semibold text-stone-50">{{ partner.display_label }} richtet den Startpunkt noch ein.</h2>
+        <p class="mx-auto mt-1 max-w-md text-sm text-stone-400">Bis zum Abschluss bleiben die Angaben privat. Du kannst dein Profil in der Zwischenzeit selbst ausfüllen.</p>
+        <div class="mt-4 flex flex-wrap justify-center gap-2">
+          <a href="{% url 'profiles:me' %}" class="btn-ghost text-sm">Mein Profil</a>
+          <a href="{% url 'lounge:index' %}" class="btn-ghost text-sm">Zur Lounge</a>
+        </div>
+      </section>
+    {% else %}
+      <section class="app-card-soft p-5">
+        <div class="flex min-w-0 items-center gap-4">
+          <span class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/20 bg-gradient-to-br from-amber-400/15 via-orange-400/10 to-rose-400/10 text-xl font-semibold text-amber-200">
+            {% include "includes/avatar.html" with avatar_user=partner %}
+          </span>
+          <div class="min-w-0">
+            <p class="app-kicker">{{ clubroom.name }}</p>
+            <h2 class="mt-1 truncate text-2xl font-semibold text-stone-50">{{ partner.display_label }}</h2>
+            <p class="mt-1 truncate text-sm text-stone-400">@{{ partner.username }}{% if partner.pronouns %} · {{ partner.pronouns }}{% endif %}</p>
+          </div>
+        </div>
+        <p class="mt-4 whitespace-pre-line text-sm leading-relaxed text-stone-300">{{ partner.bio|default:"Noch kein paar Sätze über sich ergänzt." }}</p>
+      </section>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <section class="app-card-soft p-5">
+          <p class="text-xs uppercase tracking-widest text-emerald-300">Ich mag</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            {% for trait in likes %}
+              <span class="chip border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-100">{{ trait.label }}</span>
+            {% empty %}
+              <p class="text-sm text-stone-500">Noch nichts ergänzt.</p>
+            {% endfor %}
+          </div>
+        </section>
+        <section class="app-card-soft p-5">
+          <p class="text-xs uppercase tracking-widest text-rose-300">Ich mag nicht</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            {% for trait in dislikes %}
+              <span class="chip border-rose-400/20 bg-rose-400/[0.06] text-rose-100">{{ trait.label }}</span>
+            {% empty %}
+              <p class="text-sm text-stone-500">Noch nichts ergänzt.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+
+      <section class="app-card-soft p-5">
+        <p class="app-kicker">Wie {{ partner.display_label }} tickt</p>
+        <dl class="mt-4 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-white/10 bg-black/20 p-3">
+            <dt class="text-xs uppercase tracking-widest text-stone-500">In Gesprächen</dt>
+            <dd class="mt-1 whitespace-pre-line text-sm text-stone-200">{{ profile.communication_need|default:"Noch offen" }}</dd>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-black/20 p-3">
+            <dt class="text-xs uppercase tracking-widest text-stone-500">Im Konflikt</dt>
+            <dd class="mt-1 whitespace-pre-line text-sm text-stone-200">{{ profile.conflict_need|default:"Noch offen" }}</dd>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-black/20 p-3">
+            <dt class="text-xs uppercase tracking-widest text-stone-500">Bei Nähe</dt>
+            <dd class="mt-1 whitespace-pre-line text-sm text-stone-200">{{ profile.closeness_need|default:"Noch offen" }}</dd>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-black/20 p-3">
+            <dt class="text-xs uppercase tracking-widest text-stone-500">Alltag &amp; Rahmen</dt>
+            <dd class="mt-1 whitespace-pre-line text-sm text-stone-200">{{ profile.daily_rhythm|default:"Noch offen" }}</dd>
+          </div>
+        </dl>
+        {% if profile.current_focus %}
+          <div class="mt-3 rounded-xl border border-amber-400/15 bg-amber-400/[0.05] p-3">
+            <p class="text-xs uppercase tracking-widest text-amber-300">Was {{ partner.display_label }} sich gerade wünscht</p>
+            <p class="mt-1 whitespace-pre-line text-sm text-stone-200">{{ profile.current_focus }}</p>
+          </div>
+        {% endif %}
+      </section>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <section class="app-card-soft p-5">
+          <p class="app-kicker">Gerade jetzt</p>
+          {% if latest_check_in %}
+            <p class="mt-3 text-sm text-stone-300">
+              Stimmung {{ latest_check_in.mood }}/5 · Energie {{ latest_check_in.energy }}/5 · Nähe {{ latest_check_in.closeness }}/5
+            </p>
+            <p class="mt-1 text-xs text-stone-500">{{ latest_check_in.date|date:"d.m.Y" }}</p>
+          {% else %}
+            <p class="mt-3 text-sm text-stone-400">Noch kein Check-in vorhanden.</p>
+          {% endif %}
+        </section>
+        <section class="app-card-soft p-5">
+          <div class="flex items-center justify-between gap-3">
+            <p class="app-kicker">Aus den Vorlieben</p>
+            <a href="{% url 'preferences:index' %}" class="text-xs text-amber-300 hover:text-amber-200">Eigene Vorlieben</a>
+          </div>
+          <div class="mt-3 space-y-2">
+            {% for answer in preference_answers %}
+              <article class="rounded-xl border border-white/10 bg-black/20 p-3">
+                <p class="text-xs leading-relaxed text-stone-500">{{ answer.question.text }}</p>
+                <p class="mt-1 text-sm font-medium text-stone-100">{{ answer.answer }}</p>
+              </article>
+            {% empty %}
+              <p class="text-sm text-stone-500">Noch keine Vorlieben beantwortet.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

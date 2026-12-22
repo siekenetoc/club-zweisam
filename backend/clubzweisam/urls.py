@@ -47,6 +47,7 @@ urlpatterns = [
     path("erkenntnisse/", include("apps.insights.urls")),
     path("momente/", include("apps.moments.urls")),
     path("vorlieben/", include("apps.preferences.urls")),
+    path("", include("apps.profiles.urls")),
     path("vorschlaege/", include("apps.proposals.urls")),
     path("zeitkapseln/", include("apps.capsules.urls")),
     path("datenight/", include("apps.calendar.datenight_urls")),

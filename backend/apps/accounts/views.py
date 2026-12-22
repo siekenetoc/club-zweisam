@@ -227,6 +227,10 @@ def profile(request):
                 if uploaded_avatar and hasattr(uploaded_avatar, "read"):
                     process_avatar(user, uploaded_avatar, old_files=old_avatar_files)
                 user.save()
+                if membership is not None and membership.role == "owner":
+                    from apps.profiles.services import maybe_complete_onboarding
+
+                    maybe_complete_onboarding(clubroom=membership.clubroom, user=request.user)
                 messages.success(request, "Profildaten gespeichert.")
                 return redirect("accounts:profile")
             return render(

@@ -293,7 +293,7 @@ cd /docker/club-zweisam
 GIT_COMMIT=$(git rev-parse --short HEAD) docker compose -f docker-compose.yml up -d --build caddy web db redis
 ```
 
-Der Footer zeigt dezent `v0.2.5 · <Commit> · dev|prod`. Die Semver steht in
+Der Footer zeigt dezent `v0.2.6 · <Commit> · dev|prod`. Die Semver steht in
 `backend/VERSION` und wird bei Releases gemeinsam mit `frontend/package.json`
 erhöht. Lokal liest die Dev-Instanz den Commit über den read-only `.git`-Mount
 aus `docker-compose.override.yml`; in Produktion kommt er als Build-Arg
@@ -341,6 +341,10 @@ auf denselben Server und ein Zertifikat mit `www`-SAN.
 - Lesende API-Basis unter `/api/v1/` mit Session-/Token-Auth (DRF) für die spätere Web-App.
 - Service Worker cached ausschließlich statische Same-Origin-Assets, keine sensiblen Seiten.
 - App-Dock (auch auf Desktop sichtbar) mit eigenem Nachrichten-Icon, Ungelesen-Badge und PWA-App-Badge.
+- Dyadisches Profil unter `/profil/` und Partneransicht unter `/profil/partner/` mit verschlüsselten Profilkarten, „Ich mag“/„Ich mag nicht“-Chips (Katalog plus eigene Einträge), Kommunikations- und Nähebedürfnissen; Konto, Sicherheit und Push bleiben unter `/konto/`.
+- Onboarding-Assistent „Startpunkt“ unter `/willkommen/`: getrennt oder gemeinsam am Gerät mit Übergabe über Neuanmeldung; Pflicht-Minimum aus Anzeigename, 3× „Ich mag“, 2× „Ich mag nicht“, Kommunikationsbedürfnis, aktuellem Fokus, zwei Lounge-Sätzen und Start-Check-in.
+- Der Start-Check-in zählt im Barometer und Stimmungsverlauf, erzeugt aber keinen Logbuch-Eintrag, keinen Push und keine Kapsel-Bedingung; die zwei Lounge-Sätze erscheinen sofort im Vorlieben-Spotlight.
+- Profilfreitexte und eigene Chip-Bezeichnungen sind feldverschlüsselt; Gäste, Moderatoren, Berater und Mediatoren haben keinen Zugriff; Partner sehen erst nach Abschluss der jeweiligen Person (im gemeinsamen Modus erst nach beiden).
 
 ## Live-Aktualisierung, Speichern und Neuigkeiten
 

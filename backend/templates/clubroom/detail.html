@@ -22,6 +22,22 @@
       </div>
     </div>
 
+    {% if onboarding_needed %}
+      <div class="rounded-2xl border border-amber-400/25 bg-amber-400/[0.08] p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="app-kicker">Startpunkt</p>
+            <h2 class="mt-1 text-lg font-semibold text-stone-50">Füllt euren Startpunkt aus</h2>
+            <p class="mt-1 max-w-2xl text-sm text-stone-400">
+              Mit ein paar Angaben zu euch beiden und einem Start-Check-in wird die Lounge von Anfang an lebendig.
+              Gemeinsam am Gerät oder jede Person für sich.
+            </p>
+          </div>
+          <a href="{% url 'profiles:onboarding' %}" class="btn-primary shrink-0 text-sm">Startpunkt starten</a>
+        </div>
+      </div>
+    {% endif %}
+
     {% if clubroom.rules %}
       <div class="app-card-soft p-5">
         <h2 class="text-xs uppercase tracking-widest text-stone-500">Hausregeln</h2>

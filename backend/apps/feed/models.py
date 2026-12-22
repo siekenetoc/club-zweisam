@@ -52,6 +52,8 @@ EVENT_TALK_CANCELLED = "talk.cancelled"
 EVENT_TALK_STARTED = "talk.started"
 EVENT_TALK_ENDED = "talk.ended"
 EVENT_SURPRISE_READY = "surprise.ready"
+EVENT_PROFILE_COMPLETED = "profile.completed"
+EVENT_PROFILE_REMINDER = "profile.reminder"
 
 EVENT_CHOICES = (
     (EVENT_CLUBROOM_CREATED, "Clubraum gegründet"),
@@ -101,6 +103,8 @@ EVENT_CHOICES = (
     (EVENT_TALK_STARTED, "Deep Talk gestartet"),
     (EVENT_TALK_ENDED, "Deep Talk beendet"),
     (EVENT_SURPRISE_READY, "Überraschung wartet"),
+    (EVENT_PROFILE_COMPLETED, "Profil abgeschlossen"),
+    (EVENT_PROFILE_REMINDER, "Erinnerung an den Startpunkt"),
 )
 
 SENSITIVE_METADATA_KEYS = frozenset(

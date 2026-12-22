@@ -5,6 +5,13 @@ from django.utils import timezone
 from apps.clubroom.models import Clubroom
 from apps.core.models import TimestampedModel
 
+CHECKIN_SOURCE_DAILY = "daily"
+CHECKIN_SOURCE_ONBOARDING = "onboarding"
+CHECKIN_SOURCE_CHOICES = (
+    (CHECKIN_SOURCE_DAILY, "Täglicher Check-in"),
+    (CHECKIN_SOURCE_ONBOARDING, "Startwert aus dem Onboarding"),
+)
+
 
 def today():
     return timezone.localdate()
@@ -21,6 +28,9 @@ class CheckIn(TimestampedModel):
     mood = models.PositiveSmallIntegerField()
     energy = models.PositiveSmallIntegerField()
     closeness = models.PositiveSmallIntegerField()
+    source = models.CharField(
+        max_length=16, choices=CHECKIN_SOURCE_CHOICES, default=CHECKIN_SOURCE_DAILY
+    )
 
     class Meta:
         verbose_name = "Check-in"

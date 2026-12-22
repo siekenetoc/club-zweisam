@@ -235,11 +235,35 @@
 ### lounge
 - `CheckIn`
   - `clubroom`, `user`, `date`, `mood`, `energy`, `closeness` (je 1–5)
+  - `source` (`daily`/`onboarding`): Onboarding-Startwerte zählen im Barometer
+    und Stimmungsverlauf, erzeugen aber keine Feed-, Push- oder Kapsel-Ereignisse
   - eindeutig pro Nutzer, Clubraum und Tag
 - `WeeklyReviewOptIn`
   - `clubroom`, `user` (Opt-in für persönlichen Wochenrückblick)
 - Konduktor `next_action`: reine Lese-Logik ohne eigenes Modell; Session-Flag
   blendet die Karte für den Tag aus.
+
+### profiles
+- `TraitCatalogItem`
+  - `key`, `label`, `polarity` (`like`/`dislike`), `category`, `order`, `is_active`
+  - kuratierter Katalog ohne Personendaten; per Migration geseedet und im Admin pflegbar
+- `MemberProfile` (unique `clubroom` + `user`)
+  - `communication_need`, `conflict_need`, `closeness_need`, `current_focus`,
+    `daily_rhythm` (alle `EncryptedTextField`)
+  - `profile_released_at` – gesetzt nach Onboarding-Abschluss; im gemeinsamen
+    Modus erst sichtbar, wenn beide Owner abgeschlossen haben
+- `ProfileTrait`
+  - `clubroom`, `user`, `polarity`, `catalog_item` (nullable FK) oder
+    `custom_label` (verschlüsselt), genau eine Quelle; Indizes/Constraints gegen Dubletten
+- `OnboardingProgress` (unique `clubroom` + `user`)
+  - `mode` (`solo`/`together`), `completed_steps` (JSON), `started_at`,
+    `completed_at`, `last_reminder_at`
+  - im Modus `together` wird der Partner-Fortschritt mit `mode`-Schritt angelegt;
+    Übergabe erfolgt über Ab-/Anmeldung, keine gemeinsamen Zugangsdaten
+  - Feed-/Notification-Ereignisse `profile.completed` und `profile.reminder`
+    sind inhaltslos; Profilinhalte erscheinen nie in Benachrichtigungen
+- Sichtbarkeit: nur aktive Owner desselben Clubraums; Gäste und weitere Rollen
+  erhalten keinen Zugriff.
 
 ### content_studio
 - `ContentBatch`

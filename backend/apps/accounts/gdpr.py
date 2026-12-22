@@ -19,6 +19,7 @@ from apps.moments.models import DailyChoice
 from apps.playbook.models import PlaybookOptIn, SecretMission
 from apps.points.models import Ledger, Redemption
 from apps.preferences.models import PreferenceAnswer
+from apps.profiles.models import MemberProfile, OnboardingProgress, ProfileTrait
 from apps.roulette.models import AnswerGuess, BlindModeOptIn, BlindReveal, DeckOptIn, SecretDeal
 from apps.wishes.models import Wish, WishResponse
 
@@ -173,6 +174,42 @@ def export_user_data(user) -> dict:
             }
             for answer in PreferenceAnswer.objects.filter(user=user).select_related("question")
         ],
+        "member_profiles": [
+            {
+                "clubroom": profile.clubroom.name,
+                "communication_need": profile.communication_need,
+                "conflict_need": profile.conflict_need,
+                "closeness_need": profile.closeness_need,
+                "current_focus": profile.current_focus,
+                "daily_rhythm": profile.daily_rhythm,
+                "profile_released_at": profile.profile_released_at,
+                "created_at": profile.created_at,
+                "updated_at": profile.updated_at,
+            }
+            for profile in MemberProfile.objects.filter(user=user).select_related("clubroom")
+        ],
+        "profile_traits": [
+            {
+                "clubroom": trait.clubroom.name,
+                "polarity": trait.polarity,
+                "label": trait.label,
+                "is_custom": trait.catalog_item_id is None,
+                "created_at": trait.created_at,
+            }
+            for trait in ProfileTrait.objects.filter(user=user).select_related(
+                "clubroom", "catalog_item"
+            )
+        ],
+        "onboarding_progress": [
+            {
+                "clubroom": progress.clubroom.name,
+                "mode": progress.mode,
+                "completed_steps": progress.completed_steps,
+                "started_at": progress.started_at,
+                "completed_at": progress.completed_at,
+            }
+            for progress in OnboardingProgress.objects.filter(user=user).select_related("clubroom")
+        ],
         "gratitudes": [
             {
                 "text": entry.text,
@@ -287,6 +324,9 @@ def delete_user_data(user) -> dict:
     NotificationSubscription.objects.filter(user=user).delete()
     PersonalNotificationChannel.objects.filter(user=user).delete()
     PreferenceAnswer.objects.filter(user=user).delete()
+    MemberProfile.objects.filter(user=user).delete()
+    ProfileTrait.objects.filter(user=user).delete()
+    OnboardingProgress.objects.filter(user=user).delete()
     TalkNote.objects.filter(author=user).delete()
     TimeCapsule.objects.filter(Q(author=user) | Q(recipient=user)).delete()
     CapsuleConditionOptIn.objects.filter(user=user).delete()
@@ -305,6 +345,9 @@ def delete_user_data(user) -> dict:
     user.email = f"deleted-{user_id}@invalid"
     user.first_name = ""
     user.last_name = ""
+    user.display_name = ""
+    user.pronouns = ""
+    user.bio = ""
     user.password = make_password(None)
     user.is_active = False
     user.is_staff = False

@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% block title %}Startpunkt – Club Zweisam{% endblock %}
+
+{% block content %}
+  <section class="space-y-6">
+    <div class="relative overflow-hidden rounded-3xl border border-white/10 p-6 sm:p-7 form-aside">
+      <div class="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full border border-amber-400/20"></div>
+      <p class="app-kicker">Startpunkt · {{ clubroom.name }}</p>
+      <h1 class="mt-2 text-3xl font-semibold tracking-tight text-stone-50">Euer Startpunkt</h1>
+      <p class="mt-3 max-w-2xl text-sm leading-relaxed text-stone-400">
+        Ein paar Angaben über dich, damit Profil und Lounge von Anfang an etwas zu zeigen haben.
+        Deine Angaben bleiben bis zum Abschluss privat und sind danach nur für euch beide sichtbar.
+      </p>
+      {% if step != "handoff" and step != "done" %}
+        <div class="mt-4 flex flex-wrap gap-2">
+          {% for row in step_rows %}
+            <span class="chip {% if row.current %}border-amber-400/40 bg-amber-400/10 text-amber-100{% elif row.done %}border-emerald-400/20 text-emerald-200{% else %}text-stone-500{% endif %}">
+              {{ row.label }}
+            </span>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <p class="mt-4 text-xs text-stone-500">
+        <a href="{% url 'clubroom:home' %}" class="underline decoration-stone-700 underline-offset-4 hover:text-stone-300">Später fortsetzen</a>
+        · Du kannst dein Profil jederzeit unter <a href="{% url 'profiles:me' %}" class="underline decoration-stone-700 underline-offset-4 hover:text-stone-300">Profil</a> bearbeiten.
+      </p>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start">
+      <aside class="app-card-soft p-5">
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-xs uppercase tracking-widest text-stone-500">Dein Fahrplan</p>
+          {% if progress.completed_at %}
+            <span class="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-emerald-200">Fertig</span>
+          {% endif %}
+        </div>
+        {% if progress.completed_at %}
+          <p class="mt-2 text-sm text-emerald-300">Dein Startpunkt ist abgeschlossen.</p>
+        {% else %}
+          <p class="mt-2 text-sm text-stone-400">Schritt für Schritt. Du kannst jederzeit pausieren und später weitermachen.</p>
+        {% endif %}
+        {% if progress.completed_at %}
+          <details class="group mt-4">
+            <summary class="flex cursor-pointer list-none items-center gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/[0.08] px-3 py-3 transition hover:border-emerald-300/50 hover:bg-emerald-400/[0.12]">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-300/50 bg-emerald-400/20 text-emerald-200">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-semibold text-emerald-100">Fahrplan erledigt</span>
+                <span class="mt-0.5 block text-xs text-emerald-200/70">Alle Schritte abgeschlossen – zum Anzeigen aufklappen.</span>
+              </span>
+              <svg class="h-4 w-4 shrink-0 text-emerald-300/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <ol class="mt-3 space-y-2">
+              {% for row in step_rows %}
+                <li>
+                  <a href="{% url 'profiles:onboarding' %}?schritt={{ row.key }}" class="flex items-center gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.04] px-3 py-2 text-sm text-stone-200 transition hover:border-emerald-300/40 hover:bg-emerald-400/[0.08]">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 border-emerald-400/60 bg-emerald-400/20 text-emerald-200" aria-hidden="true">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
+                    </span>
+                    <span class="min-w-0 flex-1">{{ row.label }}</span>
+                    <span class="shrink-0 text-[0.6rem] font-medium uppercase tracking-[0.14em] text-emerald-300/80">Erledigt</span>
+                  </a>
+                </li>
+              {% endfor %}
+            </ol>
+          </details>
+        {% else %}
+          <ol class="mt-4 space-y-2">
+            {% for row in step_rows %}
+              <li>
+                <a href="{% url 'profiles:onboarding' %}?schritt={{ row.key }}" class="flex items-center gap-3 rounded-xl border px-3 py-2 text-sm transition {% if row.current %}border-amber-400/40 bg-amber-400/[0.07] text-amber-100 hover:border-amber-300/60{% elif row.done %}border-emerald-400/20 bg-emerald-400/[0.04] text-stone-200 hover:border-emerald-300/40 hover:bg-emerald-400/[0.08]{% else %}border-white/[0.06] bg-white/[0.015] text-stone-500 hover:border-white/20 hover:text-stone-300{% endif %}">
+                  <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 transition {% if row.done %}border-emerald-400/60 bg-emerald-400/20 text-emerald-200{% elif row.current %}border-amber-400/70 bg-amber-400/10 text-amber-200 ring-2 ring-amber-400/15{% else %}border-white/15 bg-stone-950/40{% endif %}" aria-hidden="true">
+                    {% if row.done %}
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
+                    {% elif row.current %}
+                      <span class="h-2 w-2 rounded-full bg-amber-300"></span>
+                    {% endif %}
+                  </span>
+                  <span class="min-w-0 flex-1">{{ row.label }}</span>
+                  <span class="shrink-0 text-[0.6rem] font-medium uppercase tracking-[0.14em] {% if row.current %}text-amber-300{% elif row.done %}text-emerald-300/80{% else %}text-stone-600{% endif %}">
+                    {% if row.done %}Erledigt{% elif row.current %}Jetzt{% else %}Offen{% endif %}
+                  </span>
+                </a>
+              </li>
+            {% endfor %}
+          </ol>
+        {% endif %}
+        <div class="mt-5 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-relaxed text-stone-500">
+          Am Ende entstehen ein Start-Check-in für euer Barometer, zwei Sätze für die Lounge und dein Profil.
+          Profilinhalte erscheinen nie in Push-Nachrichten oder im Logbuch.
+        </div>
+      </aside>
+
+      <div class="app-card p-5 sm:p-6">
+        {% if step == "mode" %}
+          <p class="app-kicker">Schritt 1</p>
+          <h2 class="mt-1 text-xl font-semibold text-stone-50">Wie möchtet ihr starten?</h2>
+          <p class="mt-2 text-sm text-stone-400">Beide Wege funktionieren jederzeit. Jede Person entscheidet über ihre eigenen Angaben.</p>
+          <form method="post" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="mode" />
+            <div class="space-y-2">
+              {% for choice in form.mode %}
+                <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-sm text-stone-200 transition hover:border-amber-400/30">
+                  {{ choice.tag }}
+                  <span>
+                    <span class="block font-medium text-stone-100">{{ choice.choice_label }}</span>
+                    {% if choice.data.value == "together" %}
+                      <span class="mt-0.5 block text-xs text-stone-500">Ihr füllt nacheinander am selben Gerät aus und wechselt dafür über die Anmeldung. Zwischenzeitlich bleiben die Eingaben verborgen.</span>
+                    {% else %}
+                      <span class="mt-0.5 block text-xs text-stone-500">Jede Person füllt unabhängig aus; das Profil wird nach dem eigenen Abschluss sichtbar.</span>
+                    {% endif %}
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+            {% if form.mode.help_text %}<p class="text-xs text-stone-500">{{ form.mode.help_text }}</p>{% endif %}
+            {% for error in form.mode.errors %}<p class="text-xs text-rose-300">{{ error }}</p>{% endfor %}
+            <button type="submit" class="btn-primary text-sm">Weiter</button>
+          </form>
+
+        {% elif step == "identity" %}
+          <p class="app-kicker">Über mich</p>
+          <h2 class="mt-1 text-xl font-semibold text-stone-50">Wie sollen wir dich nennen?</h2>
+          <p class="mt-2 text-sm text-stone-400">Der Anzeigename erscheint im Profil, in der Lounge und im Chat.</p>
+          <form method="post" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="identity" />
+            {% for field in form %}
+              <div>
+                <label for="{{ field.id_for_label }}" class="mb-1 block text-sm text-stone-300">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<p class="mt-1 text-xs text-rose-300">{{ error }}</p>{% endfor %}
+              </div>
+            {% endfor %}
+            {% for error in form.non_field_errors %}<p class="text-xs text-rose-300">{{ error }}</p>{% endfor %}
+            <button type="submit" class="btn-primary text-sm">Weiter</button>
+          </form>
+
+        {% elif step == "likes" %}
+          <p class="app-kicker">Ich mag</p>
+          <h2 class="mt-1 text-xl font-semibold text-stone-50">Was tut dir gut?</h2>
+          <p class="mt-2 text-sm text-stone-400">Wähle mindestens {{ form.min_count }} Einträge aus oder ergänze eigene. Später kannst du alles ändern.</p>
+          <form method="post" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="likes" />
+            {% include "profiles/_trait_form.html" with form=form %}
+            <button type="submit" class="btn-primary text-sm">Weiter</button>
+          </form>
+
+        {% elif step == "dislikes" %}
+          <p class="app-kicker">Ich mag nicht</p>
+          <h2 class="mt-1 text-xl font-semibold text-stone-50">Was möchtest du vermeiden?</h2>
+          <p class="mt-2 text-sm text-stone-400">Wähle mindestens {{ form.min_count }} Einträge aus oder ergänze eigene.</p>
+          <form method="post" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="dislikes" />
+            {% include "profiles/_trait_form.html" with form=form %}
+            <button type="submit" class="btn-primary text-sm">Weiter</button>
+          </form>
+
+        {% elif step == "needs" %}
+          <p class="app-kicker">Wie ich ticke</p>
+          <h2 class="mt-1 text-xl font-semibold text-stone-50">Was hilft dir in Gesprächen und Nähe?</h2>
+          <p class="mt-2 text-sm text-stone-400">Ein kurzer Satz reicht. Die beiden unteren Felder sind optional.</p>
+          <form method="post" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="needs" />
+            {% for field in form %}
+              <div>
+                <label for="{{ field.id_for_label }}" class="mb-1 block text-sm text-stone-300">{{ field.label }}{% if not field.field.required %} <span class="text-xs text-stone-500">(optional)</span>{% endif %}</label>
+                {{ field }}
+                {% for error in field.errors %}<p class="mt-1 text-xs text-rose-300">{{ error }}</p>{% endfor %}
+              </div>
+            {% endfor %}
+            {% for error in form.non_field_errors %}<p class="text-xs text-rose-300">{{ error }}</p>{% endfor %}
+            <button type="submit" class="btn-primary text-sm">Weiter</button>
+          </form>
+
+        {% elif step == "focus" %}
+          <p class="app-kicker">Gerade jetzt</p>
+          <h2 class="mt-1 text-xl font-semibold text-stone-50">Was wünschst du dir gerade für euch?</h2>
+          <p class="mt-2 text-sm text-stone-400">Ein Satz, der euch beiden einen Anknüpfungspunkt gibt.</p>
+          <form method="post" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="focus" />
+            {% for field in form %}
+              <div>
+                <label for="{{ field.id_for_label }}" class="mb-1 block text-sm text-stone-300">{{ field.label }}{% if not field.field.required %} <span class="text-xs text-stone-500">(optional)</span>{% endif %}</label>
+                {{ field }}
+                {% for error in field.errors %}<p class="mt-1 text-xs text-rose-300">{{ error }}</p>{% endfor %}
+              </div>
+            {% endfor %}
+            {% for error in form.non_field_errors %}<p class="text-xs text-rose-300">{{ error }}</p>{% endfor %}
+            <button type="submit" class="btn-primary text-sm">Weiter</button>
+          </form>
+
+        {% elif step == "quotes" %}
+          <p class="app-kicker">Für die Lounge</p>
+          <h2 class="mt-1 text-xl font-semibold text-stone-50">Zwei Sätze für den Alltag</h2>
+          <p class="mt-2 text-sm text-stone-400">Diese Antworten erscheinen später zufällig als Impuls in der Lounge. Sie sind kurz und persönlich.</p>
+          <form method="post" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="quotes" />
+            {% for field in form %}
+              <div>
+                <label for="{{ field.id_for_label }}" class="mb-1 block text-sm text-stone-300">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<p class="mt-1 text-xs text-rose-300">{{ error }}</p>{% endfor %}
+              </div>
+            {% endfor %}
+            {% for error in form.non_field_errors %}<p class="text-xs text-rose-300">{{ error }}</p>{% endfor %}
+            <p class="text-xs text-stone-500">Kein Inhalt in Push-Nachrichten oder im Logbuch.</p>
+            <button type="submit" class="btn-primary text-sm">Weiter</button>
+          </form>
+
+        {% elif step == "checkin" %}
+          <p class="app-kicker">Start-Check-in</p>
+          <h2 class="mt-1 text-xl font-semibold text-stone-50">Wie geht es dir gerade?</h2>
+          <p class="mt-2 text-sm text-stone-400">Dieser Startwert fließt in euer 3-Tage-Barometer und den Stimmungsverlauf ein – ohne Logbuch-Eintrag und ohne Push.</p>
+          {% if existing_check_in %}
+            <div class="mt-4 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] p-4 text-sm text-emerald-100">
+              Für heute liegt bereits ein Check-in vor: Stimmung {{ existing_check_in.mood }}/5 · Energie {{ existing_check_in.energy }}/5 · Nähe {{ existing_check_in.closeness }}/5. Er bleibt unverändert.
+            </div>
+          {% endif %}
+          <form method="post" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="checkin" />
+            {% for field in form %}
+              <div>
+                <p class="mb-1 text-sm text-stone-300">{{ field.label }}</p>
+                {% if field.help_text %}<p class="mb-2 text-xs text-stone-500">{{ field.help_text }}</p>{% endif %}
+                <div class="flex flex-wrap gap-3">
+                  {% for choice in field %}
+                    <label class="flex items-center gap-1 text-sm text-stone-300">{{ choice.tag }} {{ choice.choice_label }}</label>
+                  {% endfor %}
+                </div>
+                {% for error in field.errors %}<p class="mt-1 text-xs text-rose-300">{{ error }}</p>{% endfor %}
+              </div>
+            {% endfor %}
+            {% for error in form.non_field_errors %}<p class="text-xs text-rose-300">{{ error }}</p>{% endfor %}
+            <button type="submit" class="btn-primary text-sm">Startpunkt abschließen</button>
+          </form>
+
+        {% elif step == "handoff" %}
+          <p class="app-kicker">Gemeinsam am Gerät</p>
+          <h2 class="mt-1 text-xl font-semibold text-stone-50">Gerät weitergeben an {{ partner.display_label }}</h2>
+          <p class="mt-2 text-sm text-stone-400">
+            Dein Teil ist gespeichert. Damit {{ partner.display_label }} unabhängig antworten kann, melde dich bitte ab
+            und lass {{ partner.display_label }} sich mit dem eigenen Konto anmelden. Deine Angaben bleiben bis zum Abschluss verborgen.
+          </p>
+          <div class="mt-5 space-y-3">
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn-primary text-sm">Abmelden und Gerät weitergeben</button>
+            </form>
+            <p class="text-sm text-stone-400">
+              Danach:
+              <a href="{% url 'accounts:login' %}?next={% url 'profiles:onboarding' %}" class="text-amber-300 underline decoration-amber-800 underline-offset-4 hover:text-amber-200">Als {{ partner.display_label }} anmelden</a>
+            </p>
+            <form method="post" action="{% url 'profiles:onboarding_remind' %}" class="border-t border-white/10 pt-3">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="handoff" />
+              <button type="submit" class="btn-ghost text-xs">Erinnerung an {{ partner.display_label }} senden</button>
+            </form>
+          </div>
+
+        {% elif step == "done" %}
+          <p class="app-kicker">Abschluss</p>
+          <h2 class="mt-1 text-xl font-semibold text-stone-50">Euer Startpunkt steht.</h2>
+          <p class="mt-2 text-sm text-stone-400">Profil, Lounge-Impulse und Barometer haben jetzt eine Grundlage. Ihr könnt jederzeit weiter ausbauen.</p>
+
+          <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div class="rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.04] p-4">
+              <p class="text-xs uppercase tracking-widest text-emerald-300">Ich mag</p>
+              <div class="mt-2 flex flex-wrap gap-2">
+                {% for trait in own_likes %}
+                  <span class="chip">{{ trait.label }}</span>
+                {% empty %}
+                  <p class="text-sm text-stone-500">Noch nichts.</p>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="rounded-2xl border border-rose-400/15 bg-rose-400/[0.04] p-4">
+              <p class="text-xs uppercase tracking-widest text-rose-300">Ich mag nicht</p>
+              <div class="mt-2 flex flex-wrap gap-2">
+                {% for trait in own_dislikes %}
+                  <span class="chip">{{ trait.label }}</span>
+                {% empty %}
+                  <p class="text-sm text-stone-500">Noch nichts.</p>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          {% if shared_likes %}
+            <div class="mt-4 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-4">
+              <p class="text-xs uppercase tracking-widest text-amber-300">Gemeinsam mögt ihr</p>
+              <div class="mt-2 flex flex-wrap gap-2">
+                {% for item in shared_likes %}
+                  <span class="chip border-amber-400/25 bg-amber-400/10 text-amber-100">{{ item.label }}</span>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+
+          {% if partner and not partner_completed %}
+            <div class="mt-4 rounded-2xl border border-white/10 bg-white/[0.025] p-4">
+              <p class="text-sm text-stone-300">{{ partner.display_label }} ist mit dem Startpunkt noch nicht fertig. Du kannst eine inhaltslose Erinnerung senden.</p>
+              <form method="post" action="{% url 'profiles:onboarding_remind' %}" class="mt-3">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="done" />
+                <button type="submit" class="btn-ghost text-sm">Erinnerung senden</button>
+              </form>
+            </div>
+          {% endif %}
+
+          <div class="mt-5 flex flex-wrap gap-2">
+            <a href="{% url 'profiles:me' %}" class="btn-primary text-sm">Mein Profil ansehen</a>
+            <a href="{% url 'profiles:partner' %}" class="btn-ghost text-sm">Partnerprofil</a>
+            <a href="{% url 'lounge:index' %}" class="btn-ghost text-sm">Zur Lounge</a>
+            <a href="{% url 'preferences:index' %}" class="btn-ghost text-sm">Zu den Vorlieben</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

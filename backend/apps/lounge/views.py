@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -120,10 +121,76 @@ def index(request):
     )
     next_capsule = None
     capsule_countdown = None
+    onboarding_needed = False
+    onboarding_any_open = False
+    onboarding_own_checks = []
+    onboarding_own_done = 0
+    onboarding_own_total = 0
+    onboarding_own_next_url = ""
+    onboarding_own_next_label = ""
+    onboarding_partner_checks = []
+    onboarding_partner_done = 0
+    onboarding_partner_total = 0
+    onboarding_partner_user = None
     if membership.role == OWNER:
         next_capsule = sealed_for(clubroom=clubroom, user=request.user).first()
         if next_capsule is not None:
             capsule_countdown = countdown_for(next_capsule.unlock_at)
+        from apps.profiles.services import (
+            active_owner_memberships,
+            get_progress,
+            maybe_complete_onboarding,
+            onboarding_checklist,
+        )
+
+        owner_memberships = list(active_owner_memberships(clubroom))
+        for owner_membership in owner_memberships:
+            maybe_complete_onboarding(clubroom=clubroom, user=owner_membership.user)
+        profile_progress = get_progress(clubroom, request.user)
+        onboarding_own_checks = onboarding_checklist(
+            clubroom=clubroom, user=request.user, progress=profile_progress
+        )
+        onboarding_own_done = sum(1 for item in onboarding_own_checks if item["done"])
+        onboarding_own_total = len(onboarding_own_checks)
+        own_incomplete = (
+            profile_progress is None
+            or profile_progress.completed_at is None
+            or onboarding_own_done < onboarding_own_total
+        )
+        onboarding_needed = own_incomplete
+        first_open = next((item for item in onboarding_own_checks if not item["done"]), None)
+        if own_incomplete:
+            if first_open is not None:
+                onboarding_own_next_url = (
+                    f"{reverse('profiles:onboarding')}?schritt={first_open['key']}"
+                )
+                onboarding_own_next_label = f"Weiter: {first_open['label']}"
+            else:
+                onboarding_own_next_url = reverse("profiles:onboarding")
+                onboarding_own_next_label = "Startpunkt öffnen"
+        partner = next(
+            (
+                owner_membership
+                for owner_membership in owner_memberships
+                if owner_membership.user_id != request.user.pk
+            ),
+            None,
+        )
+        partner_incomplete = False
+        if partner is not None:
+            onboarding_partner_user = partner.user
+            partner_progress = get_progress(clubroom, partner.user)
+            onboarding_partner_checks = onboarding_checklist(
+                clubroom=clubroom, user=partner.user, progress=partner_progress
+            )
+            onboarding_partner_done = sum(1 for item in onboarding_partner_checks if item["done"])
+            onboarding_partner_total = len(onboarding_partner_checks)
+            partner_incomplete = (
+                partner_progress is None
+                or partner_progress.completed_at is None
+                or onboarding_partner_done < onboarding_partner_total
+            )
+        onboarding_any_open = own_incomplete or partner_incomplete
     return render(
         request,
         "lounge/index.html",
@@ -152,6 +219,17 @@ def index(request):
             "conductor": conductor,
             "next_capsule": next_capsule,
             "capsule_countdown": capsule_countdown,
+            "onboarding_needed": onboarding_needed,
+            "onboarding_any_open": onboarding_any_open,
+            "onboarding_own_checks": onboarding_own_checks,
+            "onboarding_own_done": onboarding_own_done,
+            "onboarding_own_total": onboarding_own_total,
+            "onboarding_own_next_url": onboarding_own_next_url,
+            "onboarding_own_next_label": onboarding_own_next_label,
+            "onboarding_partner_checks": onboarding_partner_checks,
+            "onboarding_partner_done": onboarding_partner_done,
+            "onboarding_partner_total": onboarding_partner_total,
+            "onboarding_partner_user": onboarding_partner_user,
         },
     )
 
@@ -379,6 +457,10 @@ def check_in(request):
                 },
             )
     else:
+        if membership.role == "owner":
+            from apps.profiles.services import maybe_complete_onboarding
+
+            maybe_complete_onboarding(clubroom=membership.clubroom, user=request.user)
         messages.success(request, "Check-in gespeichert.")
         if htmx:
             return render(

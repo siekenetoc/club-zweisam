@@ -132,6 +132,7 @@ TARGET_PATHS = {
     "clubroom.invitation": "/clubraum/",
     "clubroom.membership": "/clubraum/",
     "calendar.surprise_event": "/kalender/ueberraschungen/",
+    "profiles.memberprofile": "/profil/",
 }
 
 

@@ -1,0 +1,27 @@
+{% if form.non_field_errors %}
+  <div class="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-3 py-2 text-xs text-rose-200">
+    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+{% endif %}
+<div class="space-y-4">
+  {% for group in form.grouped_items %}
+    <fieldset>
+      <legend class="text-xs uppercase tracking-widest text-stone-500">{{ group.label }}</legend>
+      <div class="mt-2 flex flex-wrap gap-2">
+        {% for entry in group.items %}
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition {% if entry.selected %}border-amber-400/40 bg-amber-400/10 text-amber-100{% else %}border-white/10 bg-white/[0.03] text-stone-300 hover:border-white/20{% endif %}">
+            <input type="checkbox" name="catalog_items" value="{{ entry.item.pk }}" class="h-4 w-4" {% if entry.selected %}checked{% endif %} />
+            <span>{{ entry.item.label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  {% endfor %}
+  {% for error in form.catalog_items.errors %}<p class="text-xs text-rose-300">{{ error }}</p>{% endfor %}
+  <div>
+    <label for="{{ form.custom.id_for_label }}" class="mb-1 block text-sm text-stone-300">{{ form.custom.label }}</label>
+    {{ form.custom }}
+    <p class="mt-1 text-xs text-stone-500">{% if form.min_count %}Mindestens {{ form.min_count }} Einträge insgesamt. {% endif %}Eigene Formulierungen bleiben nur für euch beide sichtbar.</p>
+    {% for error in form.custom.errors %}<p class="mt-1 text-xs text-rose-300">{{ error }}</p>{% endfor %}
+  </div>
+</div>

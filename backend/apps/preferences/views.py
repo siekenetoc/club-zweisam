@@ -148,6 +148,10 @@ def answer(request):
                 "answer": form.cleaned_data["answer"],
             },
         )
+        if membership.role == "owner":
+            from apps.profiles.services import maybe_complete_onboarding
+
+            maybe_complete_onboarding(clubroom=membership.clubroom, user=request.user)
         messages.success(request, "Vorliebe gespeichert.")
         return redirect("preferences:index")
     question = _question_from_id(request.POST.get("question_id"))

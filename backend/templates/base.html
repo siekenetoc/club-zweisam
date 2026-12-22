@@ -122,7 +122,9 @@
                       <svg class="h-3.5 w-3.5 text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
                     </button>
                     <div id="profile-menu" x-show="profileOpen" x-cloak class="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-white/10 bg-stone-950/95 p-2 shadow-2xl backdrop-blur-xl">
-                      <a href="{% url 'accounts:profile' %}" class="block rounded-xl px-3 py-2 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Profil</a>
+                      <a href="{% url 'profiles:me' %}" class="block rounded-xl px-3 py-2 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Mein Profil</a>
+                      <a href="{% url 'profiles:onboarding' %}" class="block rounded-xl px-3 py-2 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Startpunkt / Onboarding</a>
+                      <a href="{% url 'accounts:profile' %}" class="block rounded-xl px-3 py-2 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Konto &amp; Benachrichtigungen</a>
                       <a href="{% url 'clubroom:home' %}" class="block rounded-xl px-3 py-2 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">Clubraum</a>
                       {% for item in nav_header_items %}<a href="{{ item.url }}" class="block rounded-xl px-3 py-2 text-sm text-stone-200 transition hover:bg-white/[0.06] hover:text-amber-200">{{ item.label }}</a>{% endfor %}
                       <div class="my-1 border-t border-white/10"></div>
@@ -222,12 +224,22 @@
                     Krisenmodus
                   </a>
                 {% endif %}
-                <a href="{% url 'accounts:profile' %}" class="flex items-center gap-2 rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">
-                  <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-stone-900 text-xs text-stone-300">
-                    {% include "includes/avatar.html" with avatar_user=user %}
-                  </span>
-                  Profil
-                </a>
+                {% if nav_membership.role == "owner" %}
+                  <a href="{% url 'profiles:me' %}" class="flex items-center gap-2 rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-stone-900 text-xs text-stone-300">
+                      {% include "includes/avatar.html" with avatar_user=user %}
+                    </span>
+                    Profil
+                  </a>
+                  <a href="{% url 'profiles:onboarding' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">Startpunkt</a>
+                {% else %}
+                  <a href="{% url 'accounts:profile' %}" class="flex items-center gap-2 rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-stone-900 text-xs text-stone-300">
+                      {% include "includes/avatar.html" with avatar_user=user %}
+                    </span>
+                    Profil
+                  </a>
+                {% endif %}
                 <a href="{% url 'clubroom:home' %}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">Clubraum</a>
                 {% for item in nav_header_items %}<a href="{{ item.url }}" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">{{ item.label }}</a>{% endfor %}
                 {% if user.is_staff %}<a href="/management/" class="flex items-center rounded-xl px-3 py-3 text-sm text-stone-200 transition hover:bg-white/[0.06]">Verwaltung</a>{% endif %}
@@ -311,10 +323,17 @@
                 Chat
               </a>
             {% endif %}
-            <a href="{% url 'accounts:profile' %}" class="dock-link{% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'profile' %} is-active{% endif %}">
-              <span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-stone-900 text-[0.6rem] text-stone-300">{% include "includes/avatar.html" with avatar_user=user %}</span>
-              Profil
-            </a>
+            {% if nav_membership.role == "owner" %}
+              <a href="{% url 'profiles:me' %}" class="dock-link{% if request.resolver_match.namespace == 'profiles' %} is-active{% endif %}">
+                <span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-stone-900 text-[0.6rem] text-stone-300">{% include "includes/avatar.html" with avatar_user=user %}</span>
+                Profil
+              </a>
+            {% else %}
+              <a href="{% url 'accounts:profile' %}" class="dock-link{% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'profile' %} is-active{% endif %}">
+                <span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-stone-900 text-[0.6rem] text-stone-300">{% include "includes/avatar.html" with avatar_user=user %}</span>
+                Profil
+              </a>
+            {% endif %}
           </div>
         </nav>
       {% endif %}

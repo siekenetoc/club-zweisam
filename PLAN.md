@@ -178,3 +178,21 @@ Pitch-Kategorien und Countdown, Séparée-Dealmaking.
 - Content-Studio-Typ `calendar.surprise_prompt` und Inhaltslücken-Hinweis im
   Plattform-Admin-Dashboard; nächtlicher Cron `ensure_surprise_events`.
 - Verspieltes Türchen-Design mit Öffnungsanimation und `prefers-reduced-motion`.
+
+## M11.5 – Dyadisches Profil & Onboarding „Startpunkt“
+**Status:** umgesetzt.
+- Neue App `apps.profiles` mit `TraitCatalogItem`, `MemberProfile`,
+  `ProfileTrait` und `OnboardingProgress`; personenbezogene Freitexte und
+  eigene Chip-Labels feldverschlüsselt.
+- Profilseite `/profil/` (Über mich, „Ich mag“/„Ich mag nicht“, Kommunikation,
+  Nähe, Alltag, letzter Check-in, Vorlieben-Vorschau) und schreibgeschützte
+  Partneransicht `/profil/partner/`; Konto/Push bleiben unter `/konto/`.
+- Onboarding-Assistent `/willkommen/` mit Solo- und Gemeinsam-Modus (Übergabe
+  per Ab-/Anmeldung, keine gemeinsamen Zugangsdaten), resumierbaren Schritten
+  und Pflicht-Minimum für belastbare Startdaten.
+- Startdaten für die Lounge: Start-Check-in (`CheckIn.source=onboarding`, ohne
+  Feed/Push/Kapsel-Hook), zwei bestehende Vorlieben-Antworten für das Spotlight,
+  Profilmerkmale und Profilkarten; Konduktor, Lounge- und Clubraum-Banner
+  führen zu offenem Startpunkt.
+- Neue inhaltslose Ereignisse `profile.completed`/`profile.reminder`, GDPR-
+  Export/Löschung erweitert, Navigation/Suche/Konto verlinkt, 11 Integrationstests.

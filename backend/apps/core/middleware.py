@@ -30,6 +30,8 @@ APP_PATH_PREFIXES = (
     "/erkenntnisse/",
     "/momente/",
     "/vorlieben/",
+    "/profil/",
+    "/willkommen/",
     "/vorschlaege/",
     "/zeitkapseln/",
     "/api/",

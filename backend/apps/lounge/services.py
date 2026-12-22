@@ -22,7 +22,15 @@ def _require_lounge_member(clubroom, user, write: bool = False) -> Membership:
     return membership
 
 
-def create_check_in(*, clubroom, user, mood: int, energy: int, closeness: int) -> CheckIn:
+def create_check_in(
+    *,
+    clubroom,
+    user,
+    mood: int,
+    energy: int,
+    closeness: int,
+    source: str = "daily",
+) -> CheckIn:
     _require_lounge_member(clubroom, user, write=True)
     if any(value not in range(1, 6) for value in (mood, energy, closeness)):
         raise ValidationError("Alle Werte müssen zwischen 1 und 5 liegen.")
@@ -35,23 +43,25 @@ def create_check_in(*, clubroom, user, mood: int, energy: int, closeness: int) -
                 mood=mood,
                 energy=energy,
                 closeness=closeness,
+                source=source,
             )
-            record_event(
-                clubroom=clubroom,
-                event_type=EVENT_CHECKIN_CREATED,
-                actor=user,
-                target_type="lounge.checkin",
-                target_id=check_in.pk,
-            )
-            from apps.capsules.models import CONDITION_CHECKIN_LOW
-            from apps.capsules.services import mark_condition_met
+            if source == "daily":
+                record_event(
+                    clubroom=clubroom,
+                    event_type=EVENT_CHECKIN_CREATED,
+                    actor=user,
+                    target_type="lounge.checkin",
+                    target_id=check_in.pk,
+                )
+                from apps.capsules.models import CONDITION_CHECKIN_LOW
+                from apps.capsules.services import mark_condition_met
 
-            mark_condition_met(
-                clubroom=clubroom,
-                user=user,
-                condition_type=CONDITION_CHECKIN_LOW,
-                value=mood,
-            )
+                mark_condition_met(
+                    clubroom=clubroom,
+                    user=user,
+                    condition_type=CONDITION_CHECKIN_LOW,
+                    value=mood,
+                )
             return check_in
     except IntegrityError as exc:
         raise ValidationError("Für heute liegt bereits ein Check-in vor.") from exc
@@ -175,6 +185,23 @@ def next_action(*, clubroom, user, now=None):
             "url": reverse("calendar:surprises"),
             "icon": "calendar",
         }
+    membership = Membership.objects.filter(
+        clubroom=clubroom, user=user, revoked_at__isnull=True
+    ).first()
+    if membership is not None and membership.role == "owner":
+        from apps.profiles.services import get_progress, onboarding_missing
+
+        progress = get_progress(clubroom, user)
+        incomplete = progress is None or progress.completed_at is None
+        missing = onboarding_missing(clubroom, user, progress) if incomplete else []
+        if incomplete and missing:
+            return {
+                "key": "onboarding",
+                "title": "Euer Startpunkt wartet",
+                "text": "Ein paar Angaben zu dir und ein Start-Checkin für die Lounge.",
+                "url": reverse("profiles:onboarding"),
+                "icon": "onboarding",
+            }
     if not DailyAnswer.objects.filter(clubroom=clubroom, user=user, date=day).exists():
         return {
             "key": "daily_question",
