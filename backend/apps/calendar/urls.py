@@ -12,6 +12,7 @@ urlpatterns = [
     path("abo/erneuern/", views.regenerate_feed, name="regenerate_feed"),
     path("feed/<str:token>.ics", views.feed, name="feed"),
     path("ueberraschungen/", views.surprises, name="surprises"),
+    path("ueberraschungen/live/", views.surprises_live, name="surprises_live"),
     path("ueberraschungen/tuer/<int:pk>/", views.open_surprise_door, name="surprise_open"),
     path(
         "ueberraschungen/tuer/<int:pk>/ueberspringen/",

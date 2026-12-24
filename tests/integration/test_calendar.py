@@ -314,3 +314,47 @@ def test_surprise_door_opens_only_on_its_day(client):
     assert response.status_code == 302
     first.refresh_from_db()
     assert first.opened_at is not None
+
+
+def test_surprises_live_response_is_204_when_unchanged(client):
+    clubroom, owner, _ = make_room()
+    today = timezone.localdate()
+    event = make_surprise_event(clubroom, today)
+    SurpriseDoor.objects.create(event=event, day=1, title="Heute", content="Ein kleiner Impuls")
+    client.force_login(owner)
+    response = client.get(reverse("calendar:surprises"))
+    assert response.status_code == 200
+    body = response.content.decode()
+    assert 'id="live-surprises"' in body
+    assert reverse("calendar:surprises_live") in body
+    version = response.context["live_version"]
+    live = client.get(reverse("calendar:surprises_live"), {"v": version})
+    assert live.status_code == 204
+
+
+def test_surprises_live_updates_when_partner_opens_door(client):
+    clubroom, owner, partner = make_room()
+    today = timezone.localdate()
+    event = make_surprise_event(clubroom, today)
+    door = SurpriseDoor.objects.create(
+        event=event, day=1, title="Heute", content="Ein kleiner Impuls"
+    )
+    client.force_login(owner)
+    page = client.get(reverse("calendar:surprises"))
+    old_version = page.context["live_version"]
+    assert "Türchen 1 öffnen" in page.content.decode()
+
+    client.force_login(partner)
+    opened = client.post(reverse("calendar:surprise_open", kwargs={"pk": door.pk}))
+    assert opened.status_code == 302
+
+    client.force_login(owner)
+    live = client.get(reverse("calendar:surprises_live"), {"v": old_version})
+    assert live.status_code == 200
+    body = live.content.decode()
+    assert "Heute" in body
+    assert "Ein kleiner Impuls" in body
+    assert "Türchen 1 öffnen" not in body
+    new_version = live.context["live_version"]
+    assert new_version != old_version
+    assert client.get(reverse("calendar:surprises_live"), {"v": new_version}).status_code == 204

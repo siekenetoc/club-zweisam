@@ -21,6 +21,7 @@ from apps.calendar.models import (
     CalendarFeedToken,
     SurpriseDoor,
     SurpriseEvent,
+    SurprisePause,
 )
 from apps.calendar.services import countdown_for, next_pitch
 from apps.calendar.surprises import (
@@ -32,7 +33,7 @@ from apps.calendar.surprises import (
 from apps.calendar.surprises import toggle_surprise_pause as toggle_surprise_pause_service
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
-from apps.core.live import is_htmx
+from apps.core.live import fingerprint, is_htmx, live_response
 
 
 def _owner(request):
@@ -279,18 +280,47 @@ def feed(request, token):
     return response
 
 
-@login_required
-def surprises(request):
-    membership = _owner(request)
+def _surprises_live_context(membership, user, today=None):
     clubroom = membership.clubroom
-    today = timezone.localdate()
-    ensure_events_for_clubroom(clubroom, today=today)
+    today = today or timezone.localdate()
     state = surprise_state(clubroom)
     active_event = (
         SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_ACTIVE)
         .prefetch_related("doors")
         .first()
     )
+    version = fingerprint(
+        SurpriseDoor.objects.filter(
+            event__clubroom=clubroom,
+            event__status=STATUS_ACTIVE,
+        ),
+        SurprisePause.objects.filter(clubroom=clubroom),
+        extra=(
+            f"user:{user.pk}:day:{today.isoformat()}:"
+            f"ready:{int(state['ready'])}:"
+            f"event:{active_event.pk if active_event is not None else 0}"
+        ),
+    )
+    context = {
+        "clubroom": clubroom,
+        "active_event": active_event,
+        "state": state,
+        "paused": state["is_paused"],
+        "ready": state["ready"],
+        "user_paused": user.id in state["paused_user_ids"],
+        "today": today,
+        "live_version": version,
+    }
+    return context, version
+
+
+@login_required
+def surprises(request):
+    membership = _owner(request)
+    clubroom = membership.clubroom
+    today = timezone.localdate()
+    ensure_events_for_clubroom(clubroom, today=today)
+    live_context, _version = _surprises_live_context(membership, request.user, today=today)
     history = list(
         SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_COMPLETED)
         .prefetch_related("doors")
@@ -300,15 +330,21 @@ def surprises(request):
         request,
         "calendar/surprises.html",
         {
-            "clubroom": clubroom,
-            "active_event": active_event,
+            **live_context,
             "history": history,
-            "state": state,
-            "paused": state["is_paused"],
-            "ready": state["ready"],
-            "user_paused": request.user.id in state["paused_user_ids"],
-            "today": today,
         },
+    )
+
+
+@login_required
+def surprises_live(request):
+    membership = _owner(request)
+    context, version = _surprises_live_context(membership, request.user)
+    return live_response(
+        request,
+        template="calendar/_surprises_live.html",
+        context=context,
+        version=version,
     )
 
 

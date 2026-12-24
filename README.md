@@ -353,8 +353,9 @@ auf denselben Server und ein Zertifikat mit `www`-SAN.
   wird das Fragment neu gerendert.
 - Live-Regionen gibt es aktuell in Séparée (Runde/Status/Freigabe),
   Gemeinsamkeiten, Chat (Thread + Neuigkeiten-Seitenleiste), Lounge-Barometer,
-  Wünschen, Fragenvorschlägen und Deep Talk (Session-Status, Leitfragen und
-  Protokoll). Weitere Module folgen demselben Muster.
+  Wünschen, Fragenvorschlägen, Überraschungs-Türchen/Adventskalender und Deep
+  Talk (Session-Status, Leitfragen und Protokoll). Weitere Module folgen
+  demselben Muster.
 - Polling pausiert bei verborgenem Tab und aktivem Privacy Shield.
   Einstellbar über `LIVE_UPDATES_ENABLED`, `LIVE_POLL_DEFAULT_MS`,
   `LIVE_POLL_FAST_MS`, `LIVE_POLL_SLOW_MS`.
