@@ -196,3 +196,16 @@ Pitch-Kategorien und Countdown, Séparée-Dealmaking.
   führen zu offenem Startpunkt.
 - Neue inhaltslose Ereignisse `profile.completed`/`profile.reminder`, GDPR-
   Export/Löschung erweitert, Navigation/Suche/Konto verlinkt, 11 Integrationstests.
+
+## M11.6 – Grace-Time, Nachhol-Logik und Lounge-Ankündigung
+**Status:** umgesetzt.
+- Abgeschlossene Überraschungs-Events werden nach einer per ENV konfigurierbaren
+  Grace-Time (Defaults: Advent 3 Tage, Wochenende/Themenwoche 1 Tag) aus der
+  Historie ausgeblendet, ohne Datenverlust; Historie klar als „Vergangen“
+  gekennzeichnet.
+- Verpasste 7-Tage-Themenwochen werden innerhalb der gewählten Woche nachgeholt
+  und haben dabei Vorrang vor der Wochenend-Überraschung.
+- Vorausschauende Inhaltslücken-Warnung im Admin-Dashboard und Management-Command.
+- Prominente, nicht ausblendbare Lounge-Ankündigung mit Zuständen „Türchen
+  wartet“, „Läuft weiter“ und Vortags-Vorschau ohne Inhalts-/Themeverrat, live
+  aktualisiert; Konduktor zeigt keinen doppelten Surprise-Eintrag mehr.

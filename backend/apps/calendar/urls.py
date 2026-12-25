@@ -13,6 +13,11 @@ urlpatterns = [
     path("feed/<str:token>.ics", views.feed, name="feed"),
     path("ueberraschungen/", views.surprises, name="surprises"),
     path("ueberraschungen/live/", views.surprises_live, name="surprises_live"),
+    path(
+        "ueberraschungen/ankuendigung/live/",
+        views.surprise_announcement_live,
+        name="surprise_announcement_live",
+    ),
     path("ueberraschungen/tuer/<int:pk>/", views.open_surprise_door, name="surprise_open"),
     path(
         "ueberraschungen/tuer/<int:pk>/ueberspringen/",

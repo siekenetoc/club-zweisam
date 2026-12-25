@@ -270,6 +270,9 @@
       {% include "includes/_flash.html" %}
 
       <main class="flex-1 py-6 sm:py-8">
+        {% if surprise_announcement_poll %}
+          {% include "lounge/_surprise_announcement_live.html" with announcement=surprise_announcement live_version=surprise_announcement_version %}
+        {% endif %}
         {% block content %}{% endblock %}
       </main>
       <footer class="space-y-3 border-t border-white/10 pt-6 text-xs text-stone-500">

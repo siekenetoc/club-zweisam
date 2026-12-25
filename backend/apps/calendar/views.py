@@ -16,7 +16,6 @@ from apps.calendar.ics import build_ics
 from apps.calendar.models import (
     CATEGORY_CHOICES,
     STATUS_ACTIVE,
-    STATUS_COMPLETED,
     CalendarEntry,
     CalendarFeedToken,
     SurpriseDoor,
@@ -26,6 +25,8 @@ from apps.calendar.models import (
 from apps.calendar.services import countdown_for, next_pitch
 from apps.calendar.surprises import (
     ensure_events_for_clubroom,
+    history_events_for_clubroom,
+    lounge_announcement_context,
     open_door,
     skip_door,
     surprise_state,
@@ -321,11 +322,7 @@ def surprises(request):
     today = timezone.localdate()
     ensure_events_for_clubroom(clubroom, today=today)
     live_context, _version = _surprises_live_context(membership, request.user, today=today)
-    history = list(
-        SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_COMPLETED)
-        .prefetch_related("doors")
-        .order_by("-start_date", "-id")[:12]
-    )
+    history = history_events_for_clubroom(clubroom, today=today)
     return render(
         request,
         "calendar/surprises.html",
@@ -339,11 +336,31 @@ def surprises(request):
 @login_required
 def surprises_live(request):
     membership = _owner(request)
-    context, version = _surprises_live_context(membership, request.user)
+    today = timezone.localdate()
+    ensure_events_for_clubroom(membership.clubroom, today=today)
+    context, version = _surprises_live_context(membership, request.user, today=today)
     return live_response(
         request,
         template="calendar/_surprises_live.html",
         context=context,
+        version=version,
+    )
+
+
+@login_required
+def surprise_announcement_live(request):
+    membership = _owner(request)
+    today = timezone.localdate()
+    ensure_events_for_clubroom(membership.clubroom, today=today)
+    announcement, version = lounge_announcement_context(
+        membership.clubroom,
+        request.user,
+        today=today,
+    )
+    return live_response(
+        request,
+        template="lounge/_surprise_announcement_live.html",
+        context={"announcement": announcement},
         version=version,
     )
 

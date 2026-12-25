@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from apps.calendar.surprises import ensure_all_surprise_events
+from apps.calendar.surprises import ensure_all_surprise_events, upcoming_content_gaps
 
 
 class Command(BaseCommand):
@@ -16,6 +16,14 @@ class Command(BaseCommand):
                 self.style.WARNING(
                     f"Inhaltslücke: {gap['clubroom_name']} · {gap['kind_label']} · "
                     f"{gap['theme_label'] or 'ohne Thema'} · "
+                    f"{gap['available']}/{gap['needed']} Aufgaben verfügbar."
+                )
+            )
+        for gap in upcoming_content_gaps():
+            self.stdout.write(
+                self.style.WARNING(
+                    f"Bevorstehende Inhaltslücke: {gap['clubroom_name']} · "
+                    f"{gap['kind_label']} · {gap['theme_label'] or 'ohne Thema'} · "
                     f"{gap['available']}/{gap['needed']} Aufgaben verfügbar."
                 )
             )

@@ -224,6 +224,12 @@
     `start_date + day - 1`, Öffnung durch ein Hauptmitglied wird geteilt.
   - Nutzung je Clubraum via `content_studio.ContentUsage` mit
     `content_type="calendar.surprise_prompt"`; keine identische Variante zweimal.
+  - Grace-Time pro Event-Typ aus Settings/ENV (`SURPRISE_GRACE_DAYS_*`, Defaults
+    3/1/1); Historie filtert `completed`-Events inklusive `end_date + grace`,
+    Datensätze bleiben erhalten.
+  - Lounge-Ankündigung ist ein abgeleiteter Zustand (`pending`/`running`/
+    `preview`) ohne eigenes Modell; `preview` nutzt den Spec des Folgetags, ohne
+    Inhalt/Thema zu offenbaren.
 - `SurprisePause`
   - Pausiert Überraschungen clubraumweit, sobald ein Hauptmitglied pausiert.
 - `CalendarEntry.category` (date/abenteuer/ritual/alltag/erholung/gespraech)

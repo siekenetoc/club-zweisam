@@ -11,28 +11,36 @@
   <div class="space-y-6">
     {% include "calendar/_surprises_live.html" %}
 
-    {% for event in history %}
-      <section class="app-card-soft p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p class="text-xs uppercase tracking-[0.2em] text-stone-500">{{ event.get_kind_display }}</p>
-            <h2 class="mt-1 text-lg font-semibold text-stone-100">{{ event.title }}</h2>
-            <p class="text-xs text-stone-500">
-              {{ event.start_date|date:"d.m.Y" }} – {{ event.end_date|date:"d.m.Y" }}
-              {% if event.theme_label %} · {{ event.theme_label }}{% endif %}
-            </p>
+    {% if history %}
+      <section class="space-y-3">
+        <div>
+          <p class="app-kicker text-[0.6rem] text-stone-500">Vergangen</p>
+          <h2 class="mt-1 text-lg font-semibold text-stone-200">Vergangene Türchen</h2>
+          <p class="mt-1 text-xs text-stone-500">Sie bleiben noch kurze Zeit lesbar und werden danach automatisch ausgeblendet.</p>
+        </div>
+        {% for event in history %}
+          <div class="app-card-soft p-5 opacity-80">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs uppercase tracking-[0.2em] text-stone-500">{{ event.get_kind_display }}</p>
+                <h3 class="mt-1 text-lg font-semibold text-stone-100">{{ event.title }}</h3>
+                <p class="text-xs text-stone-500">
+                  {{ event.start_date|date:"d.m.Y" }} – {{ event.end_date|date:"d.m.Y" }}
+                  {% if event.theme_label %} · {{ event.theme_label }}{% endif %}
+                </p>
+              </div>
+              <span class="chip">Vergangen</span>
+            </div>
+            <div class="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+              {% for door in event.doors.all %}
+                {% include "calendar/_surprise_door.html" with door=door error="" just_opened=False paused=True can_open=False %}
+              {% endfor %}
+            </div>
           </div>
-        </div>
-        <div class="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-          {% for door in event.doors.all %}
-            {% include "calendar/_surprise_door.html" with door=door error="" just_opened=False paused=True can_open=False %}
-          {% endfor %}
-        </div>
+        {% endfor %}
       </section>
-    {% empty %}
-      {% if not active_event %}
-        <p class="text-sm text-stone-500">Noch keine vergangenen Türchen.</p>
-      {% endif %}
-    {% endfor %}
+    {% else %}
+      <p class="text-sm text-stone-500">Vergangene Türchen werden nach kurzer Zeit ausgeblendet.</p>
+    {% endif %}
   </div>
 {% endblock %}

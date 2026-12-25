@@ -293,7 +293,7 @@ cd /docker/club-zweisam
 GIT_COMMIT=$(git rev-parse --short HEAD) docker compose -f docker-compose.yml up -d --build caddy web db redis
 ```
 
-Der Footer zeigt dezent `v0.2.6 · <Commit> · dev|prod`. Die Semver steht in
+Der Footer zeigt dezent `v0.2.7 · <Commit> · dev|prod`. Die Semver steht in
 `backend/VERSION` und wird bei Releases gemeinsam mit `frontend/package.json`
 erhöht. Lokal liest die Dev-Instanz den Commit über den read-only `.git`-Mount
 aus `docker-compose.override.yml`; in Produktion kommt er als Build-Arg
@@ -324,7 +324,7 @@ auf denselben Server und ein Zertifikat mit `www`-SAN.
 - Gemeinsamer Vorschlags-Workflow für Séparée und Vorlieben mit Zwei-Owner-Zustimmung, Veto und Später-Liste.
 - Deep-Talk-Planung mit Termin und optionaler Begleitung, Benachrichtigung, Wartestatus und gemeinsamem Sessions-Link; Protokoll mit verschlüsselten Stichworten und Schreibschutz nach Sitzungsende.
 - Spielraum: Challenges spontan starten oder mit Termin, Annahme und Kalendereintrag planen; Flüsterpost für geheime Aufträge.
-- Systemgesteuerte Überraschungs-Türchen unter `/kalender/ueberraschungen/`: Wochenend-Überraschung (Sa/So), monatliche 7-Tage-Themenwoche und automatischer 24-Tage-Adventskalender (1.–24.12.), nie parallel; mit Pausieren, Überspringen, grafischer Öffnungsanimation und wiederholungsfreiem Aufgabenpool.
+- Systemgesteuerte Überraschungs-Türchen unter `/kalender/ueberraschungen/`: Wochenend-Überraschung (Sa/So), monatliche 7-Tage-Themenwoche und automatischer 24-Tage-Adventskalender (1.–24.12.), nie parallel; mit Pausieren, Überspringen, grafischer Öffnungsanimation, wiederholungsfreiem Aufgabenpool, konfigurierbarer Grace-Time für die Historie und prominenter Lounge-Ankündigung inklusive Vortags-Vorschau.
 - Landingpage mit Marketing-CTA, Open Graph, JSON-LD, robots.txt und sitemap.xml.
 - DateNight mit globalem Schnellzugriff im App-Dock, Chat-Hinweis und Push-Benachrichtigung.
 - Benachrichtigungs-Präferenzen je Ereignis und Kanal.

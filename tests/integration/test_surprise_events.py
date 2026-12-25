@@ -1,7 +1,8 @@
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -21,10 +22,14 @@ from apps.calendar.models import (
 from apps.calendar.surprises import (
     content_gaps,
     ensure_events_for_clubroom,
+    grace_days_for_kind,
+    history_events_for_clubroom,
+    lounge_announcement_state,
     select_prompts,
     theme_week_start_for,
     theme_week_theme_for,
     toggle_surprise_pause,
+    upcoming_content_gaps,
     weekend_category_for,
 )
 from apps.clubroom.models import Membership
@@ -37,9 +42,9 @@ from apps.feed.models import EVENT_SURPRISE_READY, FeedEvent, Notification
 
 pytestmark = pytest.mark.django_db
 
-SATURDAY = date(2027, 3, 6)
-SUNDAY = date(2027, 3, 7)
-SATURDAY_MARCH = date(2027, 3, 13)
+SATURDAY = date(2027, 5, 1)
+SUNDAY = date(2027, 5, 2)
+SATURDAY_JUNE = date(2027, 6, 5)
 
 
 def make_room(name="Überraschungsraum"):
@@ -276,6 +281,18 @@ def test_management_command_reports_created_events_and_gaps(monkeypatch):
             ],
         },
     )
+    monkeypatch.setattr(
+        "apps.calendar.management.commands.ensure_surprise_events.upcoming_content_gaps",
+        lambda: [
+            {
+                "clubroom_name": "Vorschauraum",
+                "kind_label": "Wochenend-Überraschung",
+                "theme_label": "Neugier",
+                "available": 1,
+                "needed": 2,
+            }
+        ],
+    )
     out = StringIO()
     call_command("ensure_surprise_events", stdout=out)
     output = out.getvalue()
@@ -283,6 +300,8 @@ def test_management_command_reports_created_events_and_gaps(monkeypatch):
     assert "Inhaltslücke" in output
     assert "Testraum" in output
     assert "3/24" in output
+    assert "Bevorstehende Inhaltslücke" in output
+    assert "Vorschauraum" in output
 
 
 def test_prompts_do_not_repeat_and_prefer_unused_families():
@@ -376,11 +395,11 @@ def test_pause_cancels_active_event_and_blocks_new_until_resumed():
     assert toggle_surprise_pause(clubroom=clubroom, user=anna) is True
     event.refresh_from_db()
     assert event.status == STATUS_CANCELLED
-    assert ensure_events_for_clubroom(clubroom, today=SATURDAY_MARCH)["created"] is None
+    assert ensure_events_for_clubroom(clubroom, today=SATURDAY_JUNE)["created"] is None
     assert not SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_ACTIVE).exists()
 
     assert toggle_surprise_pause(clubroom=clubroom, user=anna) is False
-    created = ensure_events_for_clubroom(clubroom, today=SATURDAY_MARCH)["created"]
+    created = ensure_events_for_clubroom(clubroom, today=SATURDAY_JUNE)["created"]
     assert created is not None
     assert created.status == STATUS_ACTIVE
 
@@ -515,16 +534,354 @@ def test_pause_view_toggles_own_pause(client):
     assert not SurprisePause.objects.filter(clubroom=clubroom, user=anna).exists()
 
 
-def test_lounge_conductor_prioritizes_open_surprise_door():
+def test_grace_defaults_and_history_visibility():
+    clubroom, _, _ = make_room()
+    assert grace_days_for_kind(KIND_ADVENT) == 3
+    assert grace_days_for_kind(KIND_WEEKEND) == 1
+    assert grace_days_for_kind(KIND_THEME_WEEK) == 1
+
+    advent = SurpriseEvent.objects.create(
+        clubroom=clubroom,
+        kind=KIND_ADVENT,
+        title="Adventskalender Test",
+        start_date=date(2027, 12, 1),
+        end_date=date(2027, 12, 24),
+        status=STATUS_COMPLETED,
+    )
+    weekend = SurpriseEvent.objects.create(
+        clubroom=clubroom,
+        kind=KIND_WEEKEND,
+        title="Wochenende Test",
+        start_date=date(2027, 5, 1),
+        end_date=date(2027, 5, 2),
+        status=STATUS_COMPLETED,
+    )
+    theme_week = SurpriseEvent.objects.create(
+        clubroom=clubroom,
+        kind=KIND_THEME_WEEK,
+        title="Themenwoche Test",
+        start_date=date(2027, 5, 17),
+        end_date=date(2027, 5, 23),
+        status=STATUS_COMPLETED,
+    )
+
+    assert advent in history_events_for_clubroom(clubroom, today=date(2027, 12, 27))
+    assert advent not in history_events_for_clubroom(clubroom, today=date(2027, 12, 28))
+    assert weekend in history_events_for_clubroom(clubroom, today=date(2027, 5, 3))
+    assert weekend not in history_events_for_clubroom(clubroom, today=date(2027, 5, 4))
+    assert theme_week in history_events_for_clubroom(clubroom, today=date(2027, 5, 24))
+    assert theme_week not in history_events_for_clubroom(clubroom, today=date(2027, 5, 25))
+    assert SurpriseEvent.objects.filter(pk=advent.pk).exists()
+
+
+@override_settings(SURPRISE_GRACE_DAYS_ADVENT=0)
+def test_grace_can_be_overridden_and_hides_the_day_after_end():
+    clubroom, _, _ = make_room()
+    event = SurpriseEvent.objects.create(
+        clubroom=clubroom,
+        kind=KIND_ADVENT,
+        title="Adventskalender kurz",
+        start_date=date(2027, 12, 1),
+        end_date=date(2027, 12, 24),
+        status=STATUS_COMPLETED,
+    )
+    assert grace_days_for_kind(KIND_ADVENT) == 0
+    assert event in history_events_for_clubroom(clubroom, today=date(2027, 12, 24))
+    assert event not in history_events_for_clubroom(clubroom, today=date(2027, 12, 25))
+
+
+def test_history_view_marks_expired_event_and_hides_it_after_grace(client, monkeypatch):
+    clubroom, anna, _ = make_room()
+    event = SurpriseEvent.objects.create(
+        clubroom=clubroom,
+        kind=KIND_ADVENT,
+        title="Adventskalender 2027",
+        start_date=date(2027, 12, 1),
+        end_date=date(2027, 12, 24),
+        status=STATUS_COMPLETED,
+    )
+    client.force_login(anna)
+    monkeypatch.setattr(timezone, "localdate", lambda *args, **kwargs: date(2027, 12, 27))
+    body = client.get(reverse("calendar:surprises")).content.decode()
+    assert "Vergangene Türchen" in body
+    assert "Adventskalender 2027" in body
+    assert "Vergangen" in body
+
+    monkeypatch.setattr(timezone, "localdate", lambda *args, **kwargs: date(2027, 12, 28))
+    body = client.get(reverse("calendar:surprises")).content.decode()
+    assert "Adventskalender 2027" not in body
+    assert "Vergangene Türchen werden nach kurzer Zeit ausgeblendet." in body
+    assert SurpriseEvent.objects.filter(pk=event.pk).exists()
+
+
+def test_lounge_announcement_pending_running_and_finished():
+    clubroom, anna, _ = make_room()
+    event = make_event(
+        clubroom,
+        start_date=SATURDAY,
+        length=2,
+        title="Wochenend-Überraschung: Erinnerung",
+    )
+    first = SurpriseDoor.objects.create(
+        event=event,
+        day=1,
+        title="Verborgener Titel",
+        content="Verborgener Inhalt",
+        category="erinnerung",
+    )
+    second = SurpriseDoor.objects.create(
+        event=event,
+        day=2,
+        title="Zweiter Titel",
+        content="Zweiter Inhalt",
+        category="erinnerung",
+    )
+
+    pending = lounge_announcement_state(clubroom, anna, today=SATURDAY)
+    assert pending["state"] == "pending"
+    assert pending["kind"] == KIND_WEEKEND
+    assert pending["kind_label"] == "Wochenend-Überraschung"
+    assert pending["door_day"] == 1
+    assert pending["url"] == reverse("calendar:surprises")
+    assert "title" not in pending
+    assert "theme" not in pending
+    assert "Verborgener Inhalt" not in str(pending)
+
+    first.opened_at = timezone.now()
+    first.opened_by = anna
+    first.save(update_fields=["opened_at", "opened_by", "updated_at"])
+    running = lounge_announcement_state(clubroom, anna, today=SATURDAY)
+    assert running["state"] == "running"
+    assert running["next_date"] == SUNDAY
+    assert running["next_is_tomorrow"] is True
+
+    second.skipped_at = timezone.now()
+    second.skipped_by = anna
+    second.save(update_fields=["skipped_at", "skipped_by", "updated_at"])
+    finished = lounge_announcement_state(clubroom, anna, today=SATURDAY)
+    assert finished["state"] == "running"
+    assert finished["next_date"] is None
+    assert finished["end_date"] == SUNDAY
+
+
+def test_lounge_announcement_preview_day_before_only():
+    clubroom, anna, _ = make_room()
+    preview = lounge_announcement_state(clubroom, anna, today=date(2026, 12, 25))
+    assert preview["state"] == "preview"
+    assert preview["kind"] == KIND_WEEKEND
+    assert preview["kind_label"] == "Wochenend-Überraschung"
+    assert preview["starts_on"] == date(2026, 12, 26)
+    assert "title" not in preview
+    assert "theme" not in preview
+
+    assert lounge_announcement_state(clubroom, anna, today=date(2026, 12, 27)) is None
+
+    advent_preview = lounge_announcement_state(clubroom, anna, today=date(2027, 11, 30))
+    assert advent_preview["state"] == "preview"
+    assert advent_preview["kind"] == KIND_ADVENT
+    assert advent_preview["kind_label"] == "Adventskalender"
+
+    chosen_start = theme_week_start_for(clubroom, 2027, 1)
+    assert chosen_start is not None
+    theme_preview = lounge_announcement_state(
+        clubroom, anna, today=chosen_start - timedelta(days=1)
+    )
+    assert theme_preview["state"] == "preview"
+    assert theme_preview["kind"] == KIND_THEME_WEEK
+    assert theme_preview["kind_label"] == "Themenwoche"
+    assert "theme" not in theme_preview
+
+
+def test_lounge_announcement_preview_requires_available_content():
+    clubroom, anna, _ = make_room()
+    SurprisePrompt.objects.all().delete()
+    assert lounge_announcement_state(clubroom, anna, today=date(2026, 12, 25)) is None
+
+
+def test_lounge_page_shows_pending_and_running_announcement(client, monkeypatch):
+    clubroom, anna, _ = make_room()
+    monkeypatch.setattr(timezone, "localdate", lambda *args, **kwargs: SATURDAY)
+    event = make_event(clubroom, start_date=SATURDAY, length=2)
+    door = SurpriseDoor.objects.create(
+        event=event,
+        day=1,
+        title="Verborgener Titel",
+        content="Verborgener Inhalt",
+    )
+    SurpriseDoor.objects.create(event=event, day=2, title="Zweiter Titel", content="Zweiter Inhalt")
+    client.force_login(anna)
+    response = client.get(reverse("lounge:index") + "?dismiss_action=1")
+    assert response.status_code == 200
+    body = response.content.decode()
+    assert "surprise-lounge-banner--pending" in body
+    assert "Ein Türchen wartet" in body
+    assert "Türchen öffnen" in body
+    assert reverse("calendar:surprises") in body
+    assert "Verborgener Titel" not in body
+    assert "Verborgener Inhalt" not in body
+
+    door.opened_at = timezone.now()
+    door.opened_by = anna
+    door.save(update_fields=["opened_at", "opened_by", "updated_at"])
+    body = client.get(reverse("lounge:index")).content.decode()
+    assert "surprise-lounge-banner--running" in body
+    assert "Nächstes Türchen morgen" in body
+    assert "Türchen öffnen" not in body
+
+
+def test_lounge_page_shows_preview_without_creating_event(client, monkeypatch):
+    clubroom, anna, _ = make_room()
+    monkeypatch.setattr(timezone, "localdate", lambda *args, **kwargs: date(2026, 12, 25))
+    client.force_login(anna)
+    response = client.get(reverse("lounge:index"))
+    assert response.status_code == 200
+    body = response.content.decode()
+    assert "surprise-lounge-banner--preview" in body
+    assert "Morgen wartet eine Überraschung" in body
+    assert "Morgen beginnt die Wochenend-Überraschung." in body
+    assert not SurpriseEvent.objects.filter(clubroom=clubroom).exists()
+
+
+def test_lounge_announcement_hidden_for_paused_and_non_owner(client, monkeypatch):
+    clubroom, anna, bea = make_room()
+    monkeypatch.setattr(timezone, "localdate", lambda *args, **kwargs: SATURDAY)
+    event = make_event(clubroom, start_date=SATURDAY, length=2)
+    SurpriseDoor.objects.create(event=event, day=1, title="Titel", content="Inhalt")
+    guest = User.objects.create_user(
+        username="loungegast", email="loungegast@example.com", password="sehr-geheim-1234"
+    )
+    Membership.objects.create(clubroom=clubroom, user=guest, role=GUEST)
+    SurprisePause.objects.create(clubroom=clubroom, user=bea)
+    client.force_login(anna)
+    body = client.get(reverse("lounge:index")).content.decode()
+    assert "surprise-lounge-banner" not in body
+
+    SurprisePause.objects.filter(clubroom=clubroom, user=bea).delete()
+    client.force_login(guest)
+    body = client.get(reverse("lounge:index")).content.decode()
+    assert "lounge-surprise-announcement" not in body
+
+
+def test_lounge_announcement_live_endpoint_ensures_and_renders_preview(client, monkeypatch):
+    clubroom, anna, _ = make_room()
+    monkeypatch.setattr(timezone, "localdate", lambda *args, **kwargs: date(2026, 12, 25))
+    client.force_login(anna)
+    response = client.get(reverse("calendar:surprise_announcement_live"))
+    assert response.status_code == 200
+    body = response.content.decode()
+    assert "Morgen wartet eine Überraschung" in body
+    assert "Morgen beginnt die Wochenend-Überraschung." in body
+    assert reverse("calendar:surprise_announcement_live") in body
+    assert not SurpriseEvent.objects.filter(clubroom=clubroom).exists()
+
+    guest = User.objects.create_user(
+        username="livegast", email="livegast@example.com", password="sehr-geheim-1234"
+    )
+    Membership.objects.create(clubroom=clubroom, user=guest, role=GUEST)
+    client.force_login(guest)
+    assert client.get(reverse("calendar:surprise_announcement_live")).status_code == 403
+
+
+def test_next_action_does_not_duplicate_surprise_announcement():
     from apps.lounge.services import next_action
 
     clubroom, anna, _ = make_room()
     ensure_events_for_clubroom(clubroom, today=SATURDAY)
-    now = datetime(2027, 3, 6, 12, 0, tzinfo=timezone.get_current_timezone())
-    action = next_action(clubroom=clubroom, user=anna, now=now)
-    assert action["key"] == "surprise"
-    assert "Türchen" in action["title"]
-    assert action["url"] == reverse("calendar:surprises")
+    action = next_action(clubroom=clubroom, user=anna, now=timezone.now())
+    assert action["key"] != "surprise"
+
+
+def test_theme_week_catches_up_within_chosen_week_and_beats_weekend():
+    clubroom, _, _ = make_room()
+    chosen_start = theme_week_start_for(clubroom, 2027, 1)
+    assert chosen_start is not None
+    wednesday = chosen_start + timedelta(days=2)
+    result = ensure_events_for_clubroom(clubroom, today=wednesday)
+    event = result["created"]
+    assert event is not None
+    assert event.kind == KIND_THEME_WEEK
+    assert event.start_date == chosen_start
+    assert event.end_date == chosen_start + timedelta(days=6)
+    assert event.doors.count() == 7
+    assert event.doors.get(day=1).is_available(wednesday)
+    assert event.doors.get(day=3).is_available(wednesday)
+    assert not event.doors.get(day=4).is_available(wednesday)
+    assert event.doors.get(day=2).notified_at is None
+    assert event.doors.get(day=3).notified_at is not None
+    assert not SurpriseEvent.objects.filter(clubroom=clubroom, kind=KIND_WEEKEND).exists()
+
+    second_room, _, _ = make_room(name="Samstag-Nachholraum")
+    second_start = theme_week_start_for(second_room, 2027, 1)
+    assert second_start is not None
+    saturday = second_start + timedelta(days=5)
+    catch_up = ensure_events_for_clubroom(second_room, today=saturday)["created"]
+    assert catch_up is not None
+    assert catch_up.kind == KIND_THEME_WEEK
+    assert catch_up.start_date == second_start
+    assert not SurpriseEvent.objects.filter(clubroom=second_room, kind=KIND_WEEKEND).exists()
+
+
+def test_after_advent_timeline_grace_weekend_and_december_theme_pause():
+    clubroom, anna, _ = make_room()
+    legacy = SurpriseEvent.objects.create(
+        clubroom=clubroom,
+        kind=KIND_ADVENT,
+        title="Adventskalender 2026",
+        start_date=date(2026, 12, 1),
+        end_date=date(2026, 12, 24),
+        status=STATUS_ACTIVE,
+        is_system=False,
+    )
+    result = ensure_events_for_clubroom(clubroom, today=date(2026, 12, 25))
+    legacy.refresh_from_db()
+    assert legacy.status == STATUS_COMPLETED
+    assert result["created"] is None
+    assert legacy in history_events_for_clubroom(clubroom, today=date(2026, 12, 27))
+    assert legacy not in history_events_for_clubroom(clubroom, today=date(2026, 12, 28))
+    preview = lounge_announcement_state(clubroom, anna, today=date(2026, 12, 25))
+    assert preview["state"] == "preview"
+    assert preview["kind"] == KIND_WEEKEND
+
+    weekend = ensure_events_for_clubroom(clubroom, today=date(2026, 12, 26))["created"]
+    assert weekend is not None
+    assert weekend.kind == KIND_WEEKEND
+    assert weekend.start_date == date(2026, 12, 26)
+    assert weekend.end_date == date(2026, 12, 27)
+    assert legacy in history_events_for_clubroom(clubroom, today=date(2026, 12, 26))
+
+    after = ensure_events_for_clubroom(clubroom, today=date(2026, 12, 28))
+    assert after["created"] is None
+    weekend.refresh_from_db()
+    assert weekend.status == STATUS_COMPLETED
+    assert SurpriseEvent.objects.filter(clubroom=clubroom, kind=KIND_THEME_WEEK).count() == 0
+
+
+def test_upcoming_content_gaps_warns_ahead_without_usage():
+    clubroom, _, _ = make_room()
+    SurprisePrompt.objects.all().delete()
+    today = date(2027, 6, 1)
+    gaps = upcoming_content_gaps(today=today)
+    weekend_gaps = [
+        gap for gap in gaps if gap["clubroom"].pk == clubroom.pk and gap["kind"] == KIND_WEEKEND
+    ]
+    assert weekend_gaps
+    assert weekend_gaps[0]["needed"] == 2
+
+    saturday = date(2027, 6, 5)
+    category = weekend_category_for(clubroom, saturday)
+    for index in range(2):
+        SurprisePrompt.objects.create(
+            family_key=f"familie-{index}",
+            category=category,
+            themes=["naehe"],
+            title=f"Titel {index}",
+            text=f"Eine ausreichend lange Aufgabe Nummer {index} für den Test.",
+        )
+    gaps = upcoming_content_gaps(today=today)
+    assert not [
+        gap for gap in gaps if gap["clubroom"].pk == clubroom.pk and gap["kind"] == KIND_WEEKEND
+    ]
+    assert ContentUsage.objects.count() == 0
 
 
 class FakeProvider:

@@ -174,6 +174,7 @@ TEMPLATES = [
                 "apps.clubroom.context_processors.navigation",
                 "apps.core.context_processors.live",
                 "apps.core.context_processors.version",
+                "apps.core.context_processors.surprise_announcement",
                 "apps.pages.context_processors.site_content",
                 "apps.waitlist.context_processors.prelaunch",
             ],
@@ -246,6 +247,9 @@ BING_SITE_VERIFICATION = env("BING_SITE_VERIFICATION", "")
 POINTS_DAILY_CAP = int(env("POINTS_DAILY_CAP", "10"))
 POINTS_CHALLENGE_DAILY_CAP = int(env("POINTS_CHALLENGE_DAILY_CAP", "3"))
 WISH_RETENTION_DAYS = int(env("WISH_RETENTION_DAYS", "90"))
+SURPRISE_GRACE_DAYS_ADVENT = int(env("SURPRISE_GRACE_DAYS_ADVENT", "3"))
+SURPRISE_GRACE_DAYS_WEEKEND = int(env("SURPRISE_GRACE_DAYS_WEEKEND", "1"))
+SURPRISE_GRACE_DAYS_THEME_WEEK = int(env("SURPRISE_GRACE_DAYS_THEME_WEEK", "1"))
 
 CONTENT_STUDIO_ENABLED = env_bool("CONTENT_STUDIO_ENABLED", False)
 AI_PROVIDER = (env("AI_PROVIDER", "null") or "null").strip().lower()

@@ -1,0 +1,53 @@
+{% if announcement %}
+  <section class="surprise-lounge-banner surprise-lounge-banner--{{ announcement.state }}"
+           aria-label="Überraschungs-Hinweis">
+    <div class="surprise-lounge-banner__icon" aria-hidden="true">
+      <span class="surprise-lounge-banner__door">
+        <span class="surprise-lounge-banner__glow"></span>
+        <span class="surprise-lounge-banner__star">✦</span>
+      </span>
+    </div>
+    <div class="min-w-0 flex-1">
+      {% if announcement.state == "pending" %}
+        <p class="surprise-lounge-banner__kicker">Überraschung wartet</p>
+        <h2 class="surprise-lounge-banner__title">Ein Türchen wartet</h2>
+        <p class="surprise-lounge-banner__text">
+          {{ announcement.kind_label }} · Tür {{ announcement.door_day }} ist bereit für euch.
+        </p>
+      {% elif announcement.state == "running" %}
+        <p class="surprise-lounge-banner__kicker">Überraschung läuft</p>
+        <h2 class="surprise-lounge-banner__title">
+          {% if announcement.next_date %}
+            {% if announcement.next_is_tomorrow %}
+              Nächstes Türchen morgen
+            {% else %}
+              Nächstes Türchen am {{ announcement.next_date|date:"d.m.Y" }}
+            {% endif %}
+          {% else %}
+            Alle Türchen für dieses Event geöffnet
+          {% endif %}
+        </h2>
+        <p class="surprise-lounge-banner__text">
+          {{ announcement.kind_label }} · läuft bis {{ announcement.end_date|date:"d.m.Y" }}.
+        </p>
+      {% elif announcement.state == "preview" %}
+        <p class="surprise-lounge-banner__kicker">Vorschau</p>
+        <h2 class="surprise-lounge-banner__title">Morgen wartet eine Überraschung</h2>
+        <p class="surprise-lounge-banner__text">
+          {% if announcement.kind == "advent" %}
+            Morgen beginnt der Adventskalender.
+          {% elif announcement.kind == "weekend" %}
+            Morgen beginnt die Wochenend-Überraschung.
+          {% else %}
+            Morgen beginnt eine Themenwoche.
+          {% endif %}
+        </p>
+      {% endif %}
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
+      <a href="{{ announcement.url }}" class="btn-primary text-sm">
+        {% if announcement.state == "pending" %}Türchen öffnen{% else %}Ansehen{% endif %}
+      </a>
+    </div>
+  </section>
+{% endif %}

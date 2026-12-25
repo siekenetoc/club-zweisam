@@ -75,7 +75,24 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="mt-2 text-sm text-stone-300">Aktuell keine Inhaltslücken bei geplanten Überraschungen.</p>
+          <p class="mt-2 text-sm text-stone-300">Aktuell keine akuten Inhaltslücken bei Überraschungen.</p>
+        {% endif %}
+        {% if surprise_upcoming_content_gaps %}
+          <div class="mt-4 border-t border-white/10 pt-3">
+            <p class="text-xs uppercase tracking-widest text-stone-500">Vorausschau</p>
+            <p class="mt-2 text-sm text-amber-200">
+              Für die nächsten geplanten Events fehlen Aufgaben:
+            </p>
+            <ul class="mt-2 space-y-2 text-sm text-stone-300">
+              {% for gap in surprise_upcoming_content_gaps %}
+                <li>
+                  <span class="text-stone-100">{{ gap.clubroom_name }}</span> ·
+                  {{ gap.kind_label }}{% if gap.theme_label %} · {{ gap.theme_label }}{% endif %} ·
+                  {{ gap.available }}/{{ gap.needed }} Aufgaben
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
         {% endif %}
         <p class="mt-2 text-xs text-stone-500">
           Neue Varianten im Content-Studio erzeugen, prüfen und freigeben – der nächste Lauf nutzt sie automatisch.

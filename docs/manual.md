@@ -1191,9 +1191,22 @@ gleichzeitig:
   Mikro-Thema.
 - **7-Tage-Themenwoche:** Montag bis Sonntag, höchstens einmal pro Kalendermonat
   und nie im Dezember. Die Themen sind Nähe, Erinnerungen, Neugier, Grenzen und
-  kleine Gesten.
+  kleine Gesten. Die gewählte Woche wird auch dann nachgeholt, wenn Montag oder
+  ein Cron-Lauf verpasst wurde; nachgeholte Tage sind sofort verfügbar.
 - **Adventskalender:** automatisch vom 1. bis 24. Dezember mit 24 Aufgaben und
   Vorrang vor allen anderen Events.
+- **Grace-Time:** Abgeschlossene Events bleiben nur kurz in der Historie
+  sichtbar und werden danach aus der Oberfläche ausgeblendet, ohne gelöscht zu
+  werden. Standard: 3 Tage nach dem Adventskalender, 1 Tag nach Wochenend- und
+  Themenwochen-Events; per ENV (`SURPRISE_GRACE_DAYS_ADVENT`,
+  `SURPRISE_GRACE_DAYS_WEEKEND`, `SURPRISE_GRACE_DAYS_THEME_WEEK`) einstellbar.
+- **Lounge-Ankündigung:** Eine eigene, nicht ausblendbare Banner-Karte oben in
+  der Lounge begleitet das ganze Event. Bei wartendem Türchen zeigt sie den
+  stärksten Zustand mit „Türchen öffnen“; danach „Nächstes Türchen morgen“ bzw.
+  die Laufzeit. Am Vortag eines startenden Events erscheint eine Vorschau
+  („Morgen wartet eine Überraschung“), ohne Inhalt, Titel oder Thema zu
+  verraten. Die Ankündigung ist unabhängig von „Heute für euch“/„Später“ und
+  wird live aktualisiert.
 
 Die Überraschungen sind standardmäßig aktiv. Beide Hauptmitglieder müssen im
 Clubraum vorhanden sein; jedes Hauptmitglied kann die Überraschungen für sich

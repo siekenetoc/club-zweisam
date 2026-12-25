@@ -1,7 +1,9 @@
 import hashlib
 from datetime import date, timedelta
 
+from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -24,8 +26,14 @@ from apps.calendar.models import (
 )
 from apps.clubroom.models import Clubroom, Membership
 from apps.clubroom.permissions import OWNER
+from apps.core.live import fingerprint
 
 SURPRISE_PROMPT_CONTENT_TYPE = "calendar.surprise_prompt"
+GRACE_SETTING_BY_KIND = {
+    KIND_ADVENT: ("SURPRISE_GRACE_DAYS_ADVENT", 3),
+    KIND_WEEKEND: ("SURPRISE_GRACE_DAYS_WEEKEND", 1),
+    KIND_THEME_WEEK: ("SURPRISE_GRACE_DAYS_THEME_WEEK", 1),
+}
 
 
 def _owner_ids(clubroom):
@@ -215,6 +223,26 @@ def record_prompt_usage(clubroom, prompts, context):
     )
 
 
+def grace_days_for_kind(kind):
+    setting_name, default = GRACE_SETTING_BY_KIND.get(kind, (None, 0))
+    value = getattr(settings, setting_name, default) if setting_name else default
+    return max(0, int(value))
+
+
+def history_events_for_clubroom(clubroom, today=None, limit=12):
+    today = today or timezone.localdate()
+    visibility = Q()
+    for kind in GRACE_SETTING_BY_KIND:
+        cutoff = today - timedelta(days=grace_days_for_kind(kind))
+        visibility |= Q(kind=kind, end_date__gte=cutoff)
+    return list(
+        SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_COMPLETED)
+        .filter(visibility)
+        .prefetch_related("doors")
+        .order_by("-start_date", "-id")[:limit]
+    )
+
+
 def weekend_category_for(clubroom, saturday):
     return _deterministic_pick(
         f"weekend-category:{clubroom.pk}:{saturday.isoformat()}",
@@ -249,6 +277,17 @@ def weekend_saturday_for(today):
     return None
 
 
+def chosen_theme_week_start(clubroom, today):
+    if today.month == 12:
+        return None
+    chosen_start = theme_week_start_for(clubroom, today.year, today.month)
+    if chosen_start is None:
+        return None
+    if chosen_start <= today <= chosen_start + timedelta(days=6):
+        return chosen_start
+    return None
+
+
 def due_event_spec(clubroom, today):
     if today.month == 12 and 1 <= today.day <= 24:
         start_date = date(today.year, 12, 1)
@@ -264,6 +303,23 @@ def due_event_spec(clubroom, today):
             "themes": None,
             "balance_categories": True,
             "theme_label": "Adventszeit",
+        }
+
+    chosen_start = chosen_theme_week_start(clubroom, today)
+    if chosen_start is not None:
+        theme = theme_week_theme_for(clubroom, chosen_start.year, chosen_start.month)
+        return {
+            "kind": KIND_THEME_WEEK,
+            "theme": theme,
+            "title": THEME_LABELS[theme],
+            "start_date": chosen_start,
+            "end_date": chosen_start + timedelta(days=6),
+            "count": 7,
+            "seed": f"theme-week:{chosen_start.isoformat()}",
+            "category": "",
+            "themes": [theme],
+            "balance_categories": False,
+            "theme_label": THEME_LABELS[theme],
         }
 
     saturday = weekend_saturday_for(today)
@@ -282,24 +338,6 @@ def due_event_spec(clubroom, today):
             "balance_categories": False,
             "theme_label": PROMPT_CATEGORY_LABELS[category],
         }
-
-    if today.weekday() == 0 and today.month != 12:
-        chosen_start = theme_week_start_for(clubroom, today.year, today.month)
-        if chosen_start == today:
-            theme = theme_week_theme_for(clubroom, today.year, today.month)
-            return {
-                "kind": KIND_THEME_WEEK,
-                "theme": theme,
-                "title": THEME_LABELS[theme],
-                "start_date": today,
-                "end_date": today + timedelta(days=6),
-                "count": 7,
-                "seed": f"theme-week:{today.isoformat()}",
-                "category": "",
-                "themes": [theme],
-                "balance_categories": False,
-                "theme_label": THEME_LABELS[theme],
-            }
     return None
 
 
@@ -495,6 +533,120 @@ def content_gaps(today=None):
         prompts = _prompts_for_spec(clubroom, spec)
         if len(prompts) < spec["count"]:
             gaps.append(_gap_payload(clubroom, spec, len(prompts)))
+    return gaps
+
+
+def _preview_available(clubroom, spec):
+    start_date = spec["start_date"]
+    if spec["kind"] == KIND_ADVENT:
+        existing = _advent_event_for(clubroom, start_date)
+        if existing is not None:
+            return existing.status != STATUS_CANCELLED and existing.end_date >= start_date
+    elif _event_exists(clubroom, spec):
+        return False
+    prompts = _prompts_for_spec(clubroom, spec)
+    return len(prompts) >= spec["count"]
+
+
+def lounge_announcement_state(clubroom, user, today=None):
+    today = today or timezone.localdate()
+    if not surprise_state(clubroom)["ready"]:
+        return None
+    url = reverse("calendar:surprises")
+    event = (
+        SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_ACTIVE)
+        .prefetch_related("doors")
+        .first()
+    )
+    if event is not None:
+        doors = list(event.doors.all())
+        pending = next(
+            (
+                door
+                for door in doors
+                if door.opened_at is None and door.skipped_at is None and door.available_on <= today
+            ),
+            None,
+        )
+        base = {
+            "kind": event.kind,
+            "kind_label": event.get_kind_display(),
+            "url": url,
+            "end_date": event.end_date,
+        }
+        if pending is not None:
+            return {**base, "state": "pending", "door_day": pending.day}
+        next_door = next(
+            (
+                door
+                for door in doors
+                if door.opened_at is None and door.skipped_at is None and door.available_on > today
+            ),
+            None,
+        )
+        return {
+            **base,
+            "state": "running",
+            "next_date": next_door.available_on if next_door is not None else None,
+            "next_is_tomorrow": bool(
+                next_door is not None and next_door.available_on == today + timedelta(days=1)
+            ),
+        }
+
+    tomorrow = today + timedelta(days=1)
+    spec = due_event_spec(clubroom, tomorrow)
+    if spec is not None and spec["start_date"] == tomorrow and _preview_available(clubroom, spec):
+        return {
+            "state": "preview",
+            "kind": spec["kind"],
+            "kind_label": dict(KIND_CHOICES).get(spec["kind"], spec["kind"]),
+            "starts_on": tomorrow,
+            "url": url,
+        }
+    return None
+
+
+def lounge_announcement_context(clubroom, user, today=None):
+    today = today or timezone.localdate()
+    announcement = lounge_announcement_state(clubroom, user, today)
+    extra_parts = [
+        f"user:{user.pk}",
+        f"day:{today.isoformat()}",
+        f"state:{announcement['state'] if announcement else 'none'}",
+    ]
+    if announcement:
+        for key in ("kind", "door_day", "next_date", "next_is_tomorrow", "end_date"):
+            extra_parts.append(f"{key}:{announcement.get(key)}")
+    version = fingerprint(
+        SurpriseEvent.objects.filter(clubroom=clubroom, status=STATUS_ACTIVE),
+        SurpriseDoor.objects.filter(
+            event__clubroom=clubroom,
+            event__status=STATUS_ACTIVE,
+        ),
+        SurprisePause.objects.filter(clubroom=clubroom),
+        extra=":".join(extra_parts),
+    )
+    return announcement, version
+
+
+def upcoming_content_gaps(today=None, horizon_days=40):
+    today = today or timezone.localdate()
+    gaps = []
+    for clubroom in Clubroom.objects.filter(deleted_at__isnull=True).order_by("id"):
+        if not surprise_state(clubroom)["ready"]:
+            continue
+        seen_kinds = set()
+        for offset in range(1, horizon_days + 1):
+            day = today + timedelta(days=offset)
+            spec = due_event_spec(clubroom, day)
+            if spec is None or spec["start_date"] != day:
+                continue
+            if spec["kind"] in seen_kinds or _event_exists(clubroom, spec):
+                continue
+            seen_kinds.add(spec["kind"])
+            prompts = _prompts_for_spec(clubroom, spec)
+            if len(prompts) < spec["count"]:
+                gaps.append(_gap_payload(clubroom, spec, len(prompts)))
     return gaps
 
 

@@ -855,6 +855,92 @@
   .surprise-door__skip {
     @apply text-[0.62rem] text-stone-500 underline decoration-white/10 underline-offset-2 transition hover:text-amber-200;
   }
+
+  .surprise-lounge-banner {
+    @apply relative flex flex-col gap-4 overflow-hidden rounded-3xl border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6;
+  }
+
+  .surprise-lounge-banner--pending {
+    border-color: rgba(245, 185, 66, 0.45);
+    background: linear-gradient(
+      135deg,
+      rgba(245, 185, 66, 0.22),
+      rgba(240, 138, 122, 0.09) 55%,
+      rgba(139, 216, 189, 0.07)
+    );
+    box-shadow: 0 22px 65px -35px rgba(245, 185, 66, 0.95);
+    animation: surprise-lounge-glow 3.2s ease-in-out infinite;
+  }
+
+  .surprise-lounge-banner--running {
+    border-color: rgba(139, 216, 189, 0.26);
+    background: linear-gradient(
+      135deg,
+      rgba(139, 216, 189, 0.12),
+      rgba(245, 185, 66, 0.06) 60%,
+      rgba(255, 255, 255, 0.02)
+    );
+  }
+
+  .surprise-lounge-banner--preview {
+    border-color: rgba(245, 185, 66, 0.28);
+    background: linear-gradient(
+      135deg,
+      rgba(245, 185, 66, 0.1),
+      rgba(255, 255, 255, 0.025)
+    );
+  }
+
+  .surprise-lounge-banner__icon {
+    @apply flex shrink-0 items-center justify-center;
+  }
+
+  .surprise-lounge-banner__door {
+    position: relative;
+    display: flex;
+    height: 4rem;
+    width: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 1.4rem 1.4rem 0.3rem 0.3rem;
+    border: 1px solid rgba(245, 185, 66, 0.45);
+    background: linear-gradient(150deg, rgba(245, 185, 66, 0.4), rgba(68, 64, 60, 0.85) 55%, #1c1917);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -8px 14px rgba(0, 0, 0, 0.35);
+  }
+
+  .surprise-lounge-banner--running .surprise-lounge-banner__door {
+    border-color: rgba(139, 216, 189, 0.45);
+    background: linear-gradient(150deg, rgba(139, 216, 189, 0.35), rgba(68, 64, 60, 0.85) 55%, #1c1917);
+  }
+
+  .surprise-lounge-banner__glow {
+    position: absolute;
+    inset: 3px;
+    border-radius: inherit;
+    background: radial-gradient(circle at 50% 45%, rgba(254, 243, 199, 0.7), transparent 70%);
+    opacity: 0.65;
+  }
+
+  .surprise-lounge-banner__star {
+    @apply relative text-lg text-amber-100;
+    text-shadow: 0 0 12px rgba(245, 185, 66, 0.9);
+  }
+
+  .surprise-lounge-banner__kicker {
+    @apply text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-amber-300;
+  }
+
+  .surprise-lounge-banner--running .surprise-lounge-banner__kicker {
+    @apply text-emerald-300;
+  }
+
+  .surprise-lounge-banner__title {
+    @apply mt-1 text-xl font-semibold text-stone-50;
+  }
+
+  .surprise-lounge-banner__text {
+    @apply mt-1 text-sm text-stone-300;
+  }
 }
 
 @keyframes live-pulse {
@@ -1297,13 +1383,26 @@
   }
 }
 
+@keyframes surprise-lounge-glow {
+  0%,
+  100% {
+    box-shadow: 0 18px 55px -35px rgba(245, 185, 66, 0.7);
+  }
+  50% {
+    box-shadow:
+      0 22px 70px -28px rgba(245, 185, 66, 1),
+      0 0 0 1px rgba(245, 185, 66, 0.18);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .live-dot,
   .live-updated,
   .partner-presence,
   .partner-presence__mark,
   .surprise-door,
-  .surprise-door * {
+  .surprise-door *,
+  .surprise-lounge-banner {
     animation: none !important;
     transition: none !important;
   }

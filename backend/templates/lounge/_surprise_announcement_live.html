@@ -1,0 +1,9 @@
+<div id="lounge-surprise-announcement"
+     class="{% if announcement %}mb-6{% endif %}"
+     data-live
+     {% if live_updates_enabled %}hx-get="{% url 'calendar:surprise_announcement_live' %}?v={{ live_version }}" hx-trigger="every {{ live_poll_fast_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"{% endif %}
+     aria-live="polite">
+  {% if announcement %}
+    {% include "lounge/_surprise_announcement.html" %}
+  {% endif %}
+</div>

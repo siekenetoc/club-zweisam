@@ -23,7 +23,7 @@ from apps.admin_panel.services import (
     request_break_glass,
     use_break_glass,
 )
-from apps.calendar.surprises import content_gaps
+from apps.calendar.surprises import content_gaps, upcoming_content_gaps
 from apps.clubroom.models import Clubroom, Membership
 from apps.core.permissions import is_platform_admin
 from apps.feed.delivery import send_via_channel
@@ -72,6 +72,9 @@ def dashboard(request):
             "is_superuser": request.user.is_superuser,
             "is_platform_admin": is_platform_admin_user,
             "surprise_content_gaps": content_gaps() if is_platform_admin_user else [],
+            "surprise_upcoming_content_gaps": (
+                upcoming_content_gaps() if is_platform_admin_user else []
+            ),
             "waitlist_confirmed_count": WaitlistEntry.objects.filter(
                 status=WaitlistEntry.STATUS_CONFIRMED
             ).count(),

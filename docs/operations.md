@@ -55,7 +55,7 @@ cd /docker/club-zweisam
 GIT_COMMIT=$(git rev-parse --short HEAD) docker compose -f docker-compose.yml up -d --build caddy web db redis
 ```
 
-Der Footer zeigt `v0.2.6 · <Commit> · dev|prod`. Die Semver steht in
+Der Footer zeigt `v0.2.7 · <Commit> · dev|prod`. Die Semver steht in
 `backend/VERSION` (Release: gemeinsam mit `frontend/package.json` erhöhen).
 Dev liest den Commit über den read-only `.git`-Mount aus
 `docker-compose.override.yml`; Prod über den Build-Arg `GIT_COMMIT`. Fehlt der
@@ -121,15 +121,29 @@ Per Cron/systemd täglich einplanen. `AuditEntry` wird nie gelöscht.
 docker compose exec web python manage.py ensure_surprise_events
 ```
 
-Täglich (z. B. kurz nach Mitternacht) per Cron/systemd einplanen. Der Befehl
-schließt abgelaufene Events ab, startet fällige Wochenend-, Themenwochen- oder
-Advents-Events (nie parallel), versendet neutrale Hinweise für neue Türchen und
-meldet Inhaltslücken, wenn der freigegebene Aufgabenpool für ein Event nicht
-reicht. Die Seite `/kalender/ueberraschungen/` und der Lounge-Konduktor ziehen
-die aktuelle Periode zusätzlich beim Aufruf nach, falls der Cron-Lauf ausfällt.
-Fehlende Aufgaben lassen sich im Content-Studio unter dem Typ
-„Überraschungs-Aufgabe“ erzeugen, prüfen und freigeben; Plattform-Admins sehen
-offene Lücken im Verwaltungs-Dashboard.
+Täglich (z. B. 00:05 Uhr) per Cron/systemd einplanen. Der Befehl schließt
+abgelaufene Events ab, startet fällige Wochenend-, Themenwochen- oder
+Advents-Events (nie parallel; verpasste Themenwochen werden innerhalb ihrer
+Woche nachgeholt), versendet neutrale Hinweise für neue Türchen und meldet akute
+sowie bevorstehende Inhaltslücken. Die Seite `/kalender/ueberraschungen/`, der
+Lounge-Konduktor und die Lounge-Ankündigung ziehen die aktuelle Periode
+zusätzlich beim Aufruf nach, falls der Cron-Lauf ausfällt. Fehlende Aufgaben
+lassen sich im Content-Studio unter dem Typ „Überraschungs-Aufgabe“ erzeugen,
+prüfen und freigeben; Plattform-Admins sehen offene und bevorstehende Lücken im
+Verwaltungs-Dashboard.
+
+Grace-Time in `.env` (Tage, inklusive Enddatum-Grenze, `0` = nur am Enddatum):
+
+```env
+SURPRISE_GRACE_DAYS_ADVENT=3
+SURPRISE_GRACE_DAYS_WEEKEND=1
+SURPRISE_GRACE_DAYS_THEME_WEEK=1
+```
+
+Nach Ablauf werden abgeschlossene Events nur aus der UI/Historie ausgeblendet;
+die Datensätze bleiben für Admin/Audit erhalten. Die prominente
+Lounge-Ankündigung mit Vortags-Vorschau ist an dieselben Regeln gekoppelt und
+erscheint live aktualisiert.
 
 ## Schlüsselrotation
 
