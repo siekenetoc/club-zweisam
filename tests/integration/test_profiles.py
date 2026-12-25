@@ -558,6 +558,80 @@ def test_empty_about_me_keeps_identity_check_open_and_can_be_filled(client):
     assert response.context["onboarding_own_next_url"] == ""
 
 
+def test_live_fahrplan_endpoints_refresh_after_section_is_saved(client):
+    clubroom, anna, _bea = make_room()
+    client.force_login(anna)
+
+    lounge = client.get(reverse("lounge:index"))
+    lounge_version = lounge.context["onboarding_live_version"]
+    assert reverse("lounge:onboarding_live") in lounge.content.decode()
+    assert client.get(reverse("lounge:onboarding_live"), {"v": lounge_version}).status_code == 204
+    client.post(
+        reverse("profiles:me"),
+        {
+            "section": "identity",
+            "display_name": "Anna Live",
+            "pronouns": "",
+            "bio": "Neu eingetragen.",
+        },
+    )
+    updated = client.get(reverse("lounge:onboarding_live"), {"v": lounge_version})
+    assert updated.status_code == 200
+    assert updated.context["onboarding_own_done"] == 1
+    assert "Neu eingetragen" not in updated.content.decode()
+    new_lounge_version = updated.context["live_version"]
+    assert (
+        client.get(reverse("lounge:onboarding_live"), {"v": new_lounge_version}).status_code == 204
+    )
+
+    profile_page = client.get(reverse("profiles:me"))
+    profile_version = profile_page.context["profile_live_version"]
+    assert reverse("profiles:profile_status_live") in profile_page.content.decode()
+    assert (
+        client.get(reverse("profiles:profile_status_live"), {"v": profile_version}).status_code
+        == 204
+    )
+    client.post(
+        reverse("profiles:me"),
+        {
+            "section": "likes",
+            "catalog_items": catalog_ids(POLARITY_LIKE, 3),
+            "custom": "",
+        },
+    )
+    updated_profile = client.get(reverse("profiles:profile_status_live"), {"v": profile_version})
+    assert updated_profile.status_code == 200
+    assert updated_profile.context["completion"]["done_count"] == 2
+    assert "Ich mag" in updated_profile.content.decode()
+
+    onboarding = client.get(reverse("profiles:onboarding") + "?schritt=mode")
+    fahrplan_version = onboarding.context["onboarding_fahrplan_version"]
+    assert reverse("profiles:onboarding_fahrplan_live") in onboarding.content.decode()
+    assert (
+        client.get(
+            reverse("profiles:onboarding_fahrplan_live"),
+            {"schritt": "mode", "v": fahrplan_version},
+        ).status_code
+        == 204
+    )
+    client.post(
+        reverse("profiles:onboarding"),
+        {
+            "step": "dislikes",
+            "catalog_items": catalog_ids(POLARITY_DISLIKE, 2),
+            "custom": "",
+        },
+    )
+    updated_fahrplan = client.get(
+        reverse("profiles:onboarding_fahrplan_live"),
+        {"schritt": "mode", "v": fahrplan_version},
+    )
+    assert updated_fahrplan.status_code == 200
+    assert "Ich mag nicht" in updated_fahrplan.content.decode()
+    rows = {row["key"]: row for row in updated_fahrplan.context["step_rows"]}
+    assert rows["dislikes"]["done"] is True
+
+
 def test_shared_likes_requires_both_released(client):
     from apps.profiles.services import shared_likes
 

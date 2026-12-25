@@ -24,75 +24,8 @@
       {% include "includes/module_help.html" with step1="Täglicher Check-in für Stimmung, Energie und Nähe." step2="Das 3-Tage-Barometer zeigt beide Perspektiven." step3="Vorlieben erscheinen als kurze, zufällige Impulse." example="Ein Check-in heute zeigt euch, wie es euch gerade geht – ohne Bewertung und ohne Zugzwang." %}
     </div>
 
-    {% if onboarding_any_open %}
-      <div class="rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] p-4 sm:p-5">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p class="app-kicker">Startpunkt</p>
-            <p class="mt-1 text-lg font-medium text-stone-50">Euer Fahrplan ist noch nicht vollständig.</p>
-            <p class="mt-1 text-sm text-stone-400">Hier seht ihr den aktuellen Stand – auch wenn Angaben direkt im Profil oder an anderer Stelle ergänzt wurden.</p>
-          </div>
-          {% if onboarding_own_next_url %}
-            <a href="{{ onboarding_own_next_url }}" class="btn-primary shrink-0 text-sm">{{ onboarding_own_next_label }}</a>
-          {% endif %}
-        </div>
-        <div class="mt-4 grid gap-3 {% if onboarding_partner_user %}md:grid-cols-2{% endif %}">
-          <div class="rounded-xl border {% if onboarding_own_done == onboarding_own_total %}border-emerald-400/25 bg-emerald-400/[0.05]{% else %}border-white/10 bg-black/20{% endif %} p-3">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-xs font-semibold uppercase tracking-[0.16em] {% if onboarding_own_done == onboarding_own_total %}text-emerald-300{% else %}text-amber-300{% endif %}">Dein Fahrplan</p>
-              <span class="text-xs text-stone-400">{{ onboarding_own_done }} / {{ onboarding_own_total }}</span>
-            </div>
-            <ul class="mt-3 space-y-1.5">
-              {% for item in onboarding_own_checks %}
-                <li class="flex items-center gap-2 text-xs {% if item.done %}text-stone-300{% else %}text-stone-500{% endif %}">
-                  <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 {% if item.done %}border-emerald-400/60 bg-emerald-400/20 text-emerald-200{% else %}border-white/15 bg-stone-950/40{% endif %}" aria-hidden="true">
-                    {% if item.done %}
-                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
-                    {% endif %}
-                  </span>
-                  <span class="min-w-0 flex-1">{{ item.label }}</span>
-                  <span class="shrink-0 text-[0.58rem] font-medium uppercase tracking-[0.12em] {% if item.done %}text-emerald-300/80{% else %}text-stone-600{% endif %}">{% if item.done %}Erledigt{% else %}Offen{% endif %}</span>
-                </li>
-              {% endfor %}
-            </ul>
-            {% if onboarding_own_next_url %}
-              <a href="{{ onboarding_own_next_url }}" class="mt-3 inline-flex text-xs text-amber-300 hover:text-amber-200">Direkt zu deinen offenen Punkten →</a>
-            {% else %}
-              <p class="mt-3 flex items-center gap-1.5 text-xs text-emerald-300">
-                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
-                Dein Fahrplan ist fertig.
-              </p>
-            {% endif %}
-          </div>
-          {% if onboarding_partner_user %}
-            <div class="rounded-xl border {% if onboarding_partner_done == onboarding_partner_total %}border-emerald-400/25 bg-emerald-400/[0.05]{% else %}border-white/10 bg-black/20{% endif %} p-3">
-              <div class="flex items-center justify-between gap-2">
-                <p class="truncate text-xs font-semibold uppercase tracking-[0.16em] {% if onboarding_partner_done == onboarding_partner_total %}text-emerald-300{% else %}text-stone-400{% endif %}">Fahrplan von {{ onboarding_partner_user.display_label }}</p>
-                <span class="shrink-0 text-xs text-stone-400">{{ onboarding_partner_done }} / {{ onboarding_partner_total }}</span>
-              </div>
-              <ul class="mt-3 space-y-1.5">
-                {% for item in onboarding_partner_checks %}
-                  <li class="flex items-center gap-2 text-xs {% if item.done %}text-stone-300{% else %}text-stone-500{% endif %}">
-                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 {% if item.done %}border-emerald-400/60 bg-emerald-400/20 text-emerald-200{% else %}border-white/15 bg-stone-950/40{% endif %}" aria-hidden="true">
-                      {% if item.done %}
-                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
-                      {% endif %}
-                    </span>
-                    <span class="min-w-0 flex-1">{{ item.label }}</span>
-                    <span class="shrink-0 text-[0.58rem] font-medium uppercase tracking-[0.12em] {% if item.done %}text-emerald-300/80{% else %}text-stone-600{% endif %}">{% if item.done %}Erledigt{% else %}Offen{% endif %}</span>
-                  </li>
-                {% endfor %}
-              </ul>
-              {% if onboarding_partner_done == onboarding_partner_total %}
-                <p class="mt-3 flex items-center gap-1.5 text-xs text-emerald-300">
-                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
-                  Fahrplan fertig.
-                </p>
-              {% endif %}
-            </div>
-          {% endif %}
-        </div>
-      </div>
+    {% if onboarding_own_total %}
+      {% include "lounge/_onboarding_status.html" with live_version=onboarding_live_version %}
     {% endif %}
 
     {% if next_capsule and capsule_countdown %}

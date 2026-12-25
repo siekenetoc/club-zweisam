@@ -43,6 +43,7 @@ from apps.profiles.services import (
     owner_membership_for,
     partner_membership_for,
     profile_released,
+    profile_status_version,
     quotes_for,
     save_onboarding_check_in,
     save_quotes,
@@ -140,6 +141,7 @@ def _profile_context(request, membership, overrides=None):
         "latest_check_in": latest_check_in,
         "preference_answers": preference_answers,
         "quotes": quotes_for(clubroom=clubroom, user=user),
+        "profile_live_version": profile_status_version(clubroom=clubroom, extra="profile"),
         "active_tab": "me",
     }
 
@@ -205,6 +207,21 @@ def my_profile(request):
         messages.error(request, "Unbekannter Bereich.")
         return redirect("profiles:me")
     return render(request, "profiles/profile.html", _profile_context(request, membership))
+
+
+@login_required
+def profile_status_live(request):
+    membership = _owner_membership(request)
+    maybe_complete_onboarding(clubroom=membership.clubroom, user=request.user)
+    context = _profile_context(request, membership)
+    from apps.core.live import live_response
+
+    return live_response(
+        request,
+        template="profiles/_profile_status.html",
+        context=context,
+        version=context["profile_live_version"],
+    )
 
 
 @login_required
@@ -343,6 +360,9 @@ def _onboarding_step_context(request, membership, progress, step, form=None):
         "profile": profile,
         "quotes": quotes_for(clubroom=clubroom, user=user),
         "missing_items": onboarding_missing(clubroom, user, progress),
+        "onboarding_fahrplan_version": profile_status_version(
+            clubroom=clubroom, extra=f"onboarding:{step}"
+        ),
         "active_tab": "onboarding",
     }
 
@@ -536,6 +556,27 @@ def onboarding(request):
     if step == "done":
         return _onboarding_redirect("checkin")
     return _render_onboarding(request, membership, progress, step)
+
+
+@login_required
+def onboarding_fahrplan_live(request):
+    membership = _owner_membership(request)
+    clubroom = membership.clubroom
+    progress = ensure_progress(clubroom, request.user)
+    maybe_complete_onboarding(clubroom=clubroom, user=request.user)
+    progress.refresh_from_db()
+    step = request.GET.get("schritt", "")
+    if step not in ONBOARDING_STEPS and step not in {"handoff", "done"}:
+        step = _next_onboarding_target(progress, clubroom)
+    context = _onboarding_step_context(request, membership, progress, step)
+    from apps.core.live import live_response
+
+    return live_response(
+        request,
+        template="profiles/_onboarding_fahrplan.html",
+        context=context,
+        version=context["onboarding_fahrplan_version"],
+    )
 
 
 @login_required

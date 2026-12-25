@@ -1,0 +1,97 @@
+<div id="live-profile-status" data-live {% if live_updates_enabled %}hx-get="{% url 'profiles:profile_status_live' %}?v={{ live_version }}" hx-trigger="every {{ live_poll_default_ms }}ms [!document.hidden && !window.czLivePaused], cz:refresh" hx-swap="outerHTML"{% endif %} aria-live="polite">
+  {% if not onboarding_complete %}
+    <div class="rounded-2xl border border-amber-400/25 bg-amber-400/[0.08] p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="app-kicker">Startpunkt</p>
+          <h2 class="mt-1 text-lg font-semibold text-stone-50">Euer Startpunkt ist noch nicht vollständig.</h2>
+          <p class="mt-1 max-w-2xl text-sm text-stone-400">
+            Mit ein paar Angaben zur Person und einem Start-Check-in wird die Lounge sofort aussagekräftig.
+            {% if missing_items %}Offen: {{ missing_items|join:", " }}.{% endif %}
+          </p>
+        </div>
+        <a href="{% url 'profiles:onboarding' %}" class="btn-primary shrink-0 text-sm">Startpunkt einrichten</a>
+      </div>
+    </div>
+  {% endif %}
+
+  <section class="app-card-soft p-5">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex min-w-0 items-center gap-4">
+        <span class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/20 bg-gradient-to-br from-amber-400/15 via-orange-400/10 to-rose-400/10 text-xl font-semibold text-amber-200">
+          {% include "includes/avatar.html" with avatar_user=user %}
+        </span>
+        <div class="min-w-0">
+          <p class="app-kicker">{{ clubroom.name }}</p>
+          <h2 class="mt-1 truncate text-2xl font-semibold text-stone-50">{{ user.display_label }}</h2>
+          <p class="mt-1 truncate text-sm text-stone-400">@{{ user.username }}{% if user.pronouns %} · {{ user.pronouns }}{% endif %} · {{ membership.get_role_display }}</p>
+        </div>
+      </div>
+      <div class="shrink-0">
+        <p class="text-xs uppercase tracking-widest text-stone-500">Dein Fahrplan</p>
+        {% if completion.complete %}
+          <div class="mt-1 flex items-center gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-300/50 bg-emerald-400/20 text-emerald-200">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
+            </span>
+            <span>
+              <span class="block text-sm font-semibold text-emerald-100">Fahrplan erledigt</span>
+              <span class="mt-0.5 block text-xs text-emerald-200/70">{{ completion.done_count }} / {{ completion.total }} Punkte abgeschlossen</span>
+            </span>
+          </div>
+        {% else %}
+          <p class="mt-1 text-2xl font-semibold text-stone-50">{{ completion.done_count }}<span class="text-sm font-normal text-stone-500"> / {{ completion.total }}</span></p>
+          <div class="mt-2 h-2 w-40 overflow-hidden rounded-full bg-stone-800">
+            <div class="h-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-400" style="width: {{ completion.percent }}%"></div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    {% if completion.complete %}
+      <details class="group mt-4">
+        <summary class="flex cursor-pointer list-none items-center gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/[0.08] px-3 py-3 transition hover:border-emerald-300/50 hover:bg-emerald-400/[0.12]">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-300/50 bg-emerald-400/20 text-emerald-200">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-semibold text-emerald-100">Alle Punkte ansehen</span>
+            <span class="mt-0.5 block text-xs text-emerald-200/70">Zum Anzeigen der abgeschlossenen Punkte aufklappen.</span>
+          </span>
+          <svg class="h-4 w-4 shrink-0 text-emerald-300/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="mt-3 grid gap-2 sm:grid-cols-2">
+          {% for check in completion.checks %}
+            <div class="flex items-center gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.04] px-3 py-2 text-sm text-stone-200">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 border-emerald-400/60 bg-emerald-400/20 text-emerald-200" aria-hidden="true">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
+              </span>
+              <span class="min-w-0 flex-1">{{ check.label }}</span>
+              <span class="shrink-0 text-[0.6rem] font-medium uppercase tracking-[0.14em] text-emerald-300/80">Erledigt</span>
+            </div>
+          {% endfor %}
+        </div>
+      </details>
+    {% else %}
+      <div class="mt-4 grid gap-2 sm:grid-cols-2">
+        {% for check in completion.checks %}
+          <div class="flex items-center gap-3 rounded-xl border px-3 py-2 text-sm {% if check.done %}border-emerald-400/20 bg-emerald-400/[0.04] text-stone-200{% else %}border-white/[0.07] bg-white/[0.015] text-stone-500{% endif %}">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 {% if check.done %}border-emerald-400/60 bg-emerald-400/20 text-emerald-200{% else %}border-white/15 bg-stone-950/40{% endif %}" aria-hidden="true">
+              {% if check.done %}
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></svg>
+              {% endif %}
+            </span>
+            <span class="min-w-0 flex-1">{{ check.label }}</span>
+            <span class="shrink-0 text-[0.6rem] font-medium uppercase tracking-[0.14em] {% if check.done %}text-emerald-300/80{% else %}text-stone-600{% endif %}">
+              {% if check.done %}Erledigt{% else %}Offen{% endif %}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if not completion.complete %}
+      <p class="mt-4 text-xs">
+        <a href="{% url 'profiles:onboarding' %}" class="text-amber-300 hover:text-amber-200">Startpunkt weiter ausfüllen →</a>
+      </p>
+    {% endif %}
+  </section>
+</div>

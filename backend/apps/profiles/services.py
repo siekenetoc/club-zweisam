@@ -1,11 +1,13 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
 from apps.clubroom.services import active_membership_for
 from apps.core.audit import AuditEntry
+from apps.core.live import fingerprint
 from apps.lounge.models import CHECKIN_SOURCE_ONBOARDING, CheckIn, today
 from apps.lounge.services import create_check_in
 from apps.preferences.models import (
@@ -450,6 +452,101 @@ def maybe_complete_onboarding(*, clubroom, user):
         return complete_onboarding(clubroom=clubroom, user=user)
     except ValidationError:
         return None
+
+
+def profile_status_version(*, clubroom, extra: str = "") -> str:
+    extra_parts = [extra, str(today())]
+    for owner_membership in active_owner_memberships(clubroom):
+        owner = owner_membership.user
+        extra_parts.append(f"{owner.pk}:{owner.display_name}:{owner.pronouns}:{owner.bio}")
+    return fingerprint(
+        MemberProfile.objects.filter(clubroom=clubroom),
+        ProfileTrait.objects.filter(clubroom=clubroom),
+        OnboardingProgress.objects.filter(clubroom=clubroom),
+        CheckIn.objects.filter(clubroom=clubroom, date=today()),
+        PreferenceAnswer.objects.filter(clubroom=clubroom),
+        extra="|".join(extra_parts),
+    )
+
+
+def onboarding_overview_context(*, clubroom, viewer) -> dict:
+    context = {
+        "onboarding_needed": False,
+        "onboarding_any_open": False,
+        "onboarding_own_checks": [],
+        "onboarding_own_done": 0,
+        "onboarding_own_total": 0,
+        "onboarding_own_next_url": "",
+        "onboarding_own_next_label": "",
+        "onboarding_partner_checks": [],
+        "onboarding_partner_done": 0,
+        "onboarding_partner_total": 0,
+        "onboarding_partner_user": None,
+    }
+    owner_memberships = list(active_owner_memberships(clubroom))
+    if not any(membership.user_id == viewer.pk for membership in owner_memberships):
+        return context
+    for owner_membership in owner_memberships:
+        maybe_complete_onboarding(clubroom=clubroom, user=owner_membership.user)
+    profile_progress = get_progress(clubroom, viewer)
+    own_checks = onboarding_checklist(clubroom=clubroom, user=viewer, progress=profile_progress)
+    own_done = sum(1 for item in own_checks if item["done"])
+    own_total = len(own_checks)
+    own_incomplete = (
+        profile_progress is None or profile_progress.completed_at is None or own_done < own_total
+    )
+    own_next_url = ""
+    own_next_label = ""
+    first_open = next((item for item in own_checks if not item["done"]), None)
+    if own_incomplete:
+        if first_open is not None:
+            own_next_url = f"{reverse('profiles:onboarding')}?schritt={first_open['key']}"
+            own_next_label = f"Weiter: {first_open['label']}"
+        else:
+            own_next_url = reverse("profiles:onboarding")
+            own_next_label = "Startpunkt öffnen"
+    partner = next(
+        (
+            owner_membership
+            for owner_membership in owner_memberships
+            if owner_membership.user_id != viewer.pk
+        ),
+        None,
+    )
+    partner_incomplete = False
+    partner_checks = []
+    partner_done = 0
+    partner_total = 0
+    partner_user = None
+    if partner is not None:
+        partner_user = partner.user
+        partner_progress = get_progress(clubroom, partner.user)
+        partner_checks = onboarding_checklist(
+            clubroom=clubroom, user=partner.user, progress=partner_progress
+        )
+        partner_done = sum(1 for item in partner_checks if item["done"])
+        partner_total = len(partner_checks)
+        partner_incomplete = (
+            partner_progress is None
+            or partner_progress.completed_at is None
+            or partner_done < partner_total
+        )
+    context.update(
+        {
+            "onboarding_needed": own_incomplete,
+            "onboarding_any_open": own_incomplete or partner_incomplete,
+            "onboarding_own_checks": own_checks,
+            "onboarding_own_done": own_done,
+            "onboarding_own_total": own_total,
+            "onboarding_own_next_url": own_next_url,
+            "onboarding_own_next_label": own_next_label,
+            "onboarding_partner_checks": partner_checks,
+            "onboarding_partner_done": partner_done,
+            "onboarding_partner_total": partner_total,
+            "onboarding_partner_user": partner_user,
+        }
+    )
+    return context
 
 
 def send_onboarding_reminder(*, clubroom, user) -> Membership:
