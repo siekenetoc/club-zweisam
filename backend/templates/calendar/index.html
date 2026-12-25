@@ -36,6 +36,21 @@
     {% else %}
       <div class="rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-sm text-stone-400">Noch kein gemeinsamer Pitch geplant. <a href="{% url 'datenight:index' %}" class="text-amber-300 underline decoration-amber-800 underline-offset-4">Aktivität pitchen</a></div>
     {% endif %}
+    {% if open_pitch %}
+      <div class="rounded-2xl border border-amber-400/30 bg-amber-400/[0.06] p-4 sm:p-5">
+        <p class="app-kicker">Offener Pitch</p>
+        <h2 class="mt-2 text-lg font-semibold text-stone-100">{{ open_pitch.motto }}</h2>
+        <p class="mt-1 text-sm text-stone-300">{{ open_pitch.scheduled_for|date:"l, d.m.Y H:i" }} · {{ open_pitch.get_category_display }} · von {{ open_pitch.proposed_by.display_label }}</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          {% if open_pitch.proposed_by != user %}
+            <form method="post" action="{% url 'datenight:respond' open_pitch.pk %}">{% csrf_token %}<input type="hidden" name="action" value="accept" /><button class="btn-primary">Annehmen</button></form>
+            <form method="post" action="{% url 'datenight:respond' open_pitch.pk %}">{% csrf_token %}<input type="hidden" name="action" value="decline" /><button class="btn-ghost">Ablehnen</button></form>
+          {% else %}
+            <form method="post" action="{% url 'datenight:cancel' open_pitch.pk %}">{% csrf_token %}<button class="btn-ghost">Zurückziehen</button></form>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
 
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
       <div class="app-card-soft p-4 sm:p-5">

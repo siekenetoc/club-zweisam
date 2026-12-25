@@ -16,8 +16,10 @@ from apps.calendar.ics import build_ics
 from apps.calendar.models import (
     CATEGORY_CHOICES,
     STATUS_ACTIVE,
+    STATUS_PROPOSED,
     CalendarEntry,
     CalendarFeedToken,
+    DateNight,
     SurpriseDoor,
     SurpriseEvent,
     SurprisePause,
@@ -115,6 +117,11 @@ def index(request):
     entries = entries.select_related("created_by")
     pitch = next_pitch(clubroom)
     pitch_countdown = countdown_for(pitch.start_at) if pitch else None
+    open_pitch = (
+        DateNight.objects.filter(clubroom=clubroom, status=STATUS_PROPOSED)
+        .select_related("proposed_by")
+        .first()
+    )
 
     initial = {}
     if request.GET.get("datum"):
@@ -218,6 +225,7 @@ def index(request):
             "feed_raw": feed_raw,
             "pitch": pitch,
             "pitch_countdown": pitch_countdown,
+            "open_pitch": open_pitch,
             "category": category,
             "categories": CATEGORY_CHOICES,
         },

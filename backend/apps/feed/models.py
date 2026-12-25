@@ -28,6 +28,7 @@ EVENT_CHALLENGE_ABORTED = "challenge.aborted"
 EVENT_CHECKIN_CREATED = "checkin.created"
 EVENT_MESSAGE_CREATED = "message.created"
 EVENT_DATE_NIGHT_PROPOSED = "datenight.proposed"
+EVENT_PITCH_PROPOSED = "pitch.proposed"
 EVENT_CAPSULE_SEALED = "capsule.sealed"
 EVENT_CAPSULE_READY = "capsule.ready"
 EVENT_CAPSULE_OPENED = "capsule.opened"
@@ -44,6 +45,9 @@ EVENT_DEAL_CANCELLED = "roulette.deal.cancelled"
 EVENT_DATE_NIGHT_ACCEPTED = "datenight.accepted"
 EVENT_DATE_NIGHT_DECLINED = "datenight.declined"
 EVENT_DATE_NIGHT_CANCELLED = "datenight.cancelled"
+EVENT_PITCH_ACCEPTED = "pitch.accepted"
+EVENT_PITCH_DECLINED = "pitch.declined"
+EVENT_PITCH_CANCELLED = "pitch.cancelled"
 EVENT_BREAK_GLASS_ACCESS = "break_glass.access"
 EVENT_TALK_INVITED = "talk.invited"
 EVENT_TALK_ACCEPTED = "talk.accepted"
@@ -79,6 +83,7 @@ EVENT_CHOICES = (
     (EVENT_CHECKIN_CREATED, "Check-in"),
     (EVENT_MESSAGE_CREATED, "Nachricht"),
     (EVENT_DATE_NIGHT_PROPOSED, "DateNight vorgeschlagen"),
+    (EVENT_PITCH_PROPOSED, "Pitch vorgeschlagen"),
     (EVENT_CAPSULE_SEALED, "Zeitkapsel versiegelt"),
     (EVENT_CAPSULE_READY, "Zeitkapsel bereit"),
     (EVENT_CAPSULE_OPENED, "Zeitkapsel geöffnet"),
@@ -95,6 +100,9 @@ EVENT_CHOICES = (
     (EVENT_DATE_NIGHT_ACCEPTED, "DateNight bestätigt"),
     (EVENT_DATE_NIGHT_DECLINED, "DateNight abgelehnt"),
     (EVENT_DATE_NIGHT_CANCELLED, "DateNight abgesagt"),
+    (EVENT_PITCH_ACCEPTED, "Pitch bestätigt"),
+    (EVENT_PITCH_DECLINED, "Pitch abgelehnt"),
+    (EVENT_PITCH_CANCELLED, "Pitch abgesagt"),
     (EVENT_BREAK_GLASS_ACCESS, "Admin-Zugriff protokolliert"),
     (EVENT_TALK_INVITED, "Deep Talk geplant"),
     (EVENT_TALK_ACCEPTED, "Deep Talk angenommen"),

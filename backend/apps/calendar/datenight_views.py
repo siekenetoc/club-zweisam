@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from apps.calendar.datenight_forms import DateNightForm
 from apps.calendar.models import (
+    CATEGORY_DATE,
     STATUS_ACCEPTED,
     STATUS_CANCELLED,
     STATUS_DECLINED,
@@ -25,8 +26,19 @@ from apps.feed.models import (
     EVENT_DATE_NIGHT_CANCELLED,
     EVENT_DATE_NIGHT_DECLINED,
     EVENT_DATE_NIGHT_PROPOSED,
+    EVENT_PITCH_ACCEPTED,
+    EVENT_PITCH_CANCELLED,
+    EVENT_PITCH_DECLINED,
+    EVENT_PITCH_PROPOSED,
 )
 from apps.feed.services import record_event
+
+PITCH_ACTIONS = {
+    "proposed": (EVENT_DATE_NIGHT_PROPOSED, EVENT_PITCH_PROPOSED, "vorgeschlagen."),
+    "accepted": (EVENT_DATE_NIGHT_ACCEPTED, EVENT_PITCH_ACCEPTED, "bestätigt."),
+    "declined": (EVENT_DATE_NIGHT_DECLINED, EVENT_PITCH_DECLINED, "abgelehnt."),
+    "cancelled": (EVENT_DATE_NIGHT_CANCELLED, EVENT_PITCH_CANCELLED, "abgesagt."),
+}
 
 
 def _owner(request):
@@ -48,23 +60,36 @@ def _owner(request):
     return membership
 
 
-def _announce(request, night, event_type: str, chat_notice: str) -> None:
+def _is_date_night(night) -> bool:
+    return night.category == CATEGORY_DATE
+
+
+def _pitch_notice(night, action: str) -> str:
+    label = "DateNight" if _is_date_night(night) else night.get_category_display()
+    return f"{label} {PITCH_ACTIONS[action][2]}"
+
+
+def _announce(request, night, action: str) -> str:
+    date_event, pitch_event, _verb = PITCH_ACTIONS[action]
+    is_date_night = _is_date_night(night)
     partner_ids = list(
         night.clubroom.memberships.filter(revoked_at__isnull=True, role=OWNER)
         .exclude(user=request.user)
         .values_list("user_id", flat=True)
     )
+    notice = _pitch_notice(night, action)
     record_event(
         clubroom=night.clubroom,
-        event_type=event_type,
+        event_type=date_event if is_date_night else pitch_event,
         actor=request.user,
-        target_type="calendar.datenight",
+        target_type="calendar.datenight" if is_date_night else "calendar.pitch",
         target_id=night.pk,
         notify_user_ids=partner_ids,
-        link_path=reverse("datenight:index"),
-        chat_notice=chat_notice,
-        chat_link_label="Zur DateNight",
+        link_path=(reverse("datenight:index") if is_date_night else reverse("calendar:index")),
+        chat_notice=notice,
+        chat_link_label="Zur DateNight" if is_date_night else "Zum Pitch",
     )
+    return notice
 
 
 def index(request):
@@ -89,13 +114,7 @@ def index(request):
             night.clubroom = clubroom
             night.proposed_by = request.user
             night.save()
-            _announce(
-                request,
-                night,
-                EVENT_DATE_NIGHT_PROPOSED,
-                "DateNight vorgeschlagen.",
-            )
-            messages.success(request, "DateNight vorgeschlagen.")
+            messages.success(request, _announce(request, night, "proposed"))
             return redirect("datenight:index")
     return render(
         request,
@@ -129,25 +148,24 @@ def respond(request, pk):
         night.responded_by = request.user
         night.responded_at = timezone.now()
         night.save(update_fields=["status", "responded_by", "responded_at", "updated_at"])
+        entry_title = (
+            f"DateNight: {night.motto}"
+            if _is_date_night(night)
+            else f"{night.get_category_display()}: {night.motto}"
+        )
         entry = CalendarEntry.objects.create(
             clubroom=membership.clubroom,
             created_by=request.user,
             kind="event",
             category=night.category,
-            title=f"DateNight: {night.motto}",
+            title=entry_title,
             description=night.note,
             start_at=night.scheduled_for,
             end_at=night.scheduled_for + timedelta(hours=2),
         )
         night.calendar_entry = entry
         night.save(update_fields=["calendar_entry", "updated_at"])
-        _announce(
-            request,
-            night,
-            EVENT_DATE_NIGHT_ACCEPTED,
-            "DateNight bestätigt.",
-        )
-        messages.success(request, "DateNight bestätigt.")
+        messages.success(request, _announce(request, night, "accepted"))
     elif action == "decline":
         if night.calendar_entry_id:
             night.calendar_entry.delete()
@@ -158,8 +176,7 @@ def respond(request, pk):
         night.save(
             update_fields=["status", "responded_by", "responded_at", "calendar_entry", "updated_at"]
         )
-        _announce(request, night, EVENT_DATE_NIGHT_DECLINED, "DateNight abgelehnt.")
-        messages.success(request, "DateNight abgelehnt.")
+        messages.success(request, _announce(request, night, "declined"))
     return redirect("datenight:index")
 
 
@@ -180,6 +197,5 @@ def cancel(request, pk):
         night.save(
             update_fields=["status", "responded_by", "responded_at", "calendar_entry", "updated_at"]
         )
-        _announce(request, night, EVENT_DATE_NIGHT_CANCELLED, "DateNight abgesagt.")
-        messages.success(request, "DateNight abgesagt.")
+        messages.success(request, _announce(request, night, "cancelled"))
     return redirect("datenight:index")

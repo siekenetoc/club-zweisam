@@ -201,6 +201,10 @@
     box-shadow: 0 0 12px rgba(244, 63, 94, 0.55);
   }
 
+  .dock-datenight-orb {
+    box-shadow: 0 10px 30px -8px rgba(245, 185, 66, 0.75);
+  }
+
   @media (min-width: 1024px) {
     .mobile-dock {
       left: 50%;
@@ -217,10 +221,12 @@
       box-shadow:
         0 24px 64px -16px rgba(0, 0, 0, 0.96),
         0 0 0 1px rgba(245, 185, 66, 0.05),
-        0 0 24px -6px rgba(245, 185, 66, 0.24),
-        0 0 78px -16px rgba(245, 185, 66, 0.62),
-        0 10px 46px -14px rgba(240, 138, 122, 0.28),
         inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      filter:
+        drop-shadow(0 0 14px rgba(245, 185, 66, 0.18))
+        drop-shadow(0 0 36px rgba(245, 185, 66, 0.22))
+        drop-shadow(0 0 72px rgba(245, 185, 66, 0.16))
+        drop-shadow(0 0 96px rgba(240, 138, 122, 0.1));
       backdrop-filter: blur(20px);
     }
 
@@ -235,6 +241,10 @@
       padding-bottom: 0.5rem;
       gap: 0.3rem;
       font-size: 0.7rem;
+    }
+
+    .mobile-dock .dock-datenight-orb {
+      box-shadow: none;
     }
   }
 

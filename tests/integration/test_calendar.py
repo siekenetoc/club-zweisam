@@ -15,7 +15,16 @@ from apps.calendar.services import countdown_for, next_pitch
 from apps.clubroom.models import Membership
 from apps.clubroom.permissions import OWNER
 from apps.clubroom.services import create_clubroom
-from apps.feed.models import EVENT_DATE_NIGHT_ACCEPTED, FeedEvent, Notification
+from apps.feed.delivery import notification_text
+from apps.feed.models import (
+    EVENT_DATE_NIGHT_ACCEPTED,
+    EVENT_DATE_NIGHT_PROPOSED,
+    EVENT_PITCH_ACCEPTED,
+    EVENT_PITCH_PROPOSED,
+    FeedEvent,
+    Notification,
+)
+from apps.feed.routing import event_category
 from apps.messaging.models import KIND_SYSTEM, Message
 
 pytestmark = pytest.mark.django_db
@@ -188,6 +197,68 @@ def test_datenight_accept_creates_calendar_entry(client):
     assert "DateNight bestätigt" in system_message.body
 
 
+def test_datenight_notification_uses_naehe_category():
+    assert event_category(EVENT_DATE_NIGHT_PROPOSED) == "naehe"
+    assert event_category(EVENT_DATE_NIGHT_ACCEPTED) == "naehe"
+
+
+def test_other_pitch_notification_omits_datenight(client):
+    from apps.calendar.models import DateNight
+
+    clubroom, owner, partner = make_room()
+    client.force_login(owner)
+    scheduled = (timezone.now() + timezone.timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
+    response = client.post(
+        reverse("datenight:index"),
+        {
+            "scheduled_for": scheduled,
+            "motto": "Klettern",
+            "category": "abenteuer",
+            "note": "",
+        },
+    )
+    assert response.status_code == 302
+    night = DateNight.objects.get(clubroom=clubroom)
+    assert night.category == "abenteuer"
+    assert FeedEvent.objects.filter(event_type=EVENT_PITCH_PROPOSED).exists()
+    assert not FeedEvent.objects.filter(event_type=EVENT_DATE_NIGHT_PROPOSED).exists()
+    notification = Notification.objects.get(user=partner)
+    assert notification.event_type == EVENT_PITCH_PROPOSED
+    assert notification.link_path == reverse("calendar:index")
+    push_text = notification_text(notification.event_type)
+    assert "datenight" not in push_text.lower()
+    assert reverse("calendar:index") in push_text
+    system_message = Message.objects.get(clubroom=clubroom, kind=KIND_SYSTEM)
+    assert system_message.body == "Abenteuer vorgeschlagen."
+    assert "datenight" not in system_message.body.lower()
+    assert system_message.link_path == reverse("calendar:index")
+    assert "datenight" not in system_message.link_label.lower()
+
+
+def test_other_pitch_accept_uses_category_instead_of_datenight(client):
+    from apps.calendar.models import DateNight
+
+    clubroom, owner, partner = make_room()
+    night = DateNight.objects.create(
+        clubroom=clubroom,
+        proposed_by=owner,
+        scheduled_for=timezone.now() + timezone.timedelta(days=3),
+        motto="Waldbaden",
+        category="ritual",
+    )
+    client.force_login(partner)
+    response = client.post(
+        reverse("datenight:respond", kwargs={"pk": night.pk}), {"action": "accept"}
+    )
+    assert response.status_code == 302
+    entry = CalendarEntry.objects.get(clubroom=clubroom)
+    assert entry.title == "Ritual: Waldbaden"
+    assert Notification.objects.filter(user=owner, event_type=EVENT_PITCH_ACCEPTED).exists()
+    system_message = Message.objects.get(clubroom=clubroom, kind=KIND_SYSTEM)
+    assert system_message.body == "Ritual bestätigt."
+    assert "datenight" not in system_message.body.lower()
+
+
 def test_datenight_is_reachable_from_global_context(client):
     clubroom, owner, _ = make_room()
     client.force_login(owner)
@@ -196,6 +267,27 @@ def test_datenight_is_reachable_from_global_context(client):
     content = response.content.decode()
     assert 'href="/datenight/"' in content
     assert "DateNight" in content
+
+
+def test_calendar_create_with_other_category(client):
+    clubroom, owner, _ = make_room()
+    client.force_login(owner)
+    response = client.post(
+        reverse("calendar:index"),
+        {
+            "kind": "event",
+            "category": "sonstiges",
+            "title": "Spaziergang",
+            "description": "",
+            "start_at": "2026-11-28T10:00",
+            "end_at": "",
+            "all_day": "",
+        },
+    )
+    assert response.status_code == 302
+    entry = CalendarEntry.objects.get(clubroom=clubroom)
+    assert entry.category == "sonstiges"
+    assert entry.get_category_display() == "Sonstiges"
 
 
 def test_calendar_create_and_task_toggle(client):

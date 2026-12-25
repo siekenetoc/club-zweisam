@@ -967,7 +967,7 @@ Parallelmodell.
 4. Bei Annahme entsteht genau ein verknüpfter Kalendereintrag.
 5. Eine Absage oder ein Widerruf entfernt den verknüpften Eintrag wieder.
 
-Kategorien: **Date, Abenteuer, Ritual, Alltag, Erholung**.
+Kategorien: **Date, Abenteuer, Ritual, Alltag, Erholung, Gespräch, Sonstiges**.
 
 ### 15.3 Countdown
 

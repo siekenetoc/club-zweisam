@@ -19,6 +19,7 @@ CATEGORY_RITUAL = "ritual"
 CATEGORY_EVERYDAY = "alltag"
 CATEGORY_REST = "erholung"
 CATEGORY_TALK = "gespraech"
+CATEGORY_OTHER = "sonstiges"
 CATEGORY_CHOICES = (
     (CATEGORY_DATE, "Date"),
     (CATEGORY_ADVENTURE, "Abenteuer"),
@@ -26,6 +27,7 @@ CATEGORY_CHOICES = (
     (CATEGORY_EVERYDAY, "Alltag"),
     (CATEGORY_REST, "Erholung"),
     (CATEGORY_TALK, "Gespräch"),
+    (CATEGORY_OTHER, "Sonstiges"),
 )
 
 

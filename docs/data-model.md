@@ -232,7 +232,7 @@
     Inhalt/Thema zu offenbaren.
 - `SurprisePause`
   - Pausiert Überraschungen clubraumweit, sobald ein Hauptmitglied pausiert.
-- `CalendarEntry.category` (date/abenteuer/ritual/alltag/erholung/gespraech)
+- `CalendarEntry.category` (date/abenteuer/ritual/alltag/erholung/gespraech/sonstiges)
   - Deep-Talk-Annahme erzeugt „Deep Talk“ mit Kategorie „Gespräch“
 - `DateNight.category`, `DateNight.calendar_entry` (verknüpfter Kalendereintrag)
 - `next_pitch`/`countdown_for` in `apps.calendar.services`

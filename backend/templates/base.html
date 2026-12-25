@@ -305,7 +305,7 @@
             {% endif %}
             {% if nav_date_night_available %}
               <a href="{% url 'datenight:index' %}" class="group relative flex flex-col items-center gap-0.5 pb-1 text-[0.62rem] font-semibold text-amber-200" aria-label="DateNight öffnen">
-                <span class="relative -mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 text-stone-950 shadow-[0_10px_30px_-8px_rgba(245,185,66,0.75)] ring-4 ring-stone-950 transition group-hover:scale-105 group-hover:brightness-110">
+                <span class="dock-datenight-orb relative -mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 text-stone-950 ring-4 ring-stone-950 transition group-hover:scale-105 group-hover:brightness-110">
                   <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.3-7-9.1A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/><path stroke-linecap="round" d="M12 3v3M10.5 4.5h3"/></svg>
                   <span id="nav-datenight-dock-badge" class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-stone-950 bg-rose-500 px-1 text-[0.62rem] font-semibold leading-none text-white{% if not nav_datenight_pending %} hidden{% endif %}">{{ nav_datenight_pending }}</span>
                 </span>
