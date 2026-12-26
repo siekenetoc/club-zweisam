@@ -15,7 +15,7 @@ http://{$DOMAIN} {
         X-Content-Type-Options "nosniff"
         X-Frame-Options "DENY"
         Referrer-Policy "strict-origin-when-cross-origin"
-        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-iQ46Mkce1532Oj4vwhuKY5EF06ZrPkBYAff8Szyy490=' https://analytics.sieke-net.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://analytics.sieke-net.com; font-src 'self' data:; connect-src 'self' https://analytics.sieke-net.com; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
         Permissions-Policy "geolocation=(), microphone=(), camera=()"
     }
 

@@ -60,9 +60,11 @@ ruff, bandit, playwright, pip-audit).
 
 - Caddy setzt CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy;
   in Produktion zusätzlich HSTS und Permissions-Policy.
-- CSP: `default-src 'self'`, `script-src 'self' 'unsafe-eval'`,
-  `style-src 'self' 'unsafe-inline'`, `img-src 'self' data:`,
-  `connect-src 'self'`, `frame-ancestors 'none'`.
+- CSP: `default-src 'self'`, `script-src 'self' 'unsafe-eval'` plus Hash für
+  das Matomo-Init-Skript und `https://analytics.sieke-net.com`,
+  `style-src 'self' 'unsafe-inline'`, `img-src 'self' data: https://analytics.sieke-net.com`,
+  `connect-src 'self' https://analytics.sieke-net.com`, `frame-ancestors 'none'`.
+- Matomo-Reichweitenmessung läuft ohne Cookies und respektiert Do Not Track.
 - `unsafe-eval` ist für Alpine.js erforderlich; `unsafe-inline` für Styles von
   Admin/TinyMCE. TinyMCE wurde unter CSP im Browser geprüft: Editor lädt,
   keine CSP-Verstöße.

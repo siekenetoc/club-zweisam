@@ -238,6 +238,34 @@ def test_legal_page_has_single_stand_line(client):
     assert content.count("Stand:") == 1
 
 
+def test_legal_pages_cover_matomo_and_widerruf(client):
+    privacy = client.get(reverse("pages:detail", kwargs={"slug": "datenschutz"})).content.decode()
+    assert "7. Reichweitenmessung mit Matomo" in privacy
+    assert "analytics.sieke-net.com" in privacy
+    assert "ohne Cookies" in privacy
+    assert "Art. 6 Abs. 1 lit. f DSGVO" in privacy
+    assert "9. Speicherdauer" in privacy
+    assert "10. Eure Rechte" in privacy
+
+    agb = client.get(reverse("pages:detail", kwargs={"slug": "agb"})).content.decode()
+    assert "14. Widerrufsrecht für Verbraucher" in agb
+    assert "14 Tage" in agb
+    assert "15. Kontakt" in agb
+    assert "§ 356 Abs. 4 BGB" in agb
+
+
+def test_matomo_tracking_is_loaded_once_with_noscript_fallback(client):
+    content = client.get(reverse("clubroom:home")).content.decode()
+    assert content.count('id="matomo-init"') == 1
+    assert "https://analytics.sieke-net.com/" in content
+    assert '["setSiteId", "72"]' in content
+    assert '["disableCookies"]' in content
+    assert '["trackPageView"]' in content
+    assert "matomo.js" in content
+    assert "<noscript>" in content
+    assert "matomo.php?idsite=72&amp;rec=1" in content
+
+
 def test_renamed_module_urls_and_redirects(client):
     user = User.objects.create_user(
         username="urlcheck", email="urlcheck@example.com", password="sehr-geheim-1234"

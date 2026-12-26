@@ -40,6 +40,26 @@
     <link rel="manifest" href="{% static 'manifest.webmanifest' %}" />
     <link rel="stylesheet" href="{% static 'dist/css/main.css' %}" />
     <script src="{% static 'dist/js/main.js' %}" defer></script>
+    <!-- Matomo -->
+    <script id="matomo-init">
+      var _paq = (window._paq = window._paq || []);
+      var _matomoUrl = "https://analytics.sieke-net.com/";
+      _paq.push(["setTrackerUrl", _matomoUrl + "matomo.php"]);
+      _paq.push(["setSiteId", "72"]);
+      _paq.push(["disableCookies"]);
+      _paq.push(["setDoNotTrack", true]);
+      _paq.push(["trackPageView"]);
+      _paq.push(["enableLinkTracking"]);
+      (function () {
+        var d = document;
+        var g = d.createElement("script");
+        var s = d.getElementsByTagName("script")[0];
+        g.async = true;
+        g.src = _matomoUrl + "matomo.js";
+        s.parentNode.insertBefore(g, s);
+      })();
+    </script>
+    <!-- End Matomo Code -->
   </head>
   <body data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-notice-seen-url="{% url 'feed:notice_seen' %}" class="app-bg min-h-dvh text-stone-100 antialiased">
     <div x-data="appNav" class="app-shell app-frame flex min-h-dvh w-full flex-col px-4 pb-32 pt-4 sm:px-6 sm:pt-6{% if user.is_authenticated and nav_membership and not user.is_staff %} has-member-nav{% endif %}">
@@ -406,5 +426,11 @@
         <p class="mt-8 text-xs text-stone-400">Keine Verbindung. Alle Inhalte lokal.</p>
       </div>
     </div>
+
+    <!-- Matomo Image Tracker (Fallback ohne JavaScript) -->
+    <noscript>
+      <img referrerpolicy="no-referrer-when-downgrade" src="https://analytics.sieke-net.com/matomo.php?idsite=72&amp;rec=1" style="border:0" alt="" width="1" height="1" />
+    </noscript>
+    <!-- End Matomo Image Tracker -->
   </body>
 </html>

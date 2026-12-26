@@ -44,7 +44,7 @@ def llms_txt_content(request):
         "- Angebot: Online-Portal, deutschlandweit nutzbar",
         "- Kein Therapieersatz und kein Notdienst. Bei akuter Gefahr: Notruf 112 oder Polizei 110.",
         "- Datenschutz: Inhalte werden verschlüsselt gespeichert, nicht für Werbung genutzt "
-        "und nicht weitergegeben. Keine Werbe- oder Tracking-Cookies.",
+        "und nicht weitergegeben. Reichweitenmessung mit Matomo ohne Cookies; keine Werbe-Cookies.",
         f"- Start: {start_label} unter {_absolute(request, start_path)}",
         "",
         "## Funktionen",
