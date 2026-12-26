@@ -118,6 +118,12 @@ def mark_step_complete(progress: OnboardingProgress, step: str) -> None:
     progress.save(update_fields=["completed_steps", "started_at", "updated_at"])
 
 
+def onboarding_check_in_done(*, clubroom, user, progress: OnboardingProgress | None = None) -> bool:
+    if progress is not None and progress.completed_at is not None:
+        return True
+    return CheckIn.objects.filter(clubroom=clubroom, user=user).exists()
+
+
 def onboarding_step_status(
     *, clubroom, user, progress: OnboardingProgress | None = None
 ) -> dict[str, bool]:
@@ -143,7 +149,7 @@ def onboarding_step_status(
         "needs": bool(profile and (profile.communication_need or "").strip()),
         "focus": bool(profile and (profile.current_focus or "").strip()),
         "quotes": quote_done,
-        "checkin": CheckIn.objects.filter(clubroom=clubroom, user=user, date=today()).exists(),
+        "checkin": onboarding_check_in_done(clubroom=clubroom, user=user, progress=progress),
     }
 
 
@@ -161,11 +167,12 @@ ONBOARDING_CHECK_ITEMS = (
 def onboarding_checklist(
     *, clubroom, user, progress: OnboardingProgress | None = None
 ) -> list[dict]:
+    progress = progress if progress is not None else get_progress(clubroom, user)
     status = onboarding_step_status(clubroom=clubroom, user=user, progress=progress)
-    return [
-        {"key": key, "label": label, "done": bool(status.get(key))}
-        for key, label in ONBOARDING_CHECK_ITEMS
-    ]
+    items = ONBOARDING_CHECK_ITEMS
+    if progress is not None and progress.completed_at is not None:
+        items = tuple(item for item in items if item[0] != "checkin")
+    return [{"key": key, "label": label, "done": bool(status.get(key))} for key, label in items]
 
 
 def next_incomplete_step(progress: OnboardingProgress) -> str:
@@ -348,6 +355,8 @@ def quotes_for(*, clubroom, user):
 
 def onboarding_missing(clubroom, user, progress=None) -> list[str]:
     progress = progress or get_progress(clubroom, user)
+    if progress is not None and progress.completed_at is not None:
+        return []
     profile = get_profile(clubroom, user)
     missing = []
     if not (user.display_name or "").strip():
@@ -372,10 +381,8 @@ def onboarding_missing(clubroom, user, progress=None) -> list[str]:
         if answer is None or not (answer.answer or "").strip():
             missing.append("zwei Sätze für die Lounge")
             break
-    if not CheckIn.objects.filter(clubroom=clubroom, user=user, date=today()).exists():
+    if not CheckIn.objects.filter(clubroom=clubroom, user=user).exists():
         missing.append("Start-Check-in")
-    if progress is not None and progress.completed_at is not None:
-        return []
     return missing
 
 
@@ -383,8 +390,16 @@ def check_in_today_state(*, clubroom, user):
     return CheckIn.objects.filter(clubroom=clubroom, user=user, date=today()).first()
 
 
+def onboarding_check_in_state(*, clubroom, user):
+    return (
+        CheckIn.objects.filter(clubroom=clubroom, user=user)
+        .order_by("date", "created_at", "id")
+        .first()
+    )
+
+
 def save_onboarding_check_in(*, clubroom, user, mood: int, energy: int, closeness: int):
-    existing = check_in_today_state(clubroom=clubroom, user=user)
+    existing = onboarding_check_in_state(clubroom=clubroom, user=user)
     if existing is not None:
         return existing
     return create_check_in(

@@ -27,7 +27,6 @@ from apps.profiles.services import (
     ONBOARDING_STEP_LABELS,
     ONBOARDING_STEPS,
     can_use_together_mode,
-    check_in_today_state,
     complete_onboarding,
     custom_trait_text,
     ensure_progress,
@@ -37,6 +36,7 @@ from apps.profiles.services import (
     mark_step_complete,
     maybe_complete_onboarding,
     next_incomplete_step,
+    onboarding_check_in_state,
     onboarding_checklist,
     onboarding_missing,
     onboarding_step_status,
@@ -310,7 +310,7 @@ def _onboarding_step_context(request, membership, progress, step, form=None):
         elif step == "quotes":
             form = OnboardingQuotesForm(clubroom=clubroom, user=user)
         elif step == "checkin":
-            existing = check_in_today_state(clubroom=clubroom, user=user)
+            existing = onboarding_check_in_state(clubroom=clubroom, user=user)
             initial = (
                 {
                     "mood": existing.mood,
@@ -325,6 +325,8 @@ def _onboarding_step_context(request, membership, progress, step, form=None):
     step_rows = []
     reached_current = False
     for key in ONBOARDING_STEPS:
+        if progress.completed_at is not None and key == "checkin":
+            continue
         is_done = bool(step_status.get(key))
         is_current = key == step
         if is_current:
@@ -353,7 +355,7 @@ def _onboarding_step_context(request, membership, progress, step, form=None):
             partner_progress is not None and partner_progress.completed_at is not None
         ),
         "can_together": can_together,
-        "existing_check_in": check_in_today_state(clubroom=clubroom, user=user),
+        "existing_check_in": onboarding_check_in_state(clubroom=clubroom, user=user),
         "own_likes": traits_for(clubroom=clubroom, user=user, polarity=POLARITY_LIKE),
         "own_dislikes": traits_for(clubroom=clubroom, user=user, polarity=POLARITY_DISLIKE),
         "shared_likes": shared_likes(clubroom),

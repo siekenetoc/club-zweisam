@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 import pytest
 from django.db import connection
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.gdpr import delete_user_data, export_user_data
 from apps.accounts.models import User
@@ -394,7 +397,8 @@ def test_lounge_shows_partner_checklist_while_own_fahrplan_is_done(client):
     context = response.context
     assert context["onboarding_needed"] is False
     assert context["onboarding_any_open"] is True
-    assert context["onboarding_own_done"] == 7
+    assert context["onboarding_own_done"] == 6
+    assert context["onboarding_own_total"] == 6
     assert context["onboarding_own_next_url"] == ""
     assert context["onboarding_partner_done"] == 0
     assert context["onboarding_partner_total"] == 7
@@ -535,7 +539,8 @@ def test_empty_about_me_keeps_identity_check_open_and_can_be_filled(client):
     client.force_login(anna)
     response = client.get(reverse("lounge:index"))
     context = response.context
-    assert context["onboarding_own_done"] == 6
+    assert context["onboarding_own_done"] == 5
+    assert context["onboarding_own_total"] == 6
     assert context["onboarding_own_next_url"] == (
         reverse("profiles:onboarding") + "?schritt=identity"
     )
@@ -554,8 +559,54 @@ def test_empty_about_me_keeps_identity_check_open_and_can_be_filled(client):
     )
     assert response.status_code == 302, response.content.decode()
     response = client.get(reverse("lounge:index"))
-    assert response.context["onboarding_own_done"] == 7
+    assert response.context["onboarding_own_done"] == 6
     assert response.context["onboarding_own_next_url"] == ""
+
+
+def test_start_checkin_disappears_from_fahrplan_after_onboarding(client):
+    clubroom, anna, _bea = make_room()
+    run_onboarding(client, anna)
+    check_in = CheckIn.objects.get(clubroom=clubroom, user=anna)
+    check_in.date = timezone.localdate() - timedelta(days=1)
+    check_in.save(update_fields=["date"])
+
+    client.force_login(anna)
+    response = client.get(reverse("lounge:index"))
+    assert response.status_code == 200
+    assert response.context["onboarding_needed"] is False
+    assert response.context["onboarding_own_done"] == 6
+    assert response.context["onboarding_own_total"] == 6
+    assert response.context["onboarding_own_next_url"] == ""
+    assert all(item["key"] != "checkin" for item in response.context["onboarding_own_checks"])
+
+    done = client.get(reverse("profiles:onboarding") + "?schritt=done")
+    assert done.status_code == 200
+    rows = {row["key"]: row for row in done.context["step_rows"]}
+    assert "checkin" not in rows
+
+    profile = client.get(reverse("profiles:me"))
+    assert profile.status_code == 200
+    checks = profile.context["completion"]["checks"]
+    assert all(item["key"] != "checkin" for item in checks)
+    assert profile.context["completion"]["done_count"] == 6
+
+
+def test_first_existing_checkin_satisfies_onboarding_regardless_of_date(client):
+    from apps.profiles.services import onboarding_missing
+
+    clubroom, anna, _bea = make_room()
+    run_onboarding(client, anna)
+    anna.refresh_from_db()
+    progress = OnboardingProgress.objects.get(clubroom=clubroom, user=anna)
+    check_in = CheckIn.objects.get(clubroom=clubroom, user=anna)
+    check_in.date = timezone.localdate() - timedelta(days=3)
+    check_in.save(update_fields=["date"])
+    progress.completed_at = None
+    progress.save(update_fields=["completed_at"])
+
+    assert onboarding_missing(clubroom, anna, progress) == []
+    completed = complete_onboarding(clubroom=clubroom, user=anna)
+    assert completed.completed_at is not None
 
 
 def test_live_fahrplan_endpoints_refresh_after_section_is_saved(client):

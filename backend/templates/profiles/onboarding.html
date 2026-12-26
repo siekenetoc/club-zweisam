@@ -158,7 +158,7 @@
           <p class="mt-2 text-sm text-stone-400">Dieser Startwert fließt in euer 3-Tage-Barometer und den Stimmungsverlauf ein – ohne Logbuch-Eintrag und ohne Push.</p>
           {% if existing_check_in %}
             <div class="mt-4 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] p-4 text-sm text-emerald-100">
-              Für heute liegt bereits ein Check-in vor: Stimmung {{ existing_check_in.mood }}/5 · Energie {{ existing_check_in.energy }}/5 · Nähe {{ existing_check_in.closeness }}/5. Er bleibt unverändert.
+              Es liegt bereits ein Check-in als Startwert vor: Stimmung {{ existing_check_in.mood }}/5 · Energie {{ existing_check_in.energy }}/5 · Nähe {{ existing_check_in.closeness }}/5. Er bleibt unverändert.
             </div>
           {% endif %}
           <form method="post" class="mt-4 space-y-4">
