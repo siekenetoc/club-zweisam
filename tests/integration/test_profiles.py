@@ -254,6 +254,23 @@ def test_together_mode_handoff_and_reveal(client):
     assert "ein langer Spaziergang am Wasser" in partner.content.decode()
 
 
+def test_partner_profile_highlights_latest_checkin_time_and_values(client):
+    clubroom, anna, bea = make_room()
+    run_onboarding(client, anna)
+    client.force_login(bea)
+    response = client.get(reverse("profiles:partner"))
+    assert response.status_code == 200
+    assert response.context["latest_check_in"] is not None
+    assert response.context["latest_check_in_when"].startswith("Heute,")
+    content = response.content.decode()
+    assert "Letzter Check-in von Anna Test" in content
+    assert response.context["latest_check_in_when"] in content
+    assert "Stimmung" in content
+    assert ">4<span" in content
+    assert ">3<span" in content
+    assert ">5<span" in content
+
+
 def test_partner_profile_released_in_solo_and_hidden_before(client):
     clubroom, anna, bea = make_room()
     client.force_login(anna)

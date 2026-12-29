@@ -57,10 +57,11 @@
         <p class="app-kicker">Gerade jetzt</p>
         <h2 class="mt-1 text-lg font-semibold text-stone-50">Dein letzter Check-in</h2>
         {% if latest_check_in %}
-          <p class="mt-3 text-sm text-stone-300">
+          <p class="mt-3 text-sm font-medium text-emerald-200">{{ latest_check_in_when }}</p>
+          <p class="mt-1 text-sm text-stone-300">
             Stimmung {{ latest_check_in.mood }}/5 · Energie {{ latest_check_in.energy }}/5 · Nähe {{ latest_check_in.closeness }}/5
           </p>
-          <p class="mt-1 text-xs text-stone-500">{{ latest_check_in.date|date:"d.m.Y" }}{% if latest_check_in.source == "onboarding" %} · Startwert{% endif %}</p>
+          {% if latest_check_in.source == "onboarding" %}<p class="mt-1 text-xs text-stone-500">Startwert aus dem Onboarding</p>{% endif %}
         {% else %}
           <p class="mt-3 text-sm text-stone-400">Noch kein Check-in. Ein kurzer Check-in macht euer Barometer aussagekräftig.</p>
         {% endif %}

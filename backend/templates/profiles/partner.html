@@ -102,12 +102,34 @@
 
       <div class="grid gap-4 lg:grid-cols-2">
         <section class="app-card-soft p-5">
-          <p class="app-kicker">Gerade jetzt</p>
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="app-kicker">Gerade jetzt</p>
+              <h2 class="mt-1 text-lg font-semibold text-stone-50">Letzter Check-in von {{ partner.display_label }}</h2>
+            </div>
+            {% if latest_check_in %}
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/[0.08] px-2.5 py-1 text-[0.68rem] font-medium text-amber-200">
+                <span class="h-1.5 w-1.5 rounded-full bg-amber-300"></span>
+                {{ latest_check_in_when }}
+              </span>
+            {% endif %}
+          </div>
           {% if latest_check_in %}
-            <p class="mt-3 text-sm text-stone-300">
-              Stimmung {{ latest_check_in.mood }}/5 · Energie {{ latest_check_in.energy }}/5 · Nähe {{ latest_check_in.closeness }}/5
-            </p>
-            <p class="mt-1 text-xs text-stone-500">{{ latest_check_in.date|date:"d.m.Y" }}</p>
+            <div class="mt-4 grid grid-cols-3 gap-2">
+              <div class="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+                <p class="text-[0.62rem] uppercase tracking-wide text-stone-500">Stimmung</p>
+                <p class="mt-1 text-2xl font-semibold text-amber-200">{{ latest_check_in.mood }}<span class="text-xs font-normal text-stone-500">/5</span></p>
+              </div>
+              <div class="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+                <p class="text-[0.62rem] uppercase tracking-wide text-stone-500">Energie</p>
+                <p class="mt-1 text-2xl font-semibold text-sky-200">{{ latest_check_in.energy }}<span class="text-xs font-normal text-stone-500">/5</span></p>
+              </div>
+              <div class="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+                <p class="text-[0.62rem] uppercase tracking-wide text-stone-500">Nähe</p>
+                <p class="mt-1 text-2xl font-semibold text-emerald-200">{{ latest_check_in.closeness }}<span class="text-xs font-normal text-stone-500">/5</span></p>
+              </div>
+            </div>
+            {% if latest_check_in.source == "onboarding" %}<p class="mt-2 text-xs text-stone-500">Startwert aus dem Onboarding.</p>{% endif %}
           {% else %}
             <p class="mt-3 text-sm text-stone-400">Noch kein Check-in vorhanden.</p>
           {% endif %}

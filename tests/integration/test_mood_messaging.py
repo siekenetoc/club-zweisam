@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 import pytest
 from django.db import connection
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.clubroom.models import Membership
@@ -49,6 +52,41 @@ def test_mood_dashboard_accepts_time_filters(client):
         "Energie",
         "Nähe",
     }
+
+
+def test_barometer_shows_partner_latest_checkin_with_time_and_values(client):
+    clubroom, anna, bea = make_room()
+    check_in = CheckIn.objects.create(clubroom=clubroom, user=anna, mood=4, energy=3, closeness=5)
+    client.force_login(bea)
+    response = client.get(reverse("lounge:index"))
+    assert response.status_code == 200
+    row = next(item for item in response.context["barometer"]["per_user"] if item["user"] == anna)
+    assert row["latest"] == check_in
+    assert row["latest_label"].startswith("Heute,")
+    assert row["checked_in_today"] is True
+    assert (row["latest"].mood, row["latest"].energy, row["latest"].closeness) == (4, 3, 5)
+    content = response.content.decode()
+    assert "Letzte Check-ins" in content
+    assert "Mit Uhrzeit und aktuellen Werten" in content
+    assert row["latest_label"] in content
+    assert "Stimmung" in content
+    assert ">4<span" in content
+    assert ">3<span" in content
+    assert ">5<span" in content
+
+
+def test_barometer_uses_date_for_older_partner_checkin(client):
+    clubroom, anna, bea = make_room()
+    check_in = CheckIn.objects.create(clubroom=clubroom, user=anna, mood=2, energy=4, closeness=3)
+    old_stamp = timezone.now() - timedelta(days=4)
+    CheckIn.objects.filter(pk=check_in.pk).update(
+        created_at=old_stamp, date=timezone.localdate(old_stamp)
+    )
+    client.force_login(bea)
+    response = client.get(reverse("lounge:index"))
+    row = next(item for item in response.context["barometer"]["per_user"] if item["user"] == anna)
+    assert row["latest_label"] == f"{timezone.localtime(old_stamp):%d.%m.%Y, %H:%M} Uhr"
+    assert row["checked_in_today"] is False
 
 
 def test_checkin_form_explains_mood_scale(client):

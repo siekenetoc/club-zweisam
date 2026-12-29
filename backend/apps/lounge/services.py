@@ -3,9 +3,10 @@ from datetime import timedelta
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count
+from django.utils import timezone
 
-from apps.accounts.models import User
 from apps.clubroom.models import Membership
+from apps.clubroom.permissions import OWNER
 from apps.feed.models import EVENT_CHECKIN_CREATED
 from apps.feed.services import deliver_queued_notifications, record_event
 from apps.lounge.models import CheckIn, WeeklyReviewOptIn, today
@@ -67,14 +68,33 @@ def create_check_in(
         raise ValidationError("Für heute liegt bereits ein Check-in vor.") from exc
 
 
+def check_in_when_label(check_in, day=None) -> str:
+    if check_in is None:
+        return ""
+    day = day or today()
+    stamp = (
+        timezone.localtime(check_in.created_at)
+        if timezone.is_aware(check_in.created_at)
+        else check_in.created_at
+    )
+    stamp_day = stamp.date()
+    if stamp_day == day:
+        return f"Heute, {stamp:%H:%M} Uhr"
+    if stamp_day == day - timedelta(days=1):
+        return f"Gestern, {stamp:%H:%M} Uhr"
+    return f"{stamp:%d.%m.%Y, %H:%M} Uhr"
+
+
 def barometer(clubroom, days: int = 3):
-    start = today() - timedelta(days=days - 1)
+    day = today()
+    start = day - timedelta(days=days - 1)
     check_ins = CheckIn.objects.filter(clubroom=clubroom, date__gte=start)
     overall = check_ins.aggregate(
         mood=Avg("mood"), energy=Avg("energy"), closeness=Avg("closeness")
     )
-    per_user_rows = list(
-        check_ins.values("user_id", "user__username")
+    per_user_rows = {
+        row["user_id"]: row
+        for row in check_ins.values("user_id", "user__username")
         .annotate(
             mood=Avg("mood"),
             energy=Avg("energy"),
@@ -82,15 +102,47 @@ def barometer(clubroom, days: int = 3):
             count=Count("id"),
         )
         .order_by("user__username")
-    )
-    users = User.objects.in_bulk([row["user_id"] for row in per_user_rows])
-    per_user = [
-        {
-            **row,
-            "user": users.get(row["user_id"]),
-        }
-        for row in per_user_rows
-    ]
+    }
+    latest_by_user = {}
+    for check_in in (
+        CheckIn.objects.filter(clubroom=clubroom)
+        .select_related("user")
+        .order_by("-date", "-created_at", "-id")
+    ):
+        latest_by_user.setdefault(check_in.user_id, check_in)
+
+    users_by_id = {
+        membership.user_id: membership.user
+        for membership in Membership.objects.filter(
+            clubroom=clubroom, revoked_at__isnull=True, role=OWNER
+        ).select_related("user")
+    }
+    for user_id, check_in in latest_by_user.items():
+        users_by_id.setdefault(user_id, check_in.user)
+
+    per_user = []
+    for user_id, user in sorted(users_by_id.items(), key=lambda item: item[1].username):
+        row = per_user_rows.get(
+            user_id,
+            {
+                "user_id": user_id,
+                "user__username": user.username,
+                "mood": None,
+                "energy": None,
+                "closeness": None,
+                "count": 0,
+            },
+        )
+        latest = latest_by_user.get(user_id)
+        per_user.append(
+            {
+                **row,
+                "user": user,
+                "latest": latest,
+                "latest_label": check_in_when_label(latest, day),
+                "checked_in_today": bool(latest is not None and latest.date == day),
+            }
+        )
     total = check_ins.count()
 
     def score(value):
@@ -98,7 +150,7 @@ def barometer(clubroom, days: int = 3):
 
     return {
         "start": start,
-        "end": today(),
+        "end": day,
         "overall": overall,
         "overall_pct": {key: score(overall[key]) for key in ("mood", "energy", "closeness")},
         "per_user": per_user,

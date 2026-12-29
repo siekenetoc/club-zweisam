@@ -26,6 +26,7 @@ from apps.lounge.models import CheckIn
 from apps.lounge.services import (
     barometer,
     check_in_today,
+    check_in_when_label,
     create_check_in,
     has_weekly_review,
     next_action,
@@ -157,6 +158,7 @@ def index(request):
             "membership": membership,
             "form": CheckInForm() if can_write and today_check_in is None else None,
             "today_check_in": today_check_in,
+            "today_check_in_label": check_in_when_label(today_check_in),
             "can_write": can_write,
             "barometer": mood_data,
             "course_label": course_label,
@@ -419,11 +421,13 @@ def check_in(request):
         for message in exc.messages:
             messages.error(request, message)
         if htmx:
+            existing_today = check_in_today(membership.clubroom, request.user)
             return render(
                 request,
                 "lounge/_checkin_response.html",
                 {
-                    "today_check_in": check_in_today(membership.clubroom, request.user),
+                    "today_check_in": existing_today,
+                    "today_check_in_label": check_in_when_label(existing_today),
                     "form": form,
                     "can_write": True,
                 },
@@ -435,11 +439,13 @@ def check_in(request):
             maybe_complete_onboarding(clubroom=membership.clubroom, user=request.user)
         messages.success(request, "Check-in gespeichert.")
         if htmx:
+            saved_today = check_in_today(membership.clubroom, request.user)
             return render(
                 request,
                 "lounge/_checkin_response.html",
                 {
-                    "today_check_in": check_in_today(membership.clubroom, request.user),
+                    "today_check_in": saved_today,
+                    "today_check_in_label": check_in_when_label(saved_today),
                     "form": None,
                     "can_write": True,
                 },

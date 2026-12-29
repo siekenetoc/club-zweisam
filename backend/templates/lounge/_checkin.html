@@ -6,7 +6,8 @@
     <h2 class="text-xs uppercase tracking-widest text-stone-500">Heute</h2>
   </div>
   {% if today_check_in %}
-    <p class="mt-2 text-sm text-stone-300">
+    <p class="mt-2 text-sm font-medium text-emerald-200">{{ today_check_in_label|default:"Heute eingecheckt" }}</p>
+    <p class="mt-1 text-sm text-stone-300">
       Stimmung {{ today_check_in.mood }}/5 · Energie {{ today_check_in.energy }}/5 · Nähe {{ today_check_in.closeness }}/5
     </p>
   {% elif form %}

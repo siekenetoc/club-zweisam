@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 
 from apps.lounge.forms import CheckInForm
 from apps.lounge.models import CheckIn
+from apps.lounge.services import check_in_when_label
 from apps.preferences.models import PreferenceAnswer
 from apps.profiles.forms import (
     MemberProfileForm,
@@ -114,7 +115,11 @@ def _profile_context(request, membership, overrides=None):
     dislikes = traits_for(clubroom=clubroom, user=user, polarity=POLARITY_DISLIKE)
     progress = get_progress(clubroom, user)
     partner = partner_membership_for(clubroom, user)
-    latest_check_in = CheckIn.objects.filter(clubroom=clubroom, user=user).order_by("-date").first()
+    latest_check_in = (
+        CheckIn.objects.filter(clubroom=clubroom, user=user)
+        .order_by("-date", "-created_at", "-id")
+        .first()
+    )
     preference_answers = list(
         PreferenceAnswer.objects.filter(clubroom=clubroom, user=user)
         .select_related("question")
@@ -139,6 +144,7 @@ def _profile_context(request, membership, overrides=None):
         "missing_items": onboarding_missing(clubroom, user, progress),
         "completion": _completion_state(clubroom, user, profile),
         "latest_check_in": latest_check_in,
+        "latest_check_in_when": check_in_when_label(latest_check_in),
         "preference_answers": preference_answers,
         "quotes": quotes_for(clubroom=clubroom, user=user),
         "profile_live_version": profile_status_version(clubroom=clubroom, extra="profile"),
@@ -231,6 +237,13 @@ def partner_profile(request):
     partner = partner_membership_for(clubroom, request.user)
     partner_user = partner.user if partner else None
     is_released = bool(partner_user and profile_released(clubroom=clubroom, user=partner_user))
+    latest_check_in = (
+        CheckIn.objects.filter(clubroom=clubroom, user=partner_user)
+        .order_by("-date", "-created_at", "-id")
+        .first()
+        if is_released
+        else None
+    )
     context = {
         "clubroom": clubroom,
         "membership": membership,
@@ -257,11 +270,8 @@ def partner_profile(request):
             if is_released
             else []
         ),
-        "latest_check_in": (
-            CheckIn.objects.filter(clubroom=clubroom, user=partner_user).order_by("-date").first()
-            if is_released
-            else None
-        ),
+        "latest_check_in": latest_check_in,
+        "latest_check_in_when": check_in_when_label(latest_check_in),
         "partner_progress": get_progress(clubroom, partner_user) if partner_user else None,
         "active_tab": "partner",
     }
