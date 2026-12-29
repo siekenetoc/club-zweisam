@@ -36,3 +36,8 @@ http://{$DOMAIN} {
         }
     }
 }
+
+# .com -> .de (301). Caddy läuft intern hinter nginx nur auf HTTP.
+http://club-zweisam.com, http://www.club-zweisam.com {
+    redir https://club-zweisam.de{uri} permanent
+}
