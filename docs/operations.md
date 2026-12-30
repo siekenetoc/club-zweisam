@@ -145,6 +145,56 @@ die Datensätze bleiben für Admin/Audit erhalten. Die prominente
 Lounge-Ankündigung mit Vortags-Vorschau ist an dieselben Regeln gekoppelt und
 erscheint live aktualisiert.
 
+## Instagram-Beiträge auf der Startseite
+
+Die Startseite zeigt für ausgeloggte Besucher:innen höchstens drei aktuelle
+Instagram-Beiträge als lokale WebP-Vorschaubilder. Der Abruf erfolgt
+serverseitig über die offizielle Instagram API mit Instagram Login
+(Business-/Creator-Konto); im Browser werden keine Meta-Skripte, iFrames oder
+Bilder geladen.
+
+- Vor der Aktivierung Rechte an Bildern und abgebildeten Personen sowie die
+  Meta Platform Terms (insbesondere lokaler Cache) prüfen.
+- Token in der Meta-App erzeugen:
+  1. Unter <https://developers.facebook.com/apps/> eine Business-App anlegen
+     bzw. öffnen und dort die Instagram-API mit „Instagram Login“ hinzufügen.
+  2. Das Business-/Creator-Konto `@clubzweisam` der App zuordnen und die
+     Berechtigung `instagram_business_basic` aktivieren. Für das eigene Konto
+     genügt die Development-/Admin-Rolle der App.
+  3. Im Bereich „API setup with Instagram login“ einen Access Token für das
+     Konto erzeugen. Der dort ausgegebene Long-lived Token ist rund 60 Tage
+     gültig. Falls nur ein kurzlebiger Token (rund eine Stunde) vorliegt, ihn
+     lokal gegen einen Long-lived Token tauschen:
+     ```bash
+     curl -sG "https://graph.instagram.com/access_token" \
+       --data-urlencode "grant_type=ig_exchange_token" \
+       --data-urlencode "client_secret=${META_APP_SECRET}" \
+       --data-urlencode "access_token=${SHORT_LIVED_TOKEN}"
+     ```
+     Die Antwort enthält `access_token` und `expires_in` (Sekunden). Token und
+     App-Secret niemals in Chat, Repository oder Logs kopieren.
+  4. Token und Ablaufdatum (`jetzt + expires_in`, bei 60 Tagen also rund
+     `5184000` Sekunden) im Django-Admin unter „Instagram-Verbindungen“
+     (`/admin/pages/instagramconnection/`) eintragen und `is_enabled` setzen.
+     Der Token wird feldverschlüsselt gespeichert und im Formular nicht
+     angezeigt; ein leeres Feld behält den bisherigen Token.
+- `is_enabled` aktiviert die Verbindung. Die Sektion erscheint nur, wenn
+  mindestens ein sichtbarer Beitrag vorliegt und der letzte erfolgreiche Sync
+  höchstens `INSTAGRAM_CACHE_STALE_DAYS` (Standard 7) Tage zurückliegt.
+- Stündlich per Cron/systemd:
+  `docker compose exec -T web python manage.py sync_instagram`
+- Der Befehl erneuert ein Token automatisch, wenn es innerhalb von 14 Tagen
+  abläuft, lädt neue Vorschaubilder herunter, entfernt nicht mehr aktuelle
+  Beiträge samt Dateien und aktualisiert den Sync-Status. Bei Fehlern bleibt der
+  bisherige Stand erhalten; der Befehl endet mit Fehlercode, und der bereinigte
+  Fehler steht im Admin. Token und vollständige API-URLs werden nicht geloggt.
+- Beiträge können im Admin ausgeblendet (`is_visible`) oder mit einem eigenen
+  Alt-Text versehen werden. Die Dateien liegen unter `media/pages/instagram/`.
+- API-Version und Veraltungsgrenze: `INSTAGRAM_API_VERSION` (Standard `v23.0`)
+  und `INSTAGRAM_CACHE_STALE_DAYS` in `.env`.
+- Rollback: `is_enabled` deaktivieren, Cronjob entfernen. Die Sektion
+  verschwindet sofort; es werden keine Daten an Meta übertragen.
+
 ## Schlüsselrotation
 
 1. Neuen Schlüssel erzeugen.

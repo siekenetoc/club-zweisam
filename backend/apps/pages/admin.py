@@ -1,9 +1,15 @@
+from datetime import timedelta
+
 from django import forms
+from django.conf import settings
 from django.contrib import admin
+from django.utils import timezone
 from django.utils.html import format_html
 
 from apps.core.permissions import is_platform_admin
 from apps.pages.models import (
+    InstagramConnection,
+    InstagramPost,
     LandingFaq,
     LandingSection,
     LandingSettings,
@@ -127,6 +133,17 @@ class LandingSettingsAdmin(PlatformAdminMixin, admin.ModelAdmin):
             },
         ),
         (
+            "Instagram-Sektion",
+            {
+                "fields": (
+                    "instagram_kicker",
+                    "instagram_title",
+                    "instagram_intro",
+                    "instagram_profile_url",
+                )
+            },
+        ),
+        (
             "Buttons",
             {
                 "fields": (
@@ -144,6 +161,169 @@ class LandingSettingsAdmin(PlatformAdminMixin, admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+class InstagramConnectionAdminForm(forms.ModelForm):
+    access_token = forms.CharField(
+        label="Access Token",
+        required=False,
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off"}),
+        help_text=(
+            "Long-lived Token aus der Meta-App mit Instagram Login. Leer lassen, "
+            "um das gespeicherte Token zu behalten."
+        ),
+    )
+
+    class Meta:
+        model = InstagramConnection
+        fields = (
+            "is_enabled",
+            "account_username",
+            "access_token",
+            "token_expires_at",
+            "last_attempt_at",
+            "last_success_at",
+            "last_error",
+        )
+
+    def clean_access_token(self):
+        value = (self.cleaned_data.get("access_token") or "").strip()
+        if value:
+            return value
+        if self.instance.pk:
+            return self.instance.access_token
+        return ""
+
+
+@admin.register(InstagramConnection)
+class InstagramConnectionAdmin(PlatformAdminMixin, admin.ModelAdmin):
+    form = InstagramConnectionAdminForm
+    fieldsets = (
+        (
+            "Betrieb",
+            {
+                "fields": (
+                    "is_enabled",
+                    "account_username",
+                    "access_token",
+                    "token_expires_at",
+                )
+            },
+        ),
+        (
+            "Status",
+            {
+                "fields": (
+                    "token_configured",
+                    "freshness_status",
+                    "last_attempt_at",
+                    "last_success_at",
+                    "last_error",
+                )
+            },
+        ),
+    )
+    list_display = (
+        "is_enabled",
+        "account_username",
+        "token_configured",
+        "freshness_status",
+        "last_success_at",
+        "last_error",
+    )
+    readonly_fields = (
+        "token_configured",
+        "freshness_status",
+        "last_attempt_at",
+        "last_success_at",
+        "last_error",
+    )
+
+    def token_configured(self, obj):
+        return "Ja" if obj.access_token else "Nein"
+
+    token_configured.short_description = "Token gespeichert"
+
+    def freshness_status(self, obj):
+        if not obj.is_enabled:
+            return "Deaktiviert"
+        if obj.last_success_at is None:
+            return "Noch kein erfolgreicher Sync"
+        stale_before = timezone.now() - timedelta(days=settings.INSTAGRAM_CACHE_STALE_DAYS)
+        if obj.last_success_at < stale_before:
+            return format_html(
+                '<strong style="color: #b91c1c;">{}</strong>',
+                "Veraltet – Sektion ausgeblendet",
+            )
+        return "Aktuell"
+
+    freshness_status.short_description = "Datenstand"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(InstagramPost)
+class InstagramPostAdmin(PlatformAdminMixin, admin.ModelAdmin):
+    fields = (
+        "preview_image",
+        "instagram_id",
+        "media_type",
+        "permalink",
+        "posted_at",
+        "caption_excerpt",
+        "alt_text",
+        "is_visible",
+        "fetched_at",
+    )
+    readonly_fields = (
+        "preview_image",
+        "instagram_id",
+        "media_type",
+        "permalink",
+        "posted_at",
+        "caption_excerpt",
+        "fetched_at",
+    )
+    list_display = (
+        "preview_image",
+        "instagram_id",
+        "media_type",
+        "posted_at",
+        "is_visible",
+        "fetched_at",
+    )
+    list_display_links = ("instagram_id",)
+    list_editable = ("is_visible",)
+    list_filter = ("media_type", "is_visible")
+    search_fields = ("instagram_id", "caption_excerpt")
+    ordering = ("-posted_at",)
+
+    def preview_image(self, obj):
+        if not obj.image:
+            return "–"
+        return format_html(
+            '<img src="{}" alt="{}" style="max-height: 96px; max-width: 96px; border-radius: 6px;">',
+            obj.image.url,
+            obj.resolved_alt_text,
+        )
+
+    preview_image.short_description = "Vorschau"
+
+    def has_add_permission(self, request):
+        return False
+
+    def delete_model(self, request, obj):
+        obj.image.delete(save=False)
+        super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        for obj in queryset:
+            obj.image.delete(save=False)
+        super().delete_queryset(request, queryset)
 
 
 @admin.register(LandingSection)

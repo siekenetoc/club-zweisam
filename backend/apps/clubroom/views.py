@@ -61,6 +61,7 @@ from apps.feed.telegram import (
     discover_group_by_setup_code,
     get_bot_username,
 )
+from apps.pages.instagram import visible_instagram_posts
 from apps.pages.seo import active_landing_faqs, landing_seo
 
 logger = logging.getLogger(__name__)
@@ -98,6 +99,7 @@ def home(request):
                 "hero_slides": HERO_SLIDES,
                 "landing_rubrics": resolve_rubrics(include_all=True),
                 "landing_faq": faq_items,
+                "instagram_posts": visible_instagram_posts(),
             },
         )
 

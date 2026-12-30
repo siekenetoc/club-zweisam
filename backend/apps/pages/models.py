@@ -1,7 +1,9 @@
 from django.conf import settings
 from django.core.validators import MaxLengthValidator
 from django.db import models
+from django.utils import timezone
 
+from apps.core.crypto import EncryptedTextField
 from apps.core.models import TimestampedModel
 
 
@@ -89,6 +91,19 @@ class LandingSettings(models.Model):
             "jeder mit vier Funktionen. So findet ihr schnell, was gerade passt."
         )
     )
+    instagram_kicker = models.CharField(max_length=80, default="Auf Instagram")
+    instagram_title = models.CharField(max_length=160, default="Einblicke von Instagram")
+    instagram_intro = models.TextField(
+        default=(
+            "Einblicke, Gedanken und Momente, die wir auch auf Instagram teilen – "
+            "direkt auf unserer Startseite."
+        )
+    )
+    instagram_profile_url = models.CharField(
+        max_length=300,
+        blank=True,
+        default="https://www.instagram.com/clubzweisam/",
+    )
 
     class Meta:
         verbose_name = "Landing-Einstellungen"
@@ -100,6 +115,65 @@ class LandingSettings(models.Model):
     @classmethod
     def load(cls):
         return cls.objects.get_or_create(pk=1)[0]
+
+
+class InstagramConnection(models.Model):
+    is_enabled = models.BooleanField(default=False)
+    account_username = models.CharField(max_length=80, blank=True, default="clubzweisam")
+    access_token = EncryptedTextField(blank=True)
+    token_expires_at = models.DateTimeField(null=True, blank=True)
+    last_attempt_at = models.DateTimeField(null=True, blank=True)
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "Instagram-Verbindung"
+        verbose_name_plural = "Instagram-Verbindungen"
+
+    def __str__(self) -> str:
+        return "Instagram-Verbindung"
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class InstagramPost(models.Model):
+    MEDIA_TYPE_IMAGE = "IMAGE"
+    MEDIA_TYPE_CAROUSEL = "CAROUSEL_ALBUM"
+    MEDIA_TYPE_VIDEO = "VIDEO"
+    MEDIA_TYPE_REELS = "REELS"
+    MEDIA_TYPE_CHOICES = (
+        (MEDIA_TYPE_IMAGE, "Foto"),
+        (MEDIA_TYPE_CAROUSEL, "Karussell"),
+        (MEDIA_TYPE_VIDEO, "Video/Reel"),
+        (MEDIA_TYPE_REELS, "Reel"),
+    )
+
+    instagram_id = models.CharField(max_length=64, unique=True)
+    media_type = models.CharField(max_length=20, choices=MEDIA_TYPE_CHOICES)
+    caption_excerpt = models.TextField(blank=True)
+    permalink = models.URLField(max_length=500)
+    posted_at = models.DateTimeField(db_index=True)
+    image = models.ImageField(upload_to="pages/instagram/", max_length=255)
+    alt_text = models.CharField(max_length=200, blank=True)
+    is_visible = models.BooleanField(default=True)
+    fetched_at = models.DateTimeField()
+
+    class Meta:
+        verbose_name = "Instagram-Beitrag"
+        verbose_name_plural = "Instagram-Beiträge"
+        ordering = ["-posted_at", "id"]
+
+    def __str__(self) -> str:
+        return f"Instagram-Beitrag {self.instagram_id}"
+
+    @property
+    def resolved_alt_text(self) -> str:
+        if self.alt_text.strip():
+            return self.alt_text.strip()
+        posted = timezone.localtime(self.posted_at).strftime("%d.%m.%Y")
+        return f"Vorschau des Instagram-Beitrags vom {posted}"
 
 
 class LandingFaq(TimestampedModel):

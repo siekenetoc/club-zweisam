@@ -139,6 +139,12 @@ App erfolgen mit einem separaten Nicht-Staff-Account.
 - Landing mit animierter SVG-Story-Bühne unterhalb von „Für wen“ und
   Rubriken-Sektion „Vier Bereiche. Je vier Funktionen.“; das Hero-Phone-Mockup
   mit den `hero_slides` bleibt unverändert.
+- Die Landing zeigt für ausgeloggte Besucher:innen optional die letzten drei
+  Instagram-Beiträge in eigener CI. Der stündliche Befehl `sync_instagram` lädt
+  Vorschaubilder über die offizielle Instagram API und speichert sie lokal;
+  Token, Sync-Status und Beiträge werden im Django-Admin verwaltet, Texte der
+  Sektion im Landing-CMS. Keine Meta-Skripte oder Third-Party-Requests im
+  Browser.
 - Globale Formular- und Rich-Text-Styles sorgen für einheitliche, abgerundete
   Eingabefelder auf allen nicht-Admin-Seiten.
 
@@ -407,7 +413,7 @@ docker compose exec web pip-audit -r requirements.txt
 docker compose exec web bandit -r apps -q
 ```
 
-- `pytest` nutzt `clubzweisam.settings.test` (SQLite in-memory); aktuell 294 Tests.
+- `pytest` nutzt `clubzweisam.settings.test` (SQLite in-memory); aktuell 466 Tests.
 - Der Playwright-Test läuft im Profil `e2e` gegen Caddy (vollständiger UI-Durchlauf,
   2 Tests, inkl. Privacy-Shield-Aktivierung unter 100 ms ohne Netzwerkanfrage).
 - Sicherheits-Selbstaudit: `docker compose exec web bandit -r apps -q` und
