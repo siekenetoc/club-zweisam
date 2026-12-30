@@ -61,10 +61,12 @@ class SyncResult:
 
 
 class InstagramClient:
-    def __init__(self, *, timeout=REQUEST_TIMEOUT_SECONDS):
+    def __init__(self, *, timeout=REQUEST_TIMEOUT_SECONDS, instagram_user_id=""):
         self.timeout = timeout
         self.base_url = settings.INSTAGRAM_API_BASE_URL.rstrip("/")
+        self.graph_base_url = settings.INSTAGRAM_GRAPH_API_BASE_URL.rstrip("/")
         self.version = settings.INSTAGRAM_API_VERSION
+        self.instagram_user_id = (instagram_user_id or "").strip()
 
     def _request(self, url, *, accept, operation):
         request = urllib.request.Request(
@@ -120,10 +122,11 @@ class InstagramClient:
         query = urllib.parse.urlencode(
             {"fields": MEDIA_FIELDS, "limit": MEDIA_LIMIT, "access_token": token}
         )
-        data = self._get_json(
-            f"{self.base_url}/{self.version}/me/media?{query}",
-            operation="Medienabruf",
-        )
+        if self.instagram_user_id:
+            url = f"{self.graph_base_url}/{self.version}/" f"{self.instagram_user_id}/media?{query}"
+        else:
+            url = f"{self.base_url}/{self.version}/me/media?{query}"
+        data = self._get_json(url, operation="Medienabruf")
         media = data.get("data")
         if not isinstance(media, list):
             raise InstagramError("Medienabruf: Antwort enthält keine Beitragsliste.")
@@ -296,6 +299,8 @@ def _process_image(raw):
 
 
 def _token_refresh_due(connection, now):
+    if connection.instagram_user_id:
+        return False
     return bool(
         connection.token_expires_at
         and connection.token_expires_at <= now + timedelta(days=TOKEN_REFRESH_WINDOW_DAYS)
@@ -412,7 +417,7 @@ def sync_instagram(connection=None, *, client=None):
     if not connection.is_enabled or not connection.access_token:
         return SyncResult(skipped=True)
 
-    client = client or InstagramClient()
+    client = client or InstagramClient(instagram_user_id=connection.instagram_user_id)
     now = timezone.now()
     connection.last_attempt_at = now
     token_refreshed = False

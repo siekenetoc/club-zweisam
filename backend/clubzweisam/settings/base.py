@@ -97,7 +97,10 @@ WAITLIST_RATE_LIMIT_SECONDS = int(env("WAITLIST_RATE_LIMIT_SECONDS", "60"))
 INSTAGRAM_API_BASE_URL = (
     env("INSTAGRAM_API_BASE_URL") or "https://graph.instagram.com"
 ).strip().rstrip("/")
-INSTAGRAM_API_VERSION = (env("INSTAGRAM_API_VERSION") or "v23.0").strip()
+INSTAGRAM_GRAPH_API_BASE_URL = (
+    env("INSTAGRAM_GRAPH_API_BASE_URL") or "https://graph.facebook.com"
+).strip().rstrip("/")
+INSTAGRAM_API_VERSION = (env("INSTAGRAM_API_VERSION") or "v27.0").strip()
 INSTAGRAM_CACHE_STALE_DAYS = int(env("INSTAGRAM_CACHE_STALE_DAYS", "7"))
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")

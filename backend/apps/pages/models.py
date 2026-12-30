@@ -120,8 +120,22 @@ class LandingSettings(models.Model):
 class InstagramConnection(models.Model):
     is_enabled = models.BooleanField(default=False)
     account_username = models.CharField(max_length=80, blank=True, default="clubzweisam")
+    instagram_user_id = models.CharField(
+        max_length=64,
+        blank=True,
+        help_text=(
+            "Nur für Facebook-Graph-Tokens (System User): die numerische Instagram-Business-ID. "
+            "Für Instagram-Login-Tokens leer lassen."
+        ),
+    )
     access_token = EncryptedTextField(blank=True)
-    token_expires_at = models.DateTimeField(null=True, blank=True)
+    token_expires_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Nur für Instagram-Login-Tokens. Bei Facebook-Graph-System-User-Tokens leer lassen."
+        ),
+    )
     last_attempt_at = models.DateTimeField(null=True, blank=True)
     last_success_at = models.DateTimeField(null=True, blank=True)
     last_error = models.TextField(blank=True)

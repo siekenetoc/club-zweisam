@@ -179,6 +179,7 @@ class InstagramConnectionAdminForm(forms.ModelForm):
         fields = (
             "is_enabled",
             "account_username",
+            "instagram_user_id",
             "access_token",
             "token_expires_at",
             "last_attempt_at",
@@ -205,6 +206,7 @@ class InstagramConnectionAdmin(PlatformAdminMixin, admin.ModelAdmin):
                 "fields": (
                     "is_enabled",
                     "account_username",
+                    "instagram_user_id",
                     "access_token",
                     "token_expires_at",
                 )

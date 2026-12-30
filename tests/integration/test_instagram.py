@@ -99,10 +99,11 @@ class FakeClient:
         return value
 
 
-def make_connection(*, enabled=True, token="secret-token", expires_days=60):
+def make_connection(*, enabled=True, token="secret-token", expires_days=60, instagram_user_id=""):
     connection = InstagramConnection.load()
     connection.is_enabled = enabled
     connection.access_token = token
+    connection.instagram_user_id = instagram_user_id
     connection.token_expires_at = timezone.now() + timedelta(days=expires_days)
     connection.last_success_at = None
     connection.last_error = ""
@@ -284,6 +285,55 @@ def test_sync_refreshes_expiring_token_and_uses_new_token():
     assert connection.token_expires_at > timezone.now() + timedelta(minutes=50)
 
 
+def test_sync_graph_mode_uses_user_id_and_does_not_refresh(monkeypatch):
+    connection = make_connection(
+        token="EAAY-system-user-token",
+        expires_days=5,
+        instagram_user_id="17841467304059839",
+    )
+    fake = FakeClient(
+        [
+            media_item(
+                "one",
+                timezone.now(),
+                media_type="VIDEO",
+                thumbnail_url="https://cdn.example/thumb.jpg",
+            )
+        ],
+        {"https://cdn.example/thumb.jpg": image_bytes()},
+    )
+    captured = {}
+
+    def factory(**kwargs):
+        captured.update(kwargs)
+        return fake
+
+    monkeypatch.setattr("apps.pages.instagram.InstagramClient", factory)
+
+    result = sync_instagram(connection)
+
+    assert result.processed == 1
+    assert result.token_refreshed is False
+    assert captured == {"instagram_user_id": "17841467304059839"}
+    assert fake.refresh_calls == []
+    assert fake.fetch_tokens == ["EAAY-system-user-token"]
+
+
+def test_client_graph_mode_uses_facebook_endpoint(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.full_url)
+        return DummyResponse(b'{"data": [{"id": "one", "media_type": "VIDEO"}]}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    client = InstagramClient(instagram_user_id="17841467304059839")
+
+    assert client.fetch_media("system-user-token") == [{"id": "one", "media_type": "VIDEO"}]
+    assert "https://graph.facebook.com/v27.0/17841467304059839/media" in calls[0]
+    assert "system-user-token" in calls[0]
+
+
 def test_sync_does_not_refresh_token_when_far_from_expiry():
     connection = make_connection(expires_days=30)
     client = FakeClient(
@@ -383,7 +433,7 @@ def test_sync_command_reports_success_skip_and_errors(monkeypatch):
         [media_item("one", timezone.now(), image_url="https://cdn.example/one.jpg")],
         {"https://cdn.example/one.jpg": image_bytes()},
     )
-    monkeypatch.setattr("apps.pages.instagram.InstagramClient", lambda: fake)
+    monkeypatch.setattr("apps.pages.instagram.InstagramClient", lambda **kwargs: fake)
     out = StringIO()
     call_command("sync_instagram", stdout=out)
     assert "1 Instagram-Beiträge aktualisiert" in out.getvalue()
@@ -449,7 +499,7 @@ def test_client_fetch_refresh_download_and_safe_errors(monkeypatch):
     assert client.fetch_media("secret-token") == [{"id": "one", "media_type": "IMAGE"}]
     assert client.refresh_token("secret-token") == ("new-token", 5184000)
     assert client.download_media("https://cdn.example/one.jpg").startswith(b"\xff\xd8")
-    assert "v23.0/me/media" in calls[0]
+    assert "v27.0/me/media" in calls[0]
     assert all("secret-token" in url or "cdn.example" in url for url in calls)
 
     with pytest.raises(InstagramError):
@@ -587,6 +637,7 @@ def test_admin_masks_token_and_privacy_page_mentions_instagram(client):
         data={
             "is_enabled": "on",
             "account_username": "clubzweisam",
+            "instagram_user_id": "17841467304059839",
             "access_token": "",
             "token_expires_at": "2030-01-01 12:00:00",
             "last_attempt_at": "",
@@ -597,6 +648,7 @@ def test_admin_masks_token_and_privacy_page_mentions_instagram(client):
     )
     assert form.is_valid(), form.errors
     assert form.cleaned_data["access_token"] == "sehr-geheimes-token"
+    assert form.cleaned_data["instagram_user_id"] == "17841467304059839"
 
     privacy = client.get(reverse("pages:detail", kwargs={"slug": "datenschutz"})).content.decode()
     assert "12. Instagram-Beiträge auf der Startseite" in privacy
