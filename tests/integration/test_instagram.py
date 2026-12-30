@@ -466,6 +466,23 @@ def test_client_fetch_refresh_download_and_safe_errors(monkeypatch):
     assert "HTTP 401" in str(exc.value)
     assert "secret-token" not in str(exc.value)
 
+    def http_error_with_body(request, timeout):
+        body = BytesIO(
+            b'{"error": {"message": "Invalid OAuth access token '
+            b'(access_token=secret-token)", "code": 190, "error_subcode": 463}}'
+        )
+        raise urllib.error.HTTPError(request.full_url, 400, "Bad Request", Message(), body)
+
+    monkeypatch.setattr(urllib.request, "urlopen", http_error_with_body)
+    with pytest.raises(InstagramError) as exc:
+        client.fetch_media("secret-token")
+    message = str(exc.value)
+    assert "HTTP 400" in message
+    assert "Invalid OAuth access token" in message
+    assert "Code 190/463" in message
+    assert "secret-token" not in message
+    assert "[REDACTED]" in message
+
 
 def test_client_rejects_non_image_content(monkeypatch):
     monkeypatch.setattr(

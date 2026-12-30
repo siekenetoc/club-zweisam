@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT_SECONDS = 10
 MAX_JSON_BYTES = 1024 * 1024
+MAX_ERROR_BODY_BYTES = 4096
 MAX_MEDIA_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_WIDTH = 1200
 WEBP_QUALITY = 82
@@ -73,7 +74,14 @@ class InstagramClient:
         try:
             return urllib.request.urlopen(request, timeout=self.timeout)  # nosec B310
         except urllib.error.HTTPError as exc:
-            raise InstagramError(f"{operation}: HTTP {exc.code}.") from None
+            detail = _http_error_detail(exc)
+            secret = _access_token_from_url(url)
+            message = f"{operation}: HTTP {exc.code}."
+            if detail:
+                message = (
+                    f"{operation}: HTTP {exc.code} – " f"{_sanitize_error(detail, secret=secret)}."
+                )
+            raise InstagramError(message) from None
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise InstagramError(
                 f"{operation}: Verbindung fehlgeschlagen ({type(exc).__name__})."
@@ -294,8 +302,47 @@ def _token_refresh_due(connection, now):
     )
 
 
-def _sanitize_error(message):
+def _access_token_from_url(url):
+    try:
+        parsed = urllib.parse.urlparse(url)
+        values = urllib.parse.parse_qs(parsed.query).get("access_token")
+    except ValueError:
+        return ""
+    return values[0] if values else ""
+
+
+def _http_error_detail(exc):
+    try:
+        raw = exc.read(MAX_ERROR_BODY_BYTES)
+    except (OSError, ValueError, AttributeError):
+        return ""
+    if not raw:
+        return ""
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return ""
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if not isinstance(error, dict):
+        return ""
+    message = error.get("message")
+    if not isinstance(message, str) or not message.strip():
+        return ""
+    detail = message.strip()
+    code = error.get("code")
+    subcode = error.get("error_subcode")
+    if code is not None:
+        detail = f"{detail} (Code {code}"
+        if subcode is not None:
+            detail = f"{detail}/{subcode}"
+        detail = f"{detail})"
+    return detail
+
+
+def _sanitize_error(message, *, secret=""):
     text = str(message or "").strip()
+    if secret:
+        text = text.replace(secret, "[REDACTED]")
     text = re.sub(r"access_token=[^&\s]+", "access_token=[REDACTED]", text)
     if len(text) > MAX_ERROR_LENGTH:
         text = f"{text[: MAX_ERROR_LENGTH - 1]}…"
