@@ -1,8 +1,12 @@
+from pathlib import Path
+
+from django.conf import settings
 from django.contrib.sites.requests import RequestSite
 from django.core.paginator import EmptyPage, PageNotAnInteger
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.response import TemplateResponse
+from django.views.static import serve as static_serve
 
 from apps.pages.llms import llms_txt_content
 from apps.pages.models import StaticPage
@@ -66,6 +70,18 @@ def _robots_rules():
     return [f"Allow: {path}" for path in ROBOTS_ALLOWS] + [
         f"Disallow: {path}" for path in ROBOTS_DISALLOWS
     ]
+
+
+def instagram_media(request, path):
+    response = static_serve(
+        request,
+        path,
+        document_root=Path(settings.MEDIA_ROOT) / "pages" / "instagram",
+    )
+    if response.status_code == 200:
+        response["Content-Type"] = "image/webp"
+        response["Cache-Control"] = "public, max-age=86400"
+    return response
 
 
 def page_detail(request, slug):

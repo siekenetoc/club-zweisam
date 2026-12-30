@@ -8,7 +8,7 @@ from apps.accounts.views import GatedSignupView
 from apps.core.views import HealthView, app_search
 from apps.lounge.views import mood_dashboard
 from apps.pages.sitemaps import LandingSitemap, PublicPageSitemap
-from apps.pages.views import llms_txt, public_sitemap, robots_txt
+from apps.pages.views import instagram_media, llms_txt, public_sitemap, robots_txt
 
 sitemaps = {"landing": LandingSitemap, "pages": PublicPageSitemap}
 
@@ -62,6 +62,11 @@ urlpatterns = [
     path("llms.txt", llms_txt, name="llms_txt"),
     path("sitemap.xml", public_sitemap, {"sitemaps": sitemaps}, name="sitemap"),
     path("admin/", admin.site.urls),
+    re_path(
+        r"^media/pages/instagram/(?P<path>[^/]+\.webp)$",
+        instagram_media,
+        name="instagram_media",
+    ),
     re_path(
         r"^media/(?P<path>.*)$",
         serve,

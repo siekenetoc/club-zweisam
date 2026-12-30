@@ -611,6 +611,15 @@ def test_landing_hides_empty_section_and_authenticated_users_do_not_see_it(clien
     assert "Einblicke von Instagram" not in content
 
 
+def test_instagram_media_is_served_with_webp_content_type(client):
+    post = make_post("media", timezone.now())
+    response = client.get(post.image.url)
+    assert response.status_code == 200
+    assert response["Content-Type"] == "image/webp"
+    assert response["Cache-Control"] == "public, max-age=86400"
+    assert client.get("/media/pages/instagram/fehlt.webp").status_code == 404
+
+
 def test_admin_masks_token_and_privacy_page_mentions_instagram(client):
     connection = make_connection(token="sehr-geheimes-token")
     superuser = User.objects.create_superuser(
